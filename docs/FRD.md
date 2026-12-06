@@ -1,0 +1,310 @@
+# PointPal | Functional Requirements Document
+Version 1.0 • MVP • Requirements baseline for review
+
+## 1. Scope and governance
+Approved: India, retail and wholesale, B2B and B2C, GST and non-GST businesses, credit notes and purchase returns, no negative stock, weighted average costing, Angular/NestJS/MongoDB Atlas/AWS/GitHub. Development environment first. Single owner and outlet initially; tenant isolation from day one. All numbered requirements below are MVP unless explicitly marked pending. Detailed rules introduced here are proposed defaults, not additional user approvals.
+
+## 2. Shared behavior and field conventions
+- R = required; O = optional; C = conditional; S = system generated. All identifiers, timestamps, tenant and outlet scope are server controlled. Dates display in Asia/Kolkata; timestamps stored in UTC. Currency INR; financial year April–March.
+- Lists provide search, pagination, sort, date/status filters where applicable, empty/loading/error states and permission-scoped exports. Forms preserve entered values on recoverable errors, show field-specific errors and confirm destructive actions. Archive referenced master records rather than delete. Archived masters remain visible in history.
+- Server validates every mutation, recalculates totals, checks tenant membership, and rejects stale edits. Posting and reversal requests are idempotent; concurrent requests cannot oversell or duplicate documents. Audit actor, time, reason and before/after values for sensitive changes.
+- Monetary totals use integer paise; quantities and unit costs use exact decimal arithmetic with proposed quantity precision of 3 decimals and cost precision of 6 decimals. Tax and discount rounding policy requires accountant approval. No binary floating-point for financial calculations.
+
+## 3. Module requirements
+
+### 3.1 Authentication
+Register and securely access a business.
+
+#### FR-AUTH-01 — Signup
+- Fields: Business name R; owner name R; email R; password R; confirmation R; terms acceptance R.
+- Behavior and validation: Validate email and unique account; proposed minimum 12-character password; verify email before activation. Create tenant, owner membership, default outlet and settings atomically.
+- Acceptance AC-AUTH-01: Valid registration creates exactly one tenant; duplicate email does not create another; unverified user cannot access business data.
+
+#### FR-AUTH-02 — Login
+- Fields: Email R; password R.
+- Behavior and validation: Verify password hash and account status; rate limit; generic invalid credentials message; short-lived access JWT and rotating refresh session.
+- Acceptance AC-AUTH-02: Correct credentials open dashboard or onboarding; incorrect credentials reveal no account existence.
+
+#### FR-AUTH-03 — Forgot/reset password
+- Fields: Email R; reset token S; new password R; confirmation R.
+- Behavior and validation: Send single-use expiring token via email; store token hash; revoke existing sessions after reset.
+- Acceptance AC-AUTH-03: Expired/reused token rejected; old password and refresh sessions no longer work.
+
+#### FR-AUTH-04 — Logout/session
+- Fields: Current session S.
+- Behavior and validation: Revoke refresh session, clear browser credentials; access token expires promptly; protect every API by membership.
+- Acceptance AC-AUTH-04: Logged-out user cannot refresh; cross-tenant request denied.
+
+
+### 3.2 Dashboard
+Show reconciled operational indicators.
+
+#### FR-DASH-01 — Overview
+- Fields: Date range R default current month; outlet S.
+- Behavior and validation: Show net issued sales, net posted purchases, expenses, receipts, supplier payments, outstanding receivables/payables; separate period flows from as-of balances. Exclude drafts and reverse posted adjustments.
+- Acceptance AC-DASH-01: Cards match reports for identical date scope; unpaid balance includes older invoices.
+
+#### FR-DASH-02 — Charts and navigation
+- Fields: Period R; metric R.
+- Behavior and validation: Show sales/purchases/expenses trends, recent invoices, low-stock count and shortcuts to create sale/purchase/customer. Link cards to filtered lists.
+- Acceptance AC-DASH-02: Empty business displays zeros; drill-down totals reconcile; loading failure offers retry.
+
+
+### 3.3 Customers
+Manage retail and wholesale buyers.
+
+#### FR-CUS-01 — Create/edit
+- Fields: Name R; phone O; email O; GSTIN C; registration type R; billing address O; shipping address O; state C; credit terms O; notes O.
+- Behavior and validation: Validate contact formats and GSTIN structure where applicable; warn on duplicates; preserve historical snapshots; B2B tax fields required when applicable.
+- Acceptance AC-CUS-01: Valid customer appears in invoice selector; editing address does not alter issued invoice.
+
+#### FR-CUS-02 — List/archive
+- Fields: Search O; registration/status filters O.
+- Behavior and validation: Search name, phone, GSTIN; archive only for future selection; retain history.
+- Acceptance AC-CUS-02: Archived customer cannot be selected for new sale but history remains.
+
+#### FR-CUS-03 — Transactions
+- Fields: Customer R; date range O.
+- Behavior and validation: Show invoices, credit notes, payments, refunds, outstanding and unapplied credits; link original records.
+- Acceptance AC-CUS-03: Partial receipt and credit note reduce balance once; refunds reconcile.
+
+
+### 3.4 Suppliers
+Maintain vendors and payable history.
+
+#### FR-SUP-01 — Create/edit
+- Fields: Name R; GST registration type R; GSTIN C; state C; address O; phone O; email O; payment terms O; notes O.
+- Behavior and validation: Validate registration and address fields; duplicate warning; snapshot supplier on purchase.
+- Acceptance AC-SUP-01: Supplier can be selected in purchase; changes do not alter posted bills.
+
+#### FR-SUP-02 — List/archive
+- Fields: Search O; status O.
+- Behavior and validation: Filter by name/GSTIN/phone; archive preserves bills.
+- Acceptance AC-SUP-02: Archived supplier unavailable for new purchase.
+
+#### FR-SUP-03 — Transactions
+- Fields: Supplier R; date range O.
+- Behavior and validation: Show bills, returns, payments, refunds, credits and payable balance.
+- Acceptance AC-SUP-03: Supplier ledger reconciles to payables report.
+
+
+### 3.5 Products
+Maintain goods and service catalog.
+
+#### FR-PRD-01 — Create/edit
+- Fields: Name R; SKU R; type goods/service R; unit R; category O; barcode O; retail price R; wholesale price O; purchase cost O; HSN/SAC C; tax category C; low-stock threshold O.
+- Behavior and validation: Unique SKU per tenant; nonnegative prices; exact quantities; goods track stock, services do not. Wholesale price defaults to retail if absent; price override audited on draft. Opening stock via inventory only.
+- Acceptance AC-PRD-01: Duplicate SKU rejected; service excluded from stock; wholesale price used when selected.
+
+#### FR-PRD-02 — Bulk CSV
+- Fields: CSV R; import mode R; SKU R per row.
+- Behavior and validation: Provide template, preview and row errors; proposed all-or-nothing import; update by SKU; reject stock changes via catalog import.
+- Acceptance AC-PRD-02: Invalid row prevents commit; retry does not duplicate SKU.
+
+#### FR-PRD-03 — List/archive
+- Fields: Search O; type/category/status O.
+- Behavior and validation: Show SKU, name, price, tax and current stock; archive preserves references.
+- Acceptance AC-PRD-03: Archived products excluded from new transactions.
+
+
+### 3.6 Sales invoices
+Issue bills and collect customer payments.
+
+#### FR-SAL-01 — Draft create/edit
+- Fields: Customer C (walk-in allowed for eligible B2C); date R; due date C; price tier R; place of supply C; lines R: product, quantity, unit price, discount, tax category; notes O.
+- Behavior and validation: At least one line; positive quantity; discounts cannot exceed base; calculate tax server-side; no stock movement or number allocation until issue.
+- Acceptance AC-SAL-01: Draft can be edited; stock and receivables unchanged.
+
+#### FR-SAL-02 — Issue invoice
+- Fields: Draft ID R; idempotency key R.
+- Behavior and validation: Validate GST treatment and stock for all goods; atomically allocate unique series number, snapshot seller/buyer/items/tax, deduct stock, record cost and receivable. Issued document immutable.
+- Acceptance AC-SAL-02: Two simultaneous sales for last unit: only one succeeds; failed issue leaves no partial records.
+
+#### FR-SAL-03 — History and PDF
+- Fields: Invoice ID R; template O; filters O.
+- Behavior and validation: List draft/issued/adjusted documents; derive unpaid/partial/paid/overdue separately. PDF generated from snapshots; retry PDF without reissuing; print/download.
+- Acceptance AC-SAL-03: Changing product price or settings does not change historical invoice totals.
+
+#### FR-SAL-04 — Payments received
+- Fields: Invoice R; amount R; date R; method R; reference O.
+- Behavior and validation: Positive amount up to outstanding; cash/UPI/card/bank transfer/other recorded manually; no payment gateway; reverse errors with audit.
+- Acceptance AC-SAL-04: Two receipts of 300 and 700 settle a 1000 invoice; duplicate request has no effect.
+
+#### FR-SAL-05 — Credit note / sales return
+- Fields: Original invoice R; lines or value adjustment R; quantity C; reason R; restock flag C; date R.
+- Behavior and validation: Limit cumulative return to original quantity/value; use original tax and discount snapshots. Restock only saleable returned goods at original issue cost; price-only credit no stock movement. Reduce outstanding; excess becomes customer credit or recorded refund, not negative receivable.
+- Acceptance AC-SAL-05: Return of 2 from 5 permits at most 3 more; paid invoice return creates credit/refund; non-restock return leaves stock unchanged.
+
+
+### 3.7 Purchases
+Record supplier bills, stock receipts and payments.
+
+#### FR-PUR-01 — Draft bill
+- Fields: Supplier R; supplier bill number R; bill date R; due date C; lines R: product, quantity, unit cost, discount, tax; place of supply C; attachment O.
+- Behavior and validation: Validate positive quantities, duplicate supplier bill by supplier/financial year, tax and recoverability classification. Draft no stock/payable effect.
+- Acceptance AC-PUR-01: Duplicate bill rejected at posting; draft can be edited.
+
+#### FR-PUR-02 — Post purchase
+- Fields: Draft ID R; idempotency key R.
+- Behavior and validation: Atomically post bill, increase goods stock, recalculate weighted average cost, record movements and payable; services no stock. No duplicate expense recognition.
+- Acceptance AC-PUR-02: Posting 10 units increases stock by 10 exactly once; failure rolls back.
+
+#### FR-PUR-03 — History/payment
+- Fields: Bill R; amount R; date R; method R; reference O.
+- Behavior and validation: List and filter bills; positive payment up to payable; record reversal instead of deletion.
+- Acceptance AC-PUR-03: Partial payments reduce payable; overpayment rejected.
+
+#### FR-PUR-04 — Purchase return
+- Fields: Original bill R; lines/quantity R; reason R; date R.
+- Behavior and validation: Limit to unreturned original quantities and available stock; use original bill values/tax for supplier adjustment, current weighted cost for inventory removal; record valuation difference separately. Excess supplier credit tracked or refunded.
+- Acceptance AC-PUR-04: Return exceeding stock rejected; paid bill return creates supplier credit; retry does not duplicate movement.
+
+
+### 3.8 Inventory
+Maintain accurate quantity and valuation.
+
+#### FR-INV-01 — Stock list
+- Fields: Product/category/status filters O.
+- Behavior and validation: Show on-hand, unit, average cost, stock value and threshold. Goods only.
+- Acceptance AC-INV-01: Quantity equals signed movement sum; zero-stock goods visible.
+
+#### FR-INV-02 — Opening stock/adjustment
+- Fields: Product R; quantity R; direction R; reason R; date R; unit cost C.
+- Behavior and validation: Opening balance once per product before movements; additions require cost; reductions use current average; reject negative resulting quantity. No direct balance editing.
+- Acceptance AC-INV-02: Adjustment with insufficient stock fails; reason and actor appear in history.
+
+#### FR-INV-03 — Movement history
+- Fields: Product O; date range O; movement type O.
+- Behavior and validation: Show opening, purchase, sale, returns, adjustment, quantity delta, cost, source reference and running balance.
+- Acceptance AC-INV-03: Every posted stock mutation has a linked movement; draft has none.
+
+#### FR-INV-04 — Low-stock alerts
+- Fields: Threshold O per product.
+- Behavior and validation: Alert when on-hand <= threshold; zero threshold alerts on zero stock; resolve after replenishment.
+- Acceptance AC-INV-04: Stock 3 with threshold 5 appears; replenishment to 6 removes alert.
+
+
+### 3.9 Expenses
+Track non-purchase operating expenditure.
+
+#### FR-EXP-01 — Create/edit expense
+- Fields: Category R; date R; amount R; payment method R; description O; payee O; receipt O; tax details C.
+- Behavior and validation: Positive amount; record paid expenses only in MVP; warn against duplicate purchase bill; edit with audit; void rather than delete.
+- Acceptance AC-EXP-01: Expense appears once in report; void removes net effect; purchase not counted again.
+
+#### FR-EXP-02 — List/categories
+- Fields: Date/category/method/status filters O; category name R.
+- Behavior and validation: Search/filter/export; unique active category name; archive used categories; private attachment access.
+- Acceptance AC-EXP-02: Archived category remains in historical reports; another tenant cannot fetch receipt.
+
+
+### 3.10 Reports
+Provide operational and GST summaries.
+
+#### FR-RPT-01 — Sales and purchases
+- Fields: Date range R; party/product/status filters O.
+- Behavior and validation: Show gross, discounts, taxable base, tax, returns and net totals; use posting/document dates consistently per report definition.
+- Acceptance AC-RPT-01: Totals match source documents; drafts excluded.
+
+#### FR-RPT-02 — Customer/supplier balances
+- Fields: As-of date R; party O.
+- Behavior and validation: Show opening period balance, bills, adjustments, payments, credits/refunds and closing outstanding; aging by due date.
+- Acceptance AC-RPT-02: Historical as-of excludes later payments; sum matches dashboard.
+
+#### FR-RPT-03 — Product and stock
+- Fields: Date/as-of R; category/product O.
+- Behavior and validation: Show sold quantity net returns, net revenue excluding tax, cost of goods sold and indicative gross margin; stock movements and valuation.
+- Acceptance AC-RPT-03: Stock report reconciles to ledger; non-restocked return does not reverse COGS.
+
+#### FR-RPT-04 — Expense and GST
+- Fields: Date range R; category/tax type O.
+- Behavior and validation: Expense category totals; GST outward/inward taxable values and tax components, exempt/non-GST separately; input credit eligibility flagged, not assumed.
+- Acceptance AC-RPT-04: GST report ties to posted tax snapshots and credit adjustments; non-GST documents excluded from GST liability.
+
+#### FR-RPT-05 — Export
+- Fields: Report type R; filters R.
+- Behavior and validation: CSV export same filters and totals; escape spreadsheet formula injection; tenant scope enforced.
+- Acceptance AC-RPT-05: Export matches screen and cannot include other tenant data.
+
+
+### 3.11 Settings
+Configure business identity and billing rules.
+
+#### FR-SET-01 — Business profile
+- Fields: Legal/trade name R; address R; state R; phone/email O; logo O; registration type R; GSTIN C.
+- Behavior and validation: GSTIN required for applicable registration; state consistency validation; non-GST cannot charge GST; composition treatment pending validation.
+- Acceptance AC-SET-01: New invoices reflect settings; issued snapshots unchanged.
+
+#### FR-SET-02 — Tax and numbering
+- Fields: Tax category R; effective date R; rate R; invoice series R; financial year S.
+- Behavior and validation: Effective-dated rates; unique document number per applicable registration/year; separate credit note series; no reuse of issued numbers.
+- Acceptance AC-SET-02: Changing rate affects future drafts only after recalculation; issued totals stable.
+
+#### FR-SET-03 — Templates/preferences
+- Fields: Template R; payment details O; terms O; default price tier O; timezone S; currency S.
+- Behavior and validation: Proposed A4 and thermal templates; validate logo and file type; preview; INR and India timezone fixed initially.
+- Acceptance AC-SET-03: Preview renders sample; selected template prints required fields.
+
+#### FR-SET-04 — Account/security
+- Fields: Owner profile R; current/new password C.
+- Behavior and validation: Change password with current password verification; revoke other sessions; show audit history.
+- Acceptance AC-SET-04: Incorrect current password rejected; other sessions revoked after change.
+
+## 4. Cross-module financial rules
+### 4.1 GST and document calculation
+Determine tax using seller registration, supply type, place of supply, item classification and applicable effective date; do not infer solely from billing address. For eligible intrastate supply split GST into CGST and SGST/UTGST; interstate uses IGST. Non-GST seller must not charge GST. Exempt, nil-rated and non-GST categories remain distinct. Tax-inclusive base = gross / (1 + rate); exclusive tax = taxable base × rate. Allocate invoice-level discount proportionally to eligible lines with deterministic residual allocation. Store tax components and rounding adjustments. Example: 2 × INR 1,000 less 10% = 1,800 taxable; illustrative 18% tax = 324; total 2,124. Statutory invoice fields, HSN rules, composition, reverse charge, cess, e-invoice and e-way bill applicability require specialist review before launch. Unsupported transactions must be blocked or clearly excluded, not silently misclassified.
+
+### 4.2 Weighted average inventory
+Proposed perpetual moving weighted average: (old stock value + incoming inventory cost) / (old quantity + incoming quantity). Recoverable input GST excluded from cost; nonrecoverable tax included where appropriate. Example: 10 units at 100 plus 10 at 140 gives 20 at 120; sale of 5 records COGS 600 and leaves 15 valued at 1,800. Sales returns restocked at original issue cost; purchase returns remove current average cost and separately record difference from supplier credit. Zero quantity resets remaining value to zero with audited rounding residual. Backdated stock posting before later movements is blocked in MVP unless a controlled recalculation process is approved. Negative stock prohibited in all flows including reversals.
+
+### 4.3 Document lifecycle and balances
+Draft → issued/posted → partially or fully adjusted by linked documents. Draft may be discarded; posted records cannot be overwritten or hard deleted. Cancellation only through authorized audited reversal consistent with tax rules. Payment state is derived separately: unpaid, partial, paid; overdue when due date passed and outstanding positive. Customer outstanding = issued totals minus valid allocated receipts and credits; supplier outstanding analogous. Excess credits/refunds tracked separately. Proposed MVP allocation is one payment to one bill; no unallocated advance payments except credits created by returns. Refunds are recorded manually and cannot exceed available credit. No full general ledger or statutory filing engine.
+
+### 4.4 Workflow diagrams (Mermaid)
+```mermaid
+flowchart TD
+ A[Purchase draft] --> B[Validate and post]
+ B --> C[Stock increases and average cost updates]
+ B --> D[Supplier payable]
+ C --> E[Sales draft]
+ E --> F{Sufficient stock and valid tax?}
+ F -- No --> G[Reject without changes]
+ F -- Yes --> H[Issue atomically]
+ H --> I[Stock decreases and COGS recorded]
+ H --> J[Customer receivable]
+ J --> K[Receipt or credit note]
+ D --> L[Payment or purchase return]
+```
+
+## 5. Nonfunctional requirements and acceptance gates
+- NFR-01 Security: TLS, password hashing, secure HttpOnly refresh cookie, CSRF protection where applicable, rate limiting, input validation, private attachments and tenant-scoped access. Test ID substitution across every resource.
+- NFR-02 Reliability: atomic posting, idempotency, audit trails, backup and restore drill. Test forced transaction failure and concurrent posting.
+- NFR-03 Performance (proposed targets): p95 list API under 1 second and issue under 2 seconds excluding PDF under a representative 20 concurrent-user dev workload; validate with agreed dataset and infrastructure.
+- NFR-04 Accessibility: keyboard-operable forms, labeled controls, readable errors, responsive desktop/tablet layout; target WCAG 2.2 AA for core workflows.
+- NFR-05 Data protection: minimize personal data, restrict exports, define retention and deletion policy before production; no secrets in Git or logs.
+- NFR-06 Operations: structured logs with correlation IDs, health endpoint, monitoring and alerts; proposed daily backup and restore objectives to be agreed with budget.
+
+## 6. Release acceptance scenarios
+| ID | Scenario | Expected result |
+|---|---|---|
+| UAT-01 | Signup and onboarding | Tenant, owner and outlet created; business settings ready |
+| UAT-02 | Purchase 10 at 100 then 10 at 140 | Stock 20; average 120 |
+| UAT-03 | Sell 5 units | Stock 15; COGS 600; invoice and receivable recorded |
+| UAT-04 | Concurrent sales exceed available stock | Only valid transaction commits |
+| UAT-05 | Partial payment then full settlement | Outstanding reaches zero without duplicate receipts |
+| UAT-06 | Return against paid sale | Credit/refund tracked; stock restored only if saleable |
+| UAT-07 | Purchase return exceeds stock | Rejected without financial or inventory changes |
+| UAT-08 | GST intra/interstate and non-GST sale | Correct configured tax components; no GST charged by non-GST seller |
+| UAT-09 | Edit master after invoice issue | Historical invoice unchanged |
+| UAT-10 | Cross-tenant ID and attachment access | Denied; no data leakage |
+| UAT-11 | Dashboard/report reconciliation | Source documents, balances and stock agree |
+| UAT-12 | Backup restoration | Test dataset restored and reconciled |
+
+## 7. Open decisions and exclusions
+- Accountant review: statutory GST fields, rates, place-of-supply exceptions, composition scheme, cess, reverse charge, credit-note timing, tax rounding, input credit and e-invoice/e-way bill applicability. No claim of certified compliance.
+- Owner review: A4/thermal layouts, wholesale pricing overrides, payment allocation, refund handling, backdating restrictions, precision, opening balances for existing businesses, expense tax handling and performance targets.
+- Deferred: mobile apps, multi-outlet/staff UI, offline billing, subscriptions, payment gateway, full accounting, statutory filing integrations unless legally required for selected customers.
+- Existing local dashboard HTML/CSS and competitor workflows not reviewed; UI design pending. AWS budget, region and Git branch policy remain proposals. No implementation or infrastructure created.
+
+## 8. Traceability and sign-off
+Basis: Thought.txt; PointPal planning v0.2 Scope.md and LLD.md; user-approved technology, market, module and business-rule decisions. Each FR ID maps to its same-suffix AC ID; UAT scenarios cover cross-module integration. All detailed defaults require owner review; tax rules require specialist validation. Next: approve FRD, update HLD/LLD, finalize schema and API contracts, then build and test module by module.
