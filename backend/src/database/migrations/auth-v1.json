@@ -1,0 +1,836 @@
+{
+  "users": {
+    "schema": {
+      "required": [
+        "email",
+        "emailNormalized",
+        "name",
+        "passwordHash",
+        "status",
+        "authVersion",
+        "version",
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "email": {
+          "bsonType": "string"
+        },
+        "emailNormalized": {
+          "bsonType": "string"
+        },
+        "name": {
+          "bsonType": "string"
+        },
+        "passwordHash": {
+          "bsonType": "string"
+        },
+        "status": {
+          "bsonType": "string",
+          "enum": [
+            "pending",
+            "active",
+            "disabled"
+          ]
+        },
+        "verifiedAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "authVersion": {
+          "bsonType": "number"
+        },
+        "version": {
+          "bsonType": "number",
+          "minimum": 1
+        },
+        "_id": {
+          "bsonType": "objectId"
+        },
+        "createdAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "updatedAt": {
+          "bsonType": [
+            "date"
+          ]
+        }
+      }
+    },
+    "indexes": [
+      {
+        "key": {
+          "emailNormalized": 1
+        },
+        "unique": true,
+        "background": true
+      }
+    ]
+  },
+  "tenants": {
+    "schema": {
+      "required": [
+        "name",
+        "status",
+        "onboardingStatus",
+        "ownerId",
+        "version",
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "name": {
+          "bsonType": "string"
+        },
+        "status": {
+          "bsonType": "string",
+          "enum": [
+            "active",
+            "suspended",
+            "pending"
+          ]
+        },
+        "onboardingStatus": {
+          "bsonType": "string",
+          "enum": [
+            "incomplete",
+            "complete"
+          ]
+        },
+        "ownerId": {
+          "bsonType": "objectId"
+        },
+        "version": {
+          "bsonType": "number",
+          "minimum": 1
+        },
+        "_id": {
+          "bsonType": "objectId"
+        },
+        "createdAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "updatedAt": {
+          "bsonType": [
+            "date"
+          ]
+        }
+      }
+    },
+    "indexes": [
+      {
+        "key": {
+          "ownerId": 1
+        },
+        "background": true
+      }
+    ]
+  },
+  "memberships": {
+    "schema": {
+      "required": [
+        "tenantId",
+        "userId",
+        "role",
+        "status",
+        "version",
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "tenantId": {
+          "bsonType": "objectId"
+        },
+        "userId": {
+          "bsonType": "objectId"
+        },
+        "role": {
+          "bsonType": "string",
+          "enum": [
+            "owner"
+          ]
+        },
+        "status": {
+          "bsonType": "string",
+          "enum": [
+            "active",
+            "disabled"
+          ]
+        },
+        "version": {
+          "bsonType": "number",
+          "minimum": 1
+        },
+        "_id": {
+          "bsonType": "objectId"
+        },
+        "createdAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "updatedAt": {
+          "bsonType": [
+            "date"
+          ]
+        }
+      }
+    },
+    "indexes": [
+      {
+        "key": {
+          "tenantId": 1,
+          "userId": 1
+        },
+        "unique": true,
+        "background": true
+      },
+      {
+        "key": {
+          "userId": 1,
+          "status": 1
+        },
+        "background": true
+      }
+    ]
+  },
+  "outlets": {
+    "schema": {
+      "required": [
+        "tenantId",
+        "name",
+        "timezone",
+        "active",
+        "version",
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "tenantId": {
+          "bsonType": "objectId"
+        },
+        "name": {
+          "bsonType": "string"
+        },
+        "address": {
+          "required": [
+            "line1",
+            "city",
+            "stateCode",
+            "country"
+          ],
+          "properties": {
+            "line1": {
+              "bsonType": "string"
+            },
+            "line2": {
+              "bsonType": [
+                "string"
+              ]
+            },
+            "city": {
+              "bsonType": "string"
+            },
+            "stateCode": {
+              "bsonType": "string"
+            },
+            "postalCode": {
+              "bsonType": [
+                "string"
+              ]
+            },
+            "country": {
+              "bsonType": "string"
+            }
+          },
+          "bsonType": [
+            "object"
+          ]
+        },
+        "timezone": {
+          "bsonType": "string"
+        },
+        "active": {
+          "bsonType": "bool"
+        },
+        "version": {
+          "bsonType": "number",
+          "minimum": 1
+        },
+        "_id": {
+          "bsonType": "objectId"
+        },
+        "createdAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "updatedAt": {
+          "bsonType": [
+            "date"
+          ]
+        }
+      }
+    },
+    "indexes": [
+      {
+        "key": {
+          "tenantId": 1,
+          "active": 1
+        },
+        "background": true
+      }
+    ]
+  },
+  "settings": {
+    "schema": {
+      "required": [
+        "tenantId",
+        "legalName",
+        "currency",
+        "timezone",
+        "version",
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "tenantId": {
+          "bsonType": "objectId"
+        },
+        "legalName": {
+          "bsonType": "string"
+        },
+        "tradeName": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "address": {
+          "required": [
+            "line1",
+            "city",
+            "stateCode",
+            "country"
+          ],
+          "properties": {
+            "line1": {
+              "bsonType": "string"
+            },
+            "line2": {
+              "bsonType": [
+                "string"
+              ]
+            },
+            "city": {
+              "bsonType": "string"
+            },
+            "stateCode": {
+              "bsonType": "string"
+            },
+            "postalCode": {
+              "bsonType": [
+                "string"
+              ]
+            },
+            "country": {
+              "bsonType": "string"
+            }
+          },
+          "bsonType": [
+            "object"
+          ]
+        },
+        "stateCode": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "registrationType": {
+          "bsonType": [
+            "string"
+          ],
+          "enum": [
+            "regular",
+            "composition",
+            "unregistered"
+          ]
+        },
+        "gstin": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "phone": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "email": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "logoId": {
+          "bsonType": [
+            "objectId"
+          ]
+        },
+        "currency": {
+          "bsonType": "string"
+        },
+        "timezone": {
+          "bsonType": "string"
+        },
+        "invoiceSeries": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "creditSeries": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "template": {
+          "required": [
+            "templateId",
+            "version",
+            "paper"
+          ],
+          "properties": {
+            "templateId": {
+              "bsonType": "string"
+            },
+            "version": {
+              "bsonType": "string"
+            },
+            "paper": {
+              "bsonType": "string"
+            },
+            "logoId": {
+              "bsonType": [
+                "objectId"
+              ]
+            },
+            "terms": {
+              "bsonType": [
+                "string"
+              ]
+            },
+            "paymentDetails": {
+              "bsonType": [
+                "string"
+              ]
+            }
+          },
+          "bsonType": [
+            "object"
+          ]
+        },
+        "defaultPriceTier": {
+          "bsonType": [
+            "string"
+          ],
+          "enum": [
+            "retail",
+            "wholesale"
+          ]
+        },
+        "terms": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "paymentDetails": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "version": {
+          "bsonType": "number",
+          "minimum": 1
+        },
+        "_id": {
+          "bsonType": "objectId"
+        },
+        "createdAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "updatedAt": {
+          "bsonType": [
+            "date"
+          ]
+        }
+      }
+    },
+    "indexes": [
+      {
+        "key": {
+          "tenantId": 1
+        },
+        "unique": true,
+        "background": true
+      }
+    ]
+  },
+  "refreshSessions": {
+    "schema": {
+      "required": [
+        "userId",
+        "tenantId",
+        "familyId",
+        "tokenHash",
+        "expiresAt",
+        "version",
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "userId": {
+          "bsonType": "objectId"
+        },
+        "tenantId": {
+          "bsonType": "objectId"
+        },
+        "familyId": {
+          "bsonType": "objectId"
+        },
+        "tokenHash": {
+          "bsonType": "string"
+        },
+        "expiresAt": {
+          "bsonType": "date"
+        },
+        "revokedAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "replacedBy": {
+          "bsonType": [
+            "objectId"
+          ]
+        },
+        "version": {
+          "bsonType": "number",
+          "minimum": 1
+        },
+        "_id": {
+          "bsonType": "objectId"
+        },
+        "createdAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "updatedAt": {
+          "bsonType": [
+            "date"
+          ]
+        }
+      }
+    },
+    "indexes": [
+      {
+        "key": {
+          "tokenHash": 1
+        },
+        "unique": true,
+        "background": true
+      },
+      {
+        "key": {
+          "userId": 1,
+          "familyId": 1
+        },
+        "background": true
+      },
+      {
+        "key": {
+          "expiresAt": 1
+        },
+        "expireAfterSeconds": 0,
+        "background": true
+      }
+    ]
+  },
+  "authTokens": {
+    "schema": {
+      "required": [
+        "userId",
+        "purpose",
+        "tokenHash",
+        "expiresAt",
+        "version",
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "userId": {
+          "bsonType": "objectId"
+        },
+        "purpose": {
+          "bsonType": "string",
+          "enum": [
+            "verify",
+            "reset"
+          ]
+        },
+        "tokenHash": {
+          "bsonType": "string"
+        },
+        "expiresAt": {
+          "bsonType": "date"
+        },
+        "consumedAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "version": {
+          "bsonType": "number",
+          "minimum": 1
+        },
+        "_id": {
+          "bsonType": "objectId"
+        },
+        "createdAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "updatedAt": {
+          "bsonType": [
+            "date"
+          ]
+        }
+      }
+    },
+    "indexes": [
+      {
+        "key": {
+          "tokenHash": 1
+        },
+        "unique": true,
+        "background": true
+      },
+      {
+        "key": {
+          "expiresAt": 1
+        },
+        "expireAfterSeconds": 0,
+        "background": true
+      }
+    ]
+  },
+  "auditLogs": {
+    "schema": {
+      "required": [
+        "tenantId",
+        "action",
+        "targetType",
+        "targetId",
+        "correlationId",
+        "occurredAt",
+        "_id",
+        "createdAt"
+      ],
+      "properties": {
+        "tenantId": {
+          "bsonType": "objectId"
+        },
+        "actorId": {
+          "bsonType": [
+            "objectId"
+          ]
+        },
+        "action": {
+          "bsonType": "string"
+        },
+        "targetType": {
+          "bsonType": "string"
+        },
+        "targetId": {
+          "bsonType": "objectId"
+        },
+        "reason": {
+          "bsonType": [
+            "string"
+          ]
+        },
+        "before": {},
+        "after": {},
+        "correlationId": {
+          "bsonType": "string"
+        },
+        "occurredAt": {
+          "bsonType": "date"
+        },
+        "_id": {
+          "bsonType": "objectId"
+        },
+        "createdAt": {
+          "bsonType": [
+            "date"
+          ]
+        }
+      }
+    },
+    "indexes": [
+      {
+        "key": {
+          "tenantId": 1,
+          "occurredAt": 1
+        },
+        "background": true
+      },
+      {
+        "key": {
+          "tenantId": 1,
+          "targetType": 1,
+          "targetId": 1,
+          "occurredAt": 1
+        },
+        "background": true
+      }
+    ]
+  },
+  "outbox": {
+    "schema": {
+      "required": [
+        "tenantId",
+        "eventType",
+        "aggregateId",
+        "dedupeKey",
+        "payload",
+        "status",
+        "attempts",
+        "nextAttemptAt",
+        "version",
+        "_id",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "tenantId": {
+          "bsonType": "objectId"
+        },
+        "eventType": {
+          "bsonType": "string"
+        },
+        "aggregateId": {
+          "bsonType": "objectId"
+        },
+        "dedupeKey": {
+          "bsonType": "string"
+        },
+        "payload": {},
+        "status": {
+          "bsonType": "string",
+          "enum": [
+            "pending",
+            "processing",
+            "done",
+            "failed"
+          ]
+        },
+        "attempts": {
+          "bsonType": "number"
+        },
+        "nextAttemptAt": {
+          "bsonType": "date"
+        },
+        "deliverySecret": {
+          "required": [
+            "version",
+            "keyId",
+            "nonce",
+            "ciphertext",
+            "tag"
+          ],
+          "properties": {
+            "version": {
+              "bsonType": "number",
+              "enum": [
+                1
+              ]
+            },
+            "keyId": {
+              "bsonType": "string"
+            },
+            "nonce": {
+              "bsonType": "string"
+            },
+            "ciphertext": {
+              "bsonType": "string"
+            },
+            "tag": {
+              "bsonType": "string"
+            }
+          },
+          "bsonType": [
+            "object"
+          ]
+        },
+        "deliverySecretExpiresAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "leaseUntil": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "version": {
+          "bsonType": "number",
+          "minimum": 1
+        },
+        "_id": {
+          "bsonType": "objectId"
+        },
+        "createdAt": {
+          "bsonType": [
+            "date"
+          ]
+        },
+        "updatedAt": {
+          "bsonType": [
+            "date"
+          ]
+        }
+      }
+    },
+    "indexes": [
+      {
+        "key": {
+          "tenantId": 1,
+          "dedupeKey": 1
+        },
+        "unique": true,
+        "background": true
+      },
+      {
+        "key": {
+          "status": 1,
+          "nextAttemptAt": 1
+        },
+        "background": true
+      }
+    ]
+  }
+}

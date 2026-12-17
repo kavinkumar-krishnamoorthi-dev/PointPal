@@ -27,11 +27,12 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 |---|---|
 | `name` | s |
 | `status` | e(active / suspended / pending) |
+| `onboardingStatus` | e(incomplete / complete) |
 | `ownerId` | id |
 
 **Indexes:** I(ownerId).
 
-**Rules:** Tenant lifecycle; signup creates one tenant; future owner may belong to multiple tenants.
+**Rules:** Tenant lifecycle; signup creates one tenant; future owner may belong to multiple tenants. Signup starts pending and incomplete. Email verification activates the user and tenant without completing onboarding. Only an active tenant with complete onboarding may use business operations.
 
 ### 4.2 `users`
 
@@ -68,13 +69,13 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 |---|---|
 | `tenantId` | id |
 | `name` | s |
-| `address` | Address |
+| `address` | Address? while incomplete, required when complete |
 | `timezone` | s |
 | `active` | b |
 
 **Indexes:** I(tenantId,active).
 
-**Rules:** One operational outlet enforced during onboarding.
+**Rules:** Signup creates one default outlet with a server-managed name, fixed Asia/Kolkata timezone and an explicit active flag. Business access remains gated by tenant onboarding. The outlet address is required by completion.
 
 ### 4.5 `customers`
 
@@ -401,25 +402,25 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 | `tenantId` | id |
 | `legalName` | s |
 | `tradeName` | s? |
-| `address` | Address |
-| `stateCode` | s |
-| `registrationType` | e(regular / composition / unregistered) |
-| `gstin` | s? |
+| `address` | Address? while incomplete, required when complete |
+| `stateCode` | s? while incomplete, required when complete |
+| `registrationType` | e(regular / composition / unregistered)? while incomplete, required when complete |
+| `gstin` | s? unless applicable to the completed GST registration |
 | `phone` | s? |
 | `email` | s? |
 | `logoId` | id? |
 | `currency` | s |
 | `timezone` | s |
-| `invoiceSeries` | s |
-| `creditSeries` | s |
-| `template` | Template |
-| `defaultPriceTier` | e(retail / wholesale) |
+| `invoiceSeries` | s? while incomplete, required when complete |
+| `creditSeries` | s? while incomplete, required when complete |
+| `template` | Template? while incomplete, required when complete |
+| `defaultPriceTier` | e(retail / wholesale)? while incomplete, required when complete |
 | `terms` | s? |
 | `paymentDetails` | s? |
 
 **Indexes:** U(tenantId).
 
-**Rules:** INR and Asia/Kolkata fixed; unsupported GST modes blocked until validated.
+**Rules:** INR and Asia/Kolkata fixed; unsupported GST modes blocked until validated. At signup, legalName is initialized from the owner-supplied business name and confirmed or corrected on completion. Business address, state, registration type and GSTIN are captured from the owner. Series, template and price tier must be valid by completion. Default outlet address is required by completion. A supplied address must always satisfy the Address structure. Business state matches the business address and applicable GSTIN. Optional fields retain their existing rules.
 
 ### 4.21 `taxRates`
 
@@ -459,6 +460,7 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 | `userId` | id |
 | `tenantId` | id |
 | `familyId` | id |
+| `authVersion` | i, required for session issuance and validation |
 | `tokenHash` | s |
 | `expiresAt` | t |
 | `revokedAt` | t? |
@@ -466,7 +468,7 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 
 **Indexes:** U(tokenHash); I(userId,familyId); TTL(expiresAt).
 
-**Rules:** Rotation and reuse detection; revoked family retained until expiry.
+**Rules:** Persist only the token hash. Rotation atomically replaces the predecessor and creates its successor. Every member shares the original 14-day absolute expiry and issuance authVersion. The original row uses _id equal to familyId. This row is the stable session identity and the write fence for rotations and revocation. Retain replaced and revoked rows until that expiry so recognized replay can revoke the entire family. Logout revokes the current family. Concurrent rotation, logout, replay and password changes must serialize or retry against current state.
 
 ### 4.24 `authTokens`
 
@@ -480,7 +482,7 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 
 **Indexes:** U(tokenHash); TTL(expiresAt).
 
-**Rules:** Single use; enforce expiry even before TTL deletion.
+**Rules:** Single use and purpose-bound. Store hashes only. Verification links live 24 hours and reset links live 15 minutes. Enforce expiry in the conditional consume operation even before TTL deletion. Successful verification or reset invalidates other outstanding tokens of the same purpose for that user.
 
 ### 4.25 `attachments`
 
@@ -546,10 +548,12 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 | `attempts` | i |
 | `nextAttemptAt` | t |
 | `leaseUntil` | t? |
+| `deliverySecret` | authenticated encryption envelope? for pending auth email delivery |
+| `deliverySecretExpiresAt` | t? paired with deliverySecret, set to the corresponding token expiry |
 
 **Indexes:** U(tenantId,dedupeKey); I(status,nextAttemptAt).
 
-**Rules:** Post-commit email/PDF jobs; retry with lease and dedupe; no external calls in transaction.
+**Rules:** Post-commit email/PDF jobs use lease and dedupe. Auth email secret envelopes contain ciphertext, nonce, authentication tag and key identifier. Use a separate key outside MongoDB, and keep plaintext out of payload and logs. Remove envelope and expiry after recorded delivery or expiry, including expired unclaimed or failed jobs. Keep nonsecret job metadata according to retention policy. No external calls in transactions.
 
 ## 5. Relationships and ownership
 ```mermaid
@@ -576,6 +580,9 @@ All business references are validated with tenantId, and outletId where applicab
 | Operation | Transaction read/write set | Guard |
 |---|---|---|
 | Signup | users, tenants, memberships, outlets, settings, authTokens, outbox | unique email; one tenant per signup |
+| Complete onboarding | users, tenants, memberships, outlets, settings | verified owner, expected tenant version, mandatory fields, transition incomplete to complete |
+| Verify email / resend | users, tenants, authTokens, outbox | conditional single use and activation, or rate-limited resend for pending identity |
+| Refresh / logout / reset | users, tenants, memberships, authTokens, refreshSessions | atomic rotation/revocation, replay detection and password reset |
 | Issue sale | draft, settings/taxRates, products, stockBalances, stockMovements, counters, documentBalances, invoices, auditLogs, idempotencyKeys, outbox | draft version; aggregate repeated product quantities; sufficient stock; number unique |
 | Post purchase | purchase, supplier, products, stockBalances/movements, documentBalances, audit, idempotency | unique posted supplier bill; valid cost |
 | Payment/refund/reversal | source, documentBalances, payment collection, audit, idempotency | amount <= outstanding or available credit; reversal once |
@@ -605,15 +612,21 @@ Tax determination uses registration, classification, effective date and place of
 Second example is a projection fragment: INR 1000 paid, INR 200 credit, INR 50 refunded, INR 150 remaining credit.
 
 ## 11. Migration, security and operations
-Version-controlled migration scripts create collections, validators and indexes before traffic; disable automatic index creation outside local development. Dry-run duplicate checks before unique indexes; never silently drop financial fields. Use expand/migrate/contract, backup before destructive change, restore to isolated environment and reconcile counts, balances and stock. Atlas TLS, least privilege application user, separate migration identity, restricted network, secrets outside Git. Daily backup proposed subject to Atlas tier; proposed RPO 24h/RTO 4h pending budget and restore test. No TTL on financial/audit records until retention policy approved. TTL on auth tokens/sessions only. Monitor slow queries, transaction conflicts, connection pool, storage, backup status, outbox backlog. Test tenant ID substitution, concurrent sales/payments/returns, duplicate keys, abort/retry, rounding residuals, zero stock, archived masters, historical reports and restore. No actual database created or schema executed.
+Version-controlled migration scripts create collections, validators and indexes before traffic; disable automatic index creation outside local development. Dry-run duplicate checks before unique indexes; never silently drop financial fields. Use expand/migrate/contract, backup before destructive change, restore to isolated environment and reconcile counts, balances and stock. Atlas TLS, least privilege application user, separate migration identity, restricted network, secrets outside Git. Daily backup proposed subject to Atlas tier; proposed RPO 24h/RTO 4h pending budget and restore test. No TTL on financial/audit records until retention policy approved. TTL on auth tokens/sessions only. Monitor slow queries, transaction conflicts, connection pool, storage, backup status, outbox backlog. Test tenant ID substitution, concurrent sales/payments/returns, duplicate keys, abort/retry, rounding residuals, zero stock, archived masters, historical reports and restore. For auth and onboarding, versioned MongoDB validators enforce field types, enums, required common fields and complete nested address shape when supplied. Onboarding completeness spans collections and is checked by the completion transaction and authorization gate. Verify existing data and indexes before activation and report any ambiguous legacy state. This amendment specifies migrations and validators for implementation.
+
+Migration 001 records its identifier and application time in the internal `_pointpalMigrations` collection. MongoDB validators enforce each record shape, including complete nested addresses when supplied. A shared application predicate and migration preflight check completion across the tenant, settings and default outlet because MongoDB collection validators cannot read related collections. The onboarding completion workflow must call that check within its transaction.
+
+Migration 002 extends users with optional `verificationResentAt`, authTokens with optional `invalidatedAt`, and outbox with optional `leaseId` and sanitized `failureCode`. Verification outbox payloads reference the token by its ObjectId where available and store only the intended recipient and token reference. The encrypted envelope remains separate. Logical cancellation uses the existing `failed` state with an `obsolete` failure code. Retrying jobs return to `pending`. It adds `(userId,purpose)` on authTokens and `(eventType,status,nextAttemptAt)`, `(eventType,status,leaseUntil)`, and `(eventType,deliverySecretExpiresAt)` on outbox. Migration 001 and its ledger record are preserved.
+
+Migration 004 adds optional user passwordRecoveryRequestedAt and passwordChangedAt dates and optional authTokens authVersion for issuance binding. Reset-purpose tokens without a binding are ineligible. It extends users and authTokens validators without adding indexes or collections. The outbox reuses its existing job shape for auth.reset, with an encrypted token envelope, and auth.reset.confirmed, with only the recipient and no delivery secret.
 
 ## 12. Traceability
 | FRD requirement | Data ownership |
 |---|---|
-| FR-AUTH-01 — Signup | users, tenants, memberships, outlets, settings, refreshSessions, authTokens, outbox |
-| FR-AUTH-02 — Login | users, tenants, memberships, outlets, settings, refreshSessions, authTokens, outbox |
-| FR-AUTH-03 — Forgot/reset password | users, tenants, memberships, outlets, settings, refreshSessions, authTokens, outbox |
-| FR-AUTH-04 — Logout/session | users, tenants, memberships, outlets, settings, refreshSessions, authTokens, outbox |
+| FR-AUTH-01 / Signup, verification and onboarding | users, tenants, memberships, outlets, settings, authTokens, outbox |
+| FR-AUTH-02 / Login | users, tenants, memberships, refreshSessions |
+| FR-AUTH-03 / Forgot/reset password | users, tenants, refreshSessions, authTokens, outbox |
+| FR-AUTH-04 / Logout/session | users, tenants, memberships, refreshSessions |
 | FR-DASH-01 — Overview | report aggregations, documentBalances, stockBalances |
 | FR-DASH-02 — Charts and navigation | report aggregations, documentBalances, stockBalances |
 | FR-CUS-01 — Create/edit | customers, invoices, payments, creditNotes, documentBalances |
@@ -648,4 +661,20 @@ Version-controlled migration scripts create collections, validators and indexes 
 | FR-SET-01 — Business profile | settings, taxRates, users, refreshSessions, auditLogs |
 | FR-SET-02 — Tax and numbering | settings, taxRates, users, refreshSessions, auditLogs |
 | FR-SET-03 — Templates/preferences | settings, taxRates, users, refreshSessions, auditLogs |
-| FR-SET-04 — Account/security | settings, taxRates, users, refreshSessions, auditLogs |
+| FR-SET-04 / Account/security | users, tenants, memberships, refreshSessions, auditLogs |
+
+## Revision history
+
+- 2026-12-08 ? Approved authentication and onboarding amendment. The original MVP business requirements remain in force.
+
+- 2026-12-08. Documented the internal migration ledger and cross-collection completion check.
+
+- 2026-12-08. Added the versioned verification and email outbox fields and indexes.
+
+- 2026-12-08. Migration 003 adds refresh session authVersion validation. Legacy rows without an issuance version require reauthentication. Existing token hash, family, and TTL indexes remain in service.
+
+- 2026-12-09. Added password recovery credential binding, cooldown metadata and confirmation jobs.
+
+- 2026-12-09. Prompt 010 makes a six-digit string beginning with 1?9 mandatory on both addresses for new completions. Migration 005 constrains supplied PINs in settings and outlet validators without requiring incomplete records to supply one. Completion checks both PINs within the transaction. Dry-run counts incompatible completed records for owner-confirmed remediation. The general Address definition, indexes and migrations 001?004 retain their original rules.
+
+- 2026-12-10. Account settings reuse users, tenants, memberships, refreshSessions, authTokens, outbox and auditLogs. Personal history uses the existing tenant/time index, tenant and actor scope, and a deterministic ObjectId tiebreaker. The account projection excludes internal audit snapshots and identifiers.

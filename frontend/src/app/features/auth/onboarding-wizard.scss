@@ -1,0 +1,30 @@
+:host { display: block; }
+.onboarding-stage .wizard { width: min(100%, 820px); overflow-wrap: anywhere; }
+header, .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h2 { color: #183456; font-size: 1.3rem; }
+h2:focus-visible { outline: 2px solid #2563eb; outline-offset: 4px; }
+.progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; padding: 0; gap: 8px; }
+.progress li { background: #f4f7fb; border-radius: 8px; padding: 8px; font-size: .875rem; }
+.progress [aria-current="step"] { background: #e6efff; box-shadow: inset 0 0 0 2px #2563eb; font-weight: 700; }
+.progress span { display: inline-block; margin-inline-end: .3rem; font-weight: 700; }
+.fields, .review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.wide, .review section:last-child { grid-column: 1 / -1; }
+.step-fields, .address { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.address legend { margin-block: 6px 12px; font-weight: 700; }
+label { display: grid; align-content: start; gap: 5px; font-weight: 600; min-width: 0; }
+input, select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #657791; border-radius: 7px; background: white; color: #172033; padding: 8px 10px; font: inherit; font-weight: 400; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+small, .hint { color: #475771; font-size: .875rem; font-weight: 400; }
+[aria-invalid="true"] { border: 2px solid #a2243d; }
+[aria-invalid="true"] + small { color: #a2243d; font-weight: 700; }
+.template, .review section { padding: 12px; background: #f4f7fb; border-radius: 8px; }
+.template { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 0; }
+.paper { width: 80px; aspect-ratio: 210 / 297; border: 1px solid #657791; background: white; padding: 8px; font-size: .75rem; }
+.review dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.review dd { margin: 0; }
+.actions { margin-block-start: 20px; justify-content: end; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 600px) {
+  .progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fields, .review { grid-template-columns: minmax(0, 1fr); }
+}

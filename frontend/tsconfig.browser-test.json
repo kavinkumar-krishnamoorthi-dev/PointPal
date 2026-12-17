@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "files": [
+    "src/main.ts",
+    "src/main.browser-test.ts"
+  ]
+}

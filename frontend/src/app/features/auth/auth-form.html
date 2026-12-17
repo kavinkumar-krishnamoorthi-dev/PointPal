@@ -1,0 +1,130 @@
+﻿<div class="auth-card">
+  <h1 tabindex="-1" data-route-heading>{{ copy.title }}</h1>
+  <p class="auth-intro">{{ copy.description }}</p>
+
+  @if (mode === 'login' && authState().phase === 'unavailable') {
+    @let state = authState();
+    @if (state.phase === 'unavailable') {
+      @if (state.reason === 'logout') {
+        <div class="notice warning" role="status">Local access was cleared. Server sign-out couldn’t be confirmed.</div>
+        <button type="button" mat-stroked-button [disabled]="busy()" (click)="retryLogout()">Retry sign-out</button>
+      } @else if (state.reason === 'coordination') {
+        <div class="notice warning" role="status">Use a browser with Web Locks and site storage enabled to sign in securely.</div>
+      } @else {
+        <div class="notice warning" role="status">The previous session couldn’t be restored safely. Sign in again to continue.</div>
+      }
+    }
+  }
+
+  @if (mode === 'login' && passwordChangeNotice(); as result) {
+    <p class="notice success" role="status">{{ result === 'changed'
+      ? 'Password changed. Sign in with your new password.'
+      : 'Your password change may have completed. Sign in again, or use Forgot password if needed.' }}</p>
+  }
+
+  @if (feedback()) {
+    <div class="notice error" role="alert">
+      {{ feedback() }}
+      @if (reference()) { <small>Support reference {{ reference() }}</small> }
+    </div>
+  }
+
+  @if (mode === 'check') {
+    <div class="auth-actions">
+      <a mat-flat-button routerLink="/auth/resend-verification">Request a verification link</a>
+      <a mat-button routerLink="/auth/login">Back to sign in</a>
+    </div>
+  } @else if (complete()) {
+    <div id="auth-success" class="notice success" role="status" tabindex="-1">
+      @switch (mode) {
+        @case ('verify') { Your email is verified. You can now sign in. }
+        @case ('reset') { Your password was reset and previous sessions were revoked. }
+        @case ('resend') { If verification is available for that email address, you’ll receive instructions. }
+        @case ('forgot') { If an eligible account exists for that email address, you’ll receive a password reset link. }
+      }
+    </div>
+    <a mat-flat-button routerLink="/auth/login">Continue to sign in</a>
+  } @else if (invalidLink()) {
+    @if (!feedback()) { <div class="notice warning" role="status">This link is missing or unavailable. Request a new one to continue.</div> }
+    <div class="auth-actions">
+      <a mat-flat-button [routerLink]="mode === 'verify' ? '/auth/resend-verification' : '/auth/forgot-password'">Request a new link</a>
+      <a mat-button routerLink="/auth/login">Back to sign in</a>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()" novalidate>
+      @if (mode === 'signup') {
+        <div class="auth-field">
+          <label for="business-name">Business name</label>
+          <input id="business-name" formControlName="businessName" autocomplete="organization" required
+            [attr.aria-invalid]="invalid('businessName')" [attr.aria-describedby]="invalid('businessName') ? 'business-error' : null">
+          @if (invalid('businessName')) { <div class="field-error" id="business-error">Enter a business name of up to 200 characters.</div> }
+        </div>
+        <div class="auth-field">
+          <label for="owner-name">Owner name</label>
+          <input id="owner-name" formControlName="ownerName" autocomplete="name" required
+            [attr.aria-invalid]="invalid('ownerName')" [attr.aria-describedby]="invalid('ownerName') ? 'owner-error' : null">
+          @if (invalid('ownerName')) { <div class="field-error" id="owner-error">Enter an owner name of up to 200 characters.</div> }
+        </div>
+      }
+      @if (emailMode) {
+        <div class="auth-field">
+          <label for="email">Email address</label>
+          <input id="email" type="email" inputmode="email" formControlName="email" required
+            [attr.autocomplete]="mode === 'login' ? 'username' : 'email'"
+            [attr.aria-invalid]="invalid('email')" [attr.aria-describedby]="invalid('email') ? 'email-error' : null">
+          @if (invalid('email')) { <div class="field-error" id="email-error">Enter a valid email address.</div> }
+        </div>
+      }
+      @if (passwordMode) {
+        <div class="auth-field">
+          <label for="password">{{ mode === 'reset' ? 'New password' : 'Password' }}</label>
+          <div class="password-control">
+            <input id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" required
+              [attr.autocomplete]="mode === 'login' ? 'current-password' : 'new-password'"
+              [attr.aria-invalid]="invalid('password')" aria-describedby="password-help">
+            <button mat-button type="button" (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">{{ showPassword() ? 'Hide' : 'Show' }}</button>
+          </div>
+          @if (invalid('password')) {
+            <div class="field-error" id="password-help">{{ mode === 'login' ? 'Enter a password of up to 128 characters.' : 'Use 12 to 128 characters.' }}</div>
+          } @else if (confirmationMode) {
+            <div class="field-help" id="password-help">Use 12 to 128 characters.</div>
+          } @else { <span id="password-help" hidden></span> }
+        </div>
+      }
+      @if (confirmationMode) {
+        <div class="auth-field">
+          <label for="confirmation">Confirm password</label>
+          <div class="password-control">
+            <input id="confirmation" [type]="showConfirmation() ? 'text' : 'password'" formControlName="confirmation" autocomplete="new-password" required
+              [attr.aria-invalid]="invalid('confirmation') || (form.controls.confirmation.touched && form.hasError('mismatch'))"
+              [attr.aria-describedby]="invalid('confirmation') || (form.controls.confirmation.touched && form.hasError('mismatch')) ? 'confirm-error' : null">
+            <button mat-button type="button" (click)="showConfirmation.set(!showConfirmation())"
+              [attr.aria-label]="showConfirmation() ? 'Hide password confirmation' : 'Show password confirmation'">{{ showConfirmation() ? 'Hide' : 'Show' }}</button>
+          </div>
+          @if (form.controls.confirmation.touched && form.hasError('mismatch')) {
+            <div id="confirm-error" class="field-error">Passwords must match.</div>
+          } @else if (invalid('confirmation')) {
+            <div id="confirm-error" class="field-error">Confirm your password.</div>
+          }
+        </div>
+      }
+      @if (mode === 'signup') {
+        <p class="field-help" id="terms-info">Local development terms are provisional. Approved public terms are pending.</p>
+        <mat-checkbox formControlName="termsAccepted" aria-describedby="terms-info">I accept the provisional terms</mat-checkbox>
+        @if (invalid('termsAccepted')) { <div class="field-error" role="alert">Accept the provisional terms to continue.</div> }
+      }
+      @if (mode === 'login') { <p class="auth-aux"><a routerLink="/auth/forgot-password">Forgot password?</a></p> }
+      <button class="auth-submit" mat-flat-button type="submit" [disabled]="busy()">{{ busy() ? 'Please wait…' : copy.action }}</button>
+    </form>
+    <div class="auth-actions">
+      @if (mode === 'login') {
+        <p>New to PointPal? <a routerLink="/auth/signup">Create an account</a></p>
+        <a routerLink="/auth/resend-verification">Request a verification link</a>
+      } @else {
+        <a routerLink="/auth/login">Back to sign in</a>
+        @if (mode === 'verify') { <a routerLink="/auth/resend-verification">Request a new link</a> }
+      }
+    </div>
+  }
+</div>

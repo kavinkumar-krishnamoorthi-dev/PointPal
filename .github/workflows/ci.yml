@@ -1,5 +1,9 @@
-name: Foundation CI
+name: PointPal validation
 on: [push, pull_request]
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,8 +15,46 @@ jobs:
         working-directory: ${{ matrix.project }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: npm install
+          node-version: '22.23.5'
+      - name: Verify tooling and reviewed lockfile before npm ci
+        run: |
+          node --test ../.github/scripts/npm-preflight.test.cjs
+          node ../.github/scripts/npm-preflight.cjs --ci
       - run: npm run build
+      - if: matrix.project == 'frontend'
+        run: npm run typecheck
+      - if: matrix.project == 'frontend'
+        run: ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
+      - if: matrix.project == 'frontend'
+        run: npm run test:unit
+      - if: matrix.project == 'frontend'
+        name: Build backend for browser tests
+        working-directory: backend
+        run: |
+          node ../.github/scripts/npm-preflight.cjs --ci
+          npm run build
+      - if: matrix.project == 'backend'
+        run: npm run typecheck
+      - if: matrix.project == 'backend'
+        run: npm run test:unit
+      - if: matrix.project == 'backend'
+        run: npm run openapi:validate
+      - name: Start isolated MongoDB and Mailpit
+        working-directory: .
+        run: docker compose up -d
+      - name: Wait for replica-set primary and Mailpit
+        working-directory: backend
+        run: node scripts/wait-test-services.cjs
+      - if: matrix.project == 'backend'
+        run: npm run test:integration
+      - if: matrix.project == 'frontend'
+        name: Run browser regression suite on all three engines
+        run: |
+          npm run test:browser
+          POINTPAL_BROWSER_ENGINE=firefox node test/browser/run.cjs
+          POINTPAL_BROWSER_ENGINE=webkit node test/browser/run.cjs

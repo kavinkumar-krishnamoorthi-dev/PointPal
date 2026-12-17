@@ -1,0 +1,15 @@
+# PointPal changelog
+
+## v0.2.0 — accepted development milestone (unreleased)
+
+- Added owner signup, email verification and resend, sign-in, refresh rotation, logout and password recovery.
+- Added tenant-scoped business onboarding, account profiles, password changes, all-device revocation and personal activity history.
+- Upgraded the Angular client to 22.3.3 and the MongoDB driver to 7.9.1. The frontend dependency graph now contains zero copies of the affected tar package.
+- Added redacted diagnostics for recovery, refresh and authentication email polling failures.
+- Completed authentication owner UAT on 16 December 2026 with 19/19 passes. Closed PP-AUTH-001, PP-AUTH-002 and the active PP-INFRA-001 incident.
+- Verified separate regular GST wholesale and non-GST retail businesses in Atlas on 17 December 2026. The successful retest resolved the earlier persistence discrepancy. Final owner UAT remains 19/19.
+
+- Added initial MongoDB connection retries, outbox availability checks and sanitized diagnostics for HTTP 5xx errors. Documented HTTP 503 for temporary database unavailability.
+- Added a pre-install Node, npm, bundled tar and lockfile check to candidate CI. Replaced complete GSTIN literals in test fixtures with synthetic generation. [Final local validation](docs/development/FINAL-RESUME-REPORT.md) passed 369/369 executions including seven preflight cases. Hosted verification awaits publication.
+
+The owner [accepted the development milestone](docs/development/RELEASE-ACCEPTANCE-v0.2.0.md) on 17 December. [Recovery validation](docs/development/ATLAS-RECOVERY-REMEDIATION.md) passed 362 executions. See the [draft release notes](docs/releases/v0.2.0.md).
