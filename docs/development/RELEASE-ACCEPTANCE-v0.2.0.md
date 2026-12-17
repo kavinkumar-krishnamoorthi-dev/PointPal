@@ -2,7 +2,7 @@
 
 17 December 2026 · `feature/authentication` · Accepted development milestone
 
-**Development milestone accepted. Local release validation passed.** Owner UAT passed 19/19 with no observations. [Recovery remediation](ATLAS-RECOVERY-REMEDIATION.md) passed 362/362 executions and the Sandbox restart checks. Publication and public production deployment have not occurred.
+**Development milestone accepted. Local release validation passed.** Owner UAT passed 19/19 with no observations. [Recovery remediation](ATLAS-RECOVERY-REMEDIATION.md) passed 362/362 executions and the Sandbox restart checks. [PR #1](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/1) merged on 18 December IST. Public production remains blocked.
 
 ## Acceptance evidence
 
@@ -43,7 +43,7 @@ Both production audits exited 0. Both full audits exited 1. Neither full audit r
 
 **Local npm risk.** Neither project lockfile contains tar. The normal Windows user shell selected npm 11.14.1 with tar 7.5.13. The Node 22.23.5 distribution and isolated shell used npm 10.9.9 with tar 7.5.22. Both are affected by [GHSA-7c32-79xj-j3jp](https://github.com/advisories/GHSA-7c32-79xj-j3jp), a high-severity resource exhaustion issue fixed in tar 8.0.2. npm processes archives outside project dependency trees. Require trusted registry inputs and reviewed integrity-locked dependencies. The owner accepted restricted local use pending remediation.
 
-**Hosted tooling risk.** The [workflow](../../.github/workflows/ci.yml) uses Node 22.23.5 and npm ci in both jobs, including a second backend install in the frontend job. The distributed npm bundle indicates exposure. Actual runner versions and results remain unverified. Push and pull request events can trigger installs. The owner’s acceptance requires tooling preflight before the first workflow-triggering push. Review explicit read-only token permissions, checkout credential persistence and job timeouts. Capture actual runner versions and both job results for the candidate commit.
+**Hosted tooling risk.** Both PR and initial main CI verified the restricted Node 22.23.5, npm 10.9.9 and tar 7.5.22 combination before all three installs. Continue requiring this gate. See the [publication record](GITHUB-PUBLICATION-v0.2.0.md).
 
 ## Performance and deployment limits
 
@@ -82,4 +82,4 @@ Public production remains blocked by the following work.
 
 The [unblock report](FINAL-VALIDATION-UNBLOCK-REPORT.md) records the resource hold. The authenticated 17 December check confirmed the expected public repository, write permission and no branches or tags. Actions remained enabled. The foundation workflow must never run during branch initialization.
 
-The [final resume report](FINAL-RESUME-REPORT.md) closes the resource and fixture holds after 369/369 executions across 294 distinct cases, unchanged audit findings, matching UAT fingerprints and publication scans. Hosted verification must pass before installation in each job when the approved PR is opened. The earlier 12 decisions still apply. Wait for the publication prompt.
+The [final resume report](FINAL-RESUME-REPORT.md) closes the resource and fixture holds after 369/369 executions across 294 distinct cases, unchanged audit findings, matching UAT fingerprints and publication scans. The earlier 12 decisions still apply. The [publication record](GITHUB-PUBLICATION-v0.2.0.md) records the seven additional owner approvals, branch retention restriction, regular merge and successful hosted checks. The feature branch must be retained locally and remotely.

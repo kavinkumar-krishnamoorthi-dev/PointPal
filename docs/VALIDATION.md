@@ -1,5 +1,9 @@
 # Validation
 
+## 013-FINAL-MERGE · 18 December 2026 IST
+
+[PR #1](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/1) merged as `c28e6c884cbd36a472fe6f252c4c4ee04e58819d` with the feature tree unchanged. Both the PR and the [initial main run](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/50126774676) passed 351/351 executions each. The [publication record](development/GITHUB-PUBLICATION-v0.2.0.md) separates these runs from the local 369/369 and manual 19/19. All three npm installations in each hosted run passed preflight. PP-CI-001 is closed. The final documentation revision still requires its own hosted run before tagging.
+
 ## 013-FINAL-RESUME · 17 December 2026
 
 **Local candidate passed.** The [resume report](development/FINAL-RESUME-REPORT.md) records 369/369 executions across 294 distinct cases. Both focused retries and post-cleanup repeats are excluded. All builds, type checks, 83 operations, 66 paths, 109 schemas, 96 distinct local references, traceability and migration dry run passed. Production audits remained clean. The same 23 moderate development findings remain accepted. Atlas matched the private UAT baseline and services returned to readiness. The publication inventory contains 181 files. PP-ENV-001 and PP-SEC-001 are closed. PP-CI-001 passed locally. Actual hosted verification awaits publication.

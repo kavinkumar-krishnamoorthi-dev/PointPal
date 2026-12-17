@@ -4,7 +4,7 @@
 
 **Development milestone accepted · 17 December 2026.** Owner UAT passed 19/19 with no observations. After the 16 December clarification and one-tenant snapshot, the owner completed a separate GST retest. [Verification](../VALIDATION.md) confirmed two distinct businesses with matching completion audits and no evidence of changes to the original non-GST configuration. The GST persistence question is closed. PP-AUTH-001 and PP-AUTH-002 remain closed.
 
-**Local release validation passed.** [Recovery remediation](ATLAS-RECOVERY-REMEDIATION.md) closes PP-INFRA-002, PP-INFRA-003, PP-DIAG-001 and PP-DIAG-002 for development. The 362 passing executions include two established connection interruptions and automatic recovery from a failed first open. The restarted API passed direct and proxied readiness. Read-only Atlas checks matched both UAT businesses. The original TLS trigger remains unknown. The [12 owner decisions](RELEASE-ACCEPTANCE-v0.2.0.md) and [publication plan](GITHUB-RELEASE-PREPARATION.md) supersede earlier approval states. The [unblock review](FINAL-VALIDATION-UNBLOCK-REPORT.md) verified the local tooling gate and fixture exclusion. The [final resume report](FINAL-RESUME-REPORT.md) records 369/369 passes, 15,081 MiB minimum sampled commit headroom and a matching Sandbox fingerprint. PP-ENV-001 and PP-SEC-001 are closed. PP-CI-001 awaits hosted evidence. Publication awaits instruction. Public production stays blocked.
+**Local release validation passed.** [Recovery remediation](ATLAS-RECOVERY-REMEDIATION.md) closes PP-INFRA-002, PP-INFRA-003, PP-DIAG-001 and PP-DIAG-002 for development. The 362 passing executions include two established connection interruptions and automatic recovery from a failed first open. The restarted API passed direct and proxied readiness. Read-only Atlas checks matched both UAT businesses. The original TLS trigger remains unknown. The [12 owner decisions](RELEASE-ACCEPTANCE-v0.2.0.md) and [publication plan](GITHUB-RELEASE-PREPARATION.md) supersede earlier approval states. The [unblock review](FINAL-VALIDATION-UNBLOCK-REPORT.md) verified the local tooling gate and fixture exclusion. The [final resume report](FINAL-RESUME-REPORT.md) records 369/369 passes, 15,081 MiB minimum sampled commit headroom and a matching Sandbox fingerprint. PP-ENV-001 and PP-SEC-001 are closed. The [publication record](GITHUB-PUBLICATION-v0.2.0.md) closes PP-CI-001 for the merged development milestone. Both the PR and the [initial main run](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/50126774676) passed 351/351 executions each. Public production stays blocked.
 
 ## Prompt 012 release decision on Angular 20
 
@@ -12,7 +12,7 @@ At the Angular 20 release gate, the CLI resolved an affected tar dependency. The
 
 Consult the [security test report](SECURITY-TEST-REPORT.md), [performance report](PERFORMANCE-REPORT.md), [browser compatibility report](BROWSER-COMPATIBILITY.md) and [validation record](../VALIDATION.md) for the evidence and any additional failed or blocked gates.
 
-The local profile-read benchmark missed its provisional p95 target. Track the result for further profiling. GitHub-hosted CI and deployment checks are still pending.
+The local profile-read benchmark missed its provisional p95 target. Track the result for further profiling. Hosted CI has since passed. Production deployment checks remain open.
 
 ## Public production prerequisites
 
@@ -20,7 +20,7 @@ The local profile-read benchmark missed its provisional p95 target. Track the re
 - Provision AWS and HTTPS with verified security headers, restricted origins, production secrets, monitoring and alerts.
 - Configure an approved production mail provider and distributed throttling.
 - Obtain approved terms text, versioned terms acceptance, and privacy and retention policies. Signup still displays a provisional terms acknowledgement.
-- Run hosted CI after approval and verify supported browsers, including any required physical devices and assistive technology.
+- Recheck CI at the production revision and verify supported browsers, including any required physical devices and assistive technology.
 
 ## Prompt 012A isolated upgrade (2026-12-12)
 

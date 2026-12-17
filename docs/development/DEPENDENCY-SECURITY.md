@@ -2,7 +2,7 @@
 
 ## Final local review · 17 December 2026
 
-The [final resume report](FINAL-RESUME-REPORT.md) records zero production findings, five frontend and 18 backend moderate development entries, and clean installed graphs. Advisory identifiers and paths matched the accepted baseline. npm 10.9.9 with bundled tar 7.5.22 remains a restricted exception. The Windows default npm 11.14.1 with tar 7.5.13 was excluded. Hosted verification remains pending.
+The [final resume report](FINAL-RESUME-REPORT.md) records zero production findings, five frontend and 18 backend moderate development entries, and clean installed graphs. Advisory identifiers and paths matched the accepted baseline. npm 10.9.9 with bundled tar 7.5.22 remains a restricted exception. The Windows default npm 11.14.1 with tar 7.5.13 was excluded. Hosted verification passed on the PR and merge revisions.
 
 ## Hosted installation gate · 17 December 2026
 
@@ -10,7 +10,7 @@ The [final resume report](FINAL-RESUME-REPORT.md) records zero production findin
 
 [Preflight](../../.github/scripts/npm-preflight.cjs) resolves the npm launcher on PATH, verifies the selected Node installation, checks npm metadata against the CLI version and reads tar from that npm installation. The gate invokes the same CLI with the same Node binary for npm ci. It requires the reviewed lockfile digest, registry URLs and SHA-512 integrity. A change to the distribution or dependency lock requires fresh review. A patched tar is identified separately. Patch status alone cannot approve an unknown distribution. No tool was manually replaced.
 
-Seven local [regression cases](../../.github/scripts/npm-preflight.test.cjs) passed. Both local projects passed the check-only mode under the accepted exception. Actual hosted versions remain unknown. Follow the [publication sequence](GITHUB-RELEASE-PREPARATION.md). The following records are historical.
+Seven local [regression cases](../../.github/scripts/npm-preflight.test.cjs) passed. Both local projects passed the check-only mode under the accepted exception. The [publication record](GITHUB-PUBLICATION-v0.2.0.md) confirms the approved versions on all three npm ci paths for the PR and initial main run. PP-CI-001 is closed for this milestone. The tar exception remains restricted. The following records are historical.
 
 Prompt 010A upgraded the production MongoDB dependency chain. Local verification uses synthetic records against MongoDB 8.0.38 on the guarded replica-set test databases.
 

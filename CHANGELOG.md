@@ -1,6 +1,6 @@
 # PointPal changelog
 
-## v0.2.0 — accepted development milestone (unreleased)
+## v0.2.0 — authentication development milestone · merged 18 December 2026 IST
 
 - Added owner signup, email verification and resend, sign-in, refresh rotation, logout and password recovery.
 - Added tenant-scoped business onboarding, account profiles, password changes, all-device revocation and personal activity history.
@@ -10,6 +10,6 @@
 - Verified separate regular GST wholesale and non-GST retail businesses in Atlas on 17 December 2026. The successful retest resolved the earlier persistence discrepancy. Final owner UAT remains 19/19.
 
 - Added initial MongoDB connection retries, outbox availability checks and sanitized diagnostics for HTTP 5xx errors. Documented HTTP 503 for temporary database unavailability.
-- Added a pre-install Node, npm, bundled tar and lockfile check to candidate CI. Replaced complete GSTIN literals in test fixtures with synthetic generation. [Final local validation](docs/development/FINAL-RESUME-REPORT.md) passed 369/369 executions including seven preflight cases. Hosted verification awaits publication.
+- Added a pre-install Node, npm, bundled tar and lockfile check to candidate CI. Replaced complete GSTIN literals in test fixtures with synthetic generation. [Final local validation](docs/development/FINAL-RESUME-REPORT.md) passed 369/369 executions including seven preflight cases. [PR #1 and the initial main run](docs/development/GITHUB-PUBLICATION-v0.2.0.md) each passed 351/351 hosted executions.
 
-The owner [accepted the development milestone](docs/development/RELEASE-ACCEPTANCE-v0.2.0.md) on 17 December. [Recovery validation](docs/development/ATLAS-RECOVERY-REMEDIATION.md) passed 362 executions. See the [draft release notes](docs/releases/v0.2.0.md).
+The owner [accepted the development milestone](docs/development/RELEASE-ACCEPTANCE-v0.2.0.md) on 17 December. [Recovery validation](docs/development/ATLAS-RECOVERY-REMEDIATION.md) passed 362 executions. See the [development release notes](docs/releases/v0.2.0.md).
