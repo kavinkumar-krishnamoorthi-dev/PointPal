@@ -6,6 +6,9 @@ Planned contracts; only health is scaffolded. Combined FRD IDs refer to all list
 |---|---|---|
 | FR-AUTH-01 | POST | /auth/signup |
 | FR-AUTH-01 | POST | /auth/verify-email |
+| FR-AUTH-01 | POST | /auth/resend-verification |
+| FR-AUTH-01 | GET | /auth/onboarding |
+| FR-AUTH-01 | POST | /auth/onboarding/complete |
 | FR-AUTH-02 | POST | /auth/login |
 | FR-AUTH-03 | POST | /auth/forgot-password |
 | FR-AUTH-03 | POST | /auth/reset-password |
@@ -83,3 +86,30 @@ Planned contracts; only health is scaffolded. Combined FRD IDs refer to all list
 | Shared | POST | /attachments/{id}/complete |
 | Shared | GET | /attachments/{id}/download |
 | Infrastructure | GET | /health |
+| Infrastructure | GET | /health/ready |
+## Revision history
+
+- 2026-12-08. Added verification resend and onboarding operations to FR-AUTH-01. FR-SET-04 profile operations return the concurrency version.
+
+- 2026-12-08. Added the database readiness operation.
+
+- 2026-12-08. Signup is reachable. Onboarding traces to its implemented application service, with HTTP authorization integration deferred to Prompt 008. Verification and resend remain planned.
+
+- 2026-12-08. FR-AUTH-01 verification and resend are implemented. Verification consumes via POST only. Onboarding authorization remains pending.
+
+- 2026-12-08. FR-AUTH-02 and FR-AUTH-04 login, refresh and logout are implemented. Protected-route authorization integration remains pending.
+
+- 2026-12-09. FR-AUTH-03 forgot-password and reset-password are implemented. Authenticated change-password and protected-route enforcement remain deferred.
+
+- 2026-12-09. FR-AUTH-01 onboarding status and completion are implemented with live Bearer authentication and Owner policy. Other business operations remain planned.
+
+- 2026-12-09. Angular now consumes signup, verify, resend, login, refresh, logout, recovery and onboarding-status operations. Onboarding completion remains backend-only for this stage.
+
+### Prompt 010 amendment (2026-12-09)
+
+FR-AUTH-01 and AC-AUTH-01 use owner-scoped status prefill for the wizard. The completion operation retains its versioned payload and now requires PINs on both addresses. The existing endpoint inventory is unchanged.
+
+- 2026-12-10. FR-SET-04 profile read/update, password change and personal activity are implemented. Paths remain unchanged. The activity response projects account fields and accepts cursor and limit only.
+- 2026-12-11. Authentication mutations document the existing request size limit as HTTP 413. No operation or requirement mapping changed.
+- 2026-12-11. FR-AUTH-03 reset cookie clearing applies only to a received refresh cookie belonging to the account whose password was reset.
+- 2026-12-17. The 14 implemented authentication, onboarding, profile and personal activity operations document HTTP 503 for temporary database unavailability. The shared error shape and operation mappings are unchanged. See [backend recovery](development/ATLAS-RECOVERY-REMEDIATION.md).

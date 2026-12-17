@@ -19,12 +19,42 @@
             "polyfills": [
               "zone.js"
             ]
+          },
+          "configurations": {
+            "browserTest": {
+              "outputPath": "dist/pointpal-browser-test",
+              "fileReplacements": [
+                {
+                  "replace": "src/main.ts",
+                  "with": "src/main.browser-test.ts"
+                }
+              ],
+              "tsConfig": "tsconfig.browser-test.json"
+            }
           }
         },
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
             "buildTarget": "pointpal:build"
+          }
+        },
+        "test": {
+          "builder": "@angular/build:karma",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "karmaConfig": "karma.conf.cjs",
+            "polyfills": [
+              "zone.js",
+              "zone.js/testing"
+            ],
+            "styles": [
+              "src/styles.scss"
+            ],
+            "include": [
+              "src/**/*.spec.ts"
+            ],
+            "browsers": "PointPalHeadless"
           }
         }
       }

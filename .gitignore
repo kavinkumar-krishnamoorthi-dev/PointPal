@@ -6,3 +6,5 @@ dist/
 !.env.example
 coverage/
 *.log
+frontend/test-results/
+frontend/playwright-report/

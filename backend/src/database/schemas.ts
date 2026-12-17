@@ -1,18 +1,19 @@
 import { Schema } from "mongoose";
 // Structural models only. Service-level invariants and migration verification remain mandatory.
-const AddressSchema = new Schema({line1: {type: String, required: true},line2: {type: String, required: false},city: {type: String, required: true},stateCode: {type: String, required: true},postalCode: {type: String, required: false},country: {type: String, required: true}},{_id:false,strict:"throw"});
+const AddressSchema = new Schema({line1: {type: String, required: true},line2: {type: String, required: false},city: {type: String, required: true},stateCode: {type: String, required: true},postalCode: {type: String, required: false},country: {type: String, required: true}},{_id:false,versionKey:false,strict:"throw"});
 const PartySchema = new Schema({legalName: {type: String, required: true},tradeName: {type: String, required: false},registrationType: {type: String, required: true},gstin: {type: String, required: false},address: {type: AddressSchema, required: false},stateCode: {type: String, required: false},phone: {type: String, required: false}},{_id:false,strict:"throw"});
 const TaxSchema = new Schema({categoryId: {type: Schema.Types.ObjectId, required: false},rateVersionId: {type: Schema.Types.ObjectId, required: false},treatment: {type: String, required: true},rate: {type: Schema.Types.Decimal128, required: true},cgstMinor: {type: Schema.Types.BigInt, required: true},sgstMinor: {type: Schema.Types.BigInt, required: true},utgstMinor: {type: Schema.Types.BigInt, required: true},igstMinor: {type: Schema.Types.BigInt, required: true},cessMinor: {type: Schema.Types.BigInt, required: true},recoverableMinor: {type: Schema.Types.BigInt, required: false}},{_id:false,strict:"throw"});
 const LineSchema = new Schema({productId: {type: Schema.Types.ObjectId, required: true},quantity: {type: Schema.Types.Decimal128, required: true},unitPrice: {type: Schema.Types.Decimal128, required: true},priceMode: {type: String, required: false},discountMinor: {type: Schema.Types.BigInt, required: false},lineId: {type: String, required: true},sku: {type: String, required: false},name: {type: String, required: false},type: {type: String, required: false},unit: {type: String, required: false},hsnSac: {type: String, required: false},allocatedDiscountMinor: {type: Schema.Types.BigInt, required: false},taxableMinor: {type: Schema.Types.BigInt, required: false},tax: {type: TaxSchema, required: true},totalMinor: {type: Schema.Types.BigInt, required: true},issueCost: {type: Schema.Types.Decimal128, required: false},inventoryValue: {type: Schema.Types.Decimal128, required: false}},{_id:false,strict:"throw"});
 const TotalsSchema = new Schema({grossMinor: {type: Schema.Types.BigInt, required: true},discountMinor: {type: Schema.Types.BigInt, required: true},taxableMinor: {type: Schema.Types.BigInt, required: true},cgstMinor: {type: Schema.Types.BigInt, required: true},sgstMinor: {type: Schema.Types.BigInt, required: true},utgstMinor: {type: Schema.Types.BigInt, required: true},igstMinor: {type: Schema.Types.BigInt, required: true},cessMinor: {type: Schema.Types.BigInt, required: true},roundingMinor: {type: Schema.Types.BigInt, required: true},totalMinor: {type: Schema.Types.BigInt, required: true}},{_id:false,strict:"throw"});
 const ReturnLineSchema = new Schema({lineId: {type: String, required: true},originalLineId: {type: String, required: true},quantity: {type: Schema.Types.Decimal128, required: false},taxableMinor: {type: Schema.Types.BigInt, required: true},tax: {type: TaxSchema, required: true},discountMinor: {type: Schema.Types.BigInt, required: false},totalMinor: {type: Schema.Types.BigInt, required: true},restock: {type: Boolean, required: true},inventoryValue: {type: Schema.Types.Decimal128, required: false},valuationDifference: {type: Schema.Types.Decimal128, required: false}},{_id:false,strict:"throw"});
 const ReturnAccumulatorSchema = new Schema({originalLineId: {type: String, required: true},returnedQty: {type: Schema.Types.Decimal128, required: true},creditedTaxableMinor: {type: Schema.Types.BigInt, required: false},creditedTaxComponents: {type: TaxSchema, required: false},creditedTotalMinor: {type: Schema.Types.BigInt, required: true}},{_id:false,strict:"throw"});
-const TemplateSchema = new Schema({templateId: {type: String, required: true},version: {type: String, required: true},paper: {type: String, required: true},logoId: {type: Schema.Types.ObjectId, required: false},terms: {type: String, required: false},paymentDetails: {type: String, required: false}},{_id:false,strict:"throw"});
+const TemplateSchema = new Schema({templateId: {type: String, required: true},version: {type: String, required: true},paper: {type: String, required: true},logoId: {type: Schema.Types.ObjectId, required: false},terms: {type: String, required: false},paymentDetails: {type: String, required: false}},{_id:false,versionKey:false,strict:"throw"});
 const MethodSchema = String;
 export const schemas: Record<string, Schema> = {};
 schemas.tenants = new Schema({
   name: {type: String, required: true},
   status: {type:String,enum:["active", "suspended", "pending"], required: true},
+  onboardingStatus: {type:String,enum:["incomplete", "complete"], required: true},
   ownerId: {type: Schema.Types.ObjectId, required: true},
   version: {type:Number,required:true,default:1,min:1}
 }, {collection:"tenants",strict:"throw",versionKey:false,timestamps:{createdAt:true,updatedAt:true},autoIndex:false});
@@ -23,6 +24,9 @@ schemas.users = new Schema({
   name: {type: String, required: true},
   passwordHash: {type: String, required: true, select:false},
   status: {type:String,enum:["pending", "active", "disabled"], required: true},
+  passwordRecoveryRequestedAt: {type: Date, required: false},
+  passwordChangedAt: {type: Date, required: false},
+  verificationResentAt: {type: Date, required: false},
   verifiedAt: {type: Date, required: false},
   authVersion: {type: Number, required: true},
   version: {type:Number,required:true,default:1,min:1}
@@ -40,7 +44,7 @@ schemas.memberships.index({"userId": 1, "status": 1}, {});
 schemas.outlets = new Schema({
   tenantId: {type: Schema.Types.ObjectId, required: true},
   name: {type: String, required: true},
-  address: {type: AddressSchema, required: true},
+  address: {type: AddressSchema, required: false},
   timezone: {type: String, required: true},
   active: {type: Boolean, required: true},
   version: {type:Number,required:true,default:1,min:1}
@@ -305,19 +309,19 @@ schemas.settings = new Schema({
   tenantId: {type: Schema.Types.ObjectId, required: true},
   legalName: {type: String, required: true},
   tradeName: {type: String, required: false},
-  address: {type: AddressSchema, required: true},
-  stateCode: {type: String, required: true},
-  registrationType: {type:String,enum:["regular", "composition", "unregistered"], required: true},
+  address: {type: AddressSchema, required: false},
+  stateCode: {type: String, required: false},
+  registrationType: {type:String,enum:["regular", "composition", "unregistered"], required: false},
   gstin: {type: String, required: false},
   phone: {type: String, required: false},
   email: {type: String, required: false},
   logoId: {type: Schema.Types.ObjectId, required: false},
   currency: {type: String, required: true},
   timezone: {type: String, required: true},
-  invoiceSeries: {type: String, required: true},
-  creditSeries: {type: String, required: true},
-  template: {type: TemplateSchema, required: true},
-  defaultPriceTier: {type:String,enum:["retail", "wholesale"], required: true},
+  invoiceSeries: {type: String, required: false},
+  creditSeries: {type: String, required: false},
+  template: {type: TemplateSchema, required: false},
+  defaultPriceTier: {type:String,enum:["retail", "wholesale"], required: false},
   terms: {type: String, required: false},
   paymentDetails: {type: String, required: false},
   version: {type:Number,required:true,default:1,min:1}
@@ -348,6 +352,7 @@ schemas.refreshSessions = new Schema({
   userId: {type: Schema.Types.ObjectId, required: true},
   tenantId: {type: Schema.Types.ObjectId, required: true},
   familyId: {type: Schema.Types.ObjectId, required: true},
+  authVersion: {type: Number, required: true, min: 0},
   tokenHash: {type: String, required: true, select:false},
   expiresAt: {type: Date, required: true},
   revokedAt: {type: Date, required: false},
@@ -362,6 +367,8 @@ schemas.authTokens = new Schema({
   purpose: {type:String,enum:["verify", "reset"], required: true},
   tokenHash: {type: String, required: true, select:false},
   expiresAt: {type: Date, required: true},
+  authVersion: {type: Number, required: false, min: 0},
+  invalidatedAt: {type: Date, required: false},
   consumedAt: {type: Date, required: false},
   version: {type:Number,required:true,default:1,min:1}
 }, {collection:"authTokens",strict:"throw",versionKey:false,timestamps:{createdAt:true,updatedAt:true},autoIndex:false});
@@ -412,8 +419,23 @@ schemas.outbox = new Schema({
   status: {type:String,enum:["pending", "processing", "done", "failed"], required: true},
   attempts: {type: Number, required: true},
   nextAttemptAt: {type: Date, required: true},
+  deliverySecret: {type: new Schema({
+    version: {type: Number, enum: [1], required: true},
+    keyId: {type: String, required: true},
+    nonce: {type: String, required: true},
+    ciphertext: {type: String, required: true},
+    tag: {type: String, required: true}
+  }, {_id: false, versionKey: false, strict: "throw"}), select: false},
+  deliverySecretExpiresAt: {type: Date, required: false},
+  leaseId: {type: String, required: false},
+  failureCode: {type: String, required: false},
   leaseUntil: {type: Date, required: false},
   version: {type:Number,required:true,default:1,min:1}
 }, {collection:"outbox",strict:"throw",versionKey:false,timestamps:{createdAt:true,updatedAt:true},autoIndex:false});
 schemas.outbox.index({"tenantId": 1, "dedupeKey": 1}, {"unique": true});
 schemas.outbox.index({"status": 1, "nextAttemptAt": 1}, {});
+
+schemas.authTokens.index({userId: 1, purpose: 1});
+schemas.outbox.index({eventType: 1, status: 1, nextAttemptAt: 1});
+schemas.outbox.index({eventType: 1, status: 1, leaseUntil: 1});
+schemas.outbox.index({eventType: 1, deliverySecretExpiresAt: 1});

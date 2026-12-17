@@ -1,30 +1,165 @@
-# PointPal — development foundation v0.1
+# PointPal — v0.2.0 development milestone (unreleased)
 
-Approved design baseline: docs/FRD.md, DDD.md, HLD.md, LLD.md (unchanged). docs/openapi.yaml is the proposed API contract; Swagger is read-only. Only health and placeholder navigation are implemented. No authentication or business routes are exposed yet. Do not deploy or use real business data.
+The owner authentication, business onboarding and account management workflows are available locally. See the [release notes](docs/releases/v0.2.0.md) and [publication gates](docs/development/GITHUB-RELEASE-PREPARATION.md). The owner [accepted the development milestone](docs/development/RELEASE-ACCEPTANCE-v0.2.0.md). [Backend recovery](docs/development/ATLAS-RECOVERY-REMEDIATION.md) passed local and Sandbox checks. Final release validation is pending.
+
+The approved design baseline is in docs/FRD.md, docs/DDD.md, docs/HLD.md and docs/LLD.md, including the dated authentication amendment. docs/openapi.yaml is the proposed API contract; Swagger is read-only. The backend exposes signup, email verification, verification resend, login, refresh, logout, password recovery, liveness, database readiness and read-only API docs. The frontend has placeholder navigation. Onboarding HTTP operations require an eligible owner JWT. Do not deploy or use real business data.
 
 ## Windows setup (PowerShell)
-Extract into a new folder first; merge with existing project after backup. Requires Node 22.12+ (22.x), npm, Docker Desktop and Git.
+
+Use Node 22.12+ (22.x), npm, Docker Desktop and Git. Run from the repository root.
 
 ```powershell
-cd P:\projects\PointPal
-docker compose up -d
-cd backend
-Copy-Item .env.example .env
-npm install
-npm run build
-npm run indexes
-npm start
+docker compose up -d mongo mailpit
+Set-Location backend
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm.cmd ci
 ```
-In a second terminal:
+
+Generate two independent 32-byte keys. Run the following command twice locally and put the two results in the ignored `.env` file as `JWT_SIGNING_KEY` and `OUTBOX_ENCRYPTION_KEY`. Keep both keys out of logs and version control. For an existing `.env`, add missing settings from `.env.example` without replacing values. Use `LOCAL_INSECURE=true` only for explicit loopback HTTP and Mailpit development.
+
 ```powershell
-cd P:\projects\PointPal\frontend
-npm install
-npm start
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
+npm.cmd run migration:status
+npm.cmd run migration:dry-run
+npm.cmd run migration:apply
+npm.cmd start
 ```
-Open http://localhost:4200, http://localhost:3000/api/docs and http://localhost:3000/api/v1/health. Local Mongo is unauthenticated and loopback-only; never expose it. Wait for replica set primary before index initialization. Health is liveness only, not DB readiness. Index initialization is explicit, development-only, non-destructive; verify indexes and add MongoDB validators before business services. Atlas is not configured.
+
+Wait for the replica-set primary before running the migration. Run migration commands with PointPal database writers stopped and inspect the dry-run report first. The migration CLI accepts only a loopback `rs0` URI for `pointpal_dev` in development. It reports invalid existing records or mismatched indexes/validators and preserves them for review. It creates missing collections and indexes covered by the migration and tracks application in `_pointpalMigrations`. The legacy `npm.cmd run indexes` initializes the remaining foundation indexes when needed.
+
+In another terminal, start Angular.
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd start
+```
+
+| Service | Local endpoint |
+|---|---|
+| Angular | http://localhost:4200 |
+| API liveness | http://localhost:3000/api/v1/health |
+| Database readiness | http://localhost:3000/api/v1/health/ready |
+| Read-only API docs | http://localhost:3000/api/docs |
+| Mailpit UI | http://localhost:8025 |
+| Mailpit SMTP | 127.0.0.1:1025 |
+
+Run the following from `backend`. The integration suite uses `pointpal_test` on local `rs0` and sends synthetic email to Mailpit. It leaves the dedicated test database intact for inspection.
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run test:unit
+npm.cmd run test:integration
+npm.cmd run openapi:validate
+npm.cmd run mail:smoke
+```
+
+If PowerShell blocks `npm.ps1`, use `npm.cmd`. If readiness returns 503, check that MongoDB is a writable replica-set primary and that the URI points to the intended local database. Restart the API if the database was unavailable when the initial connection attempt expired. For SMTP failures, check that Mailpit listens on port 1025 and that the browser origin matches the Angular origin in the configuration. The smoke command prints a synthetic subject for lookup in Mailpit. There is no email test endpoint.
+
+Local MongoDB is unauthenticated and loopback-only. Keep it private and use synthetic data. Atlas and deployment remain pending.
+
+## Signup and onboarding
+
+`POST /api/v1/auth/signup` accepts business name, owner name, email, password and explicit terms acceptance. It creates a pending account, incomplete tenant and a queued verification job. A valid duplicate submission receives the same HTTP 200 acknowledgement without changing the account or queue. The worker sends verification email after signup commits. Apply migration 002 before using verification and resend in local development. The migration commands above show the status of migrations 001 through 004.
+
+Signup has no browser credentials and sets `Cache-Control: no-store`. It rejects a foreign browser Origin when sent. The local limit is five attempts per connection IP per hour. Forwarded headers do not affect the key. Configure an explicit trusted reverse proxy policy before deployment.
+
+Configure the worker with `EMAIL_WORKER_ENABLED`, `EMAIL_WORKER_POLL_SECONDS`, `EMAIL_WORKER_BATCH_SIZE`, `EMAIL_WORKER_MAX_ATTEMPTS`, `EMAIL_WORKER_LEASE_SECONDS`, `EMAIL_WORKER_SMTP_TIMEOUT_SECONDS`, and `EMAIL_WORKER_RETRY_SECONDS`. Defaults are a five-second poll, up to 10 jobs per poll, one send at a time, five attempts, a 120-second lease, a 30-second SMTP deadline, and retry delays of 1, 5, 15 and 60 minutes. Keep the SMTP deadline shorter than the lease. Native Mailpit is acceptable when Docker is unavailable.
+
+The worker delivers at least once. SMTP acceptance does not prove that a recipient received or opened a message. An in-flight or retried email can arrive after cancellation, but its superseded token cannot activate the account. The worker stores only sanitized outcomes and strips encrypted secrets when jobs end. Resend applies process-local account and connection-IP limits, with a MongoDB-enforced cooldown on eligible replacements.
+
+The email link points to `/verify-email` with a token fragment. The backend consumes it only via POST to `/api/v1/auth/verify-email`. The Angular page and its fragment capture and cleanup are deferred to Prompt 009. For backend smoke testing use the synthetic Mailpit tests in `pointpal_test_email`. The test worker uses manual polls with the timer disabled.
+
+The onboarding status and completion routes require a live Bearer session, the current owner membership and the scoped outlet. Incomplete owners can complete onboarding. The separate business permission gate requires onboarding completion. No production business CRUD endpoints are exposed.
+
+## Login and session lifecycle
+
+Apply migrations 002 and 003 before using the session routes. `POST /api/v1/auth/login`, `/refresh` and `/logout` require the configured browser Origin and `X-PointPal-CSRF: 1`. Login and refresh return a 600-second access JWT and the current onboarding status. The refresh credential is a host-only HttpOnly SameSite=Lax cookie scoped to `/api/v1/auth` and marked Secure outside explicit local development. Refresh and logout read credentials from the cookie.
+
+Each login starts an independent 14-day absolute refresh family. Rotation replaces the opaque credential and keeps its original expiry and stable JWT session ID. Reuse of a predecessor revokes its family. A simultaneous duplicate refresh or a retry after losing the rotated cookie can therefore require sign-in. Logout revokes only the presented family, without requiring a current access JWT. A recognized, unexpired cookie from a revoked family can be submitted again to clear the browser cookie.
+
+Default process-local limits are 30 login attempts per connection IP per 15 minutes, five failed login attempts per normalized account per 15 minutes, 60 refresh requests per family per minute and 120 refresh requests per connection IP per minute. A successful login clears the account failure count. Login counters do not share state across API processes. Protected-route authorization is in place. Prompt 009 owns browser single-flight and cross-tab refresh.
+
+## Password recovery
+
+Apply migration 004 before using `POST /api/v1/auth/forgot-password` and `POST /api/v1/auth/reset-password`. Forgot-password returns a generic acknowledgement. Verified active owners of active tenants can recover while onboarding is incomplete. A 15-minute, single-use token is bound to the current credential version. Replacements invalidate old reset links without changing the password.
+
+The worker dispatches verification, reset, and reset-confirmation mail. Reset links use the configured frontend origin and a URL fragment. The password change, token consumption, authVersion increment, global session revocation, confirmation job and audit event commit together. The confirmation carries no reset link. Prompt 009 owns browser fragment capture and cleanup. The protected-route guard invalidates sessions after reset.
+
+The default limits are three forgot requests per normalized address per hour, ten per connection IP per hour and ten reset submissions per connection IP per 15 minutes. MongoDB enforces a 60-second replacement cooldown on eligible requests. Address and IP counters are process-local. Use shared, expiring counters with consistent trusted-proxy and key-normalization policies before horizontal production deployment.
+
+## Authorization for new modules
+
+Use the [authorization guide](docs/development/AUTHORIZATION-GUIDE.md) for route policies, scoped repositories and transaction-time authorization.
+
+## Angular authentication
+
+Run the current NestJS build with the documented loopback configuration and Mailpit, then start Angular from `frontend`. Navigate to `http://localhost:4200/auth/login` or `/auth/signup`. The frontend restores eligible sessions under a same-origin lock, keeps JWTs in memory, and routes incomplete owners to the protected onboarding status page. Backend verification and recovery links resolve through the existing short aliases.
+
+For unit and browser commands, runtime requirements, test database safeguards and troubleshooting, see the [frontend authentication guide](docs/development/FRONTEND-AUTH-GUIDE.md). The unit and browser suites use synthetic or mocked credentials. The browser suite uses an isolated backend and Mailpit. Public release requires approved legal terms and versioned terms acceptance.
 
 ## GitHub
-Create or use an empty private repository. From project root: `git init -b main`, `git add .`, `git commit -m "Initialize PointPal foundation"`, `git remote add origin <YOUR_REPO_URL>`, `git push -u origin main`, `git switch -c develop`, `git push -u origin develop`. If repository already contains commits, clone it and merge files instead. Do not force push. CI builds both projects; switch to npm ci after committing generated lockfiles. No deployment workflow yet.
+GitHub Actions uses `npm ci`, builds and type-checks both projects, validates OpenAPI, and runs backend unit and integration tests against isolated Compose services. See [AGENTS.md](AGENTS.md) for Git conventions and approval boundaries.
 
 ## Validation and limits
-Dependency installation was blocked by registry DNS in the authoring environment. No Angular/Nest build, Docker startup, Mongo index execution or integration test was performed. API contract checked for local references and route coverage only; formal OpenAPI validator and contract tests pending. Models are structural drafts, not full business validators; tenant scoping, exact decimal serialization, state-dependent validation, immutability, transaction services, auth, tax and report logic remain unimplemented. API report/filter and return/refund details are proposed and need refinement; GST/accountant gates from FRD remain. Local dashboard reference unavailable; placeholder UI is not final. Versions are proposed ranges, not verified lockfiles. No GitHub push or AWS resources created. Angular Material dependency included but not yet used in placeholder UI.
+Authentication infrastructure supplies validated configuration, cryptographic helpers, auth collection migration, transport protections, SMTP and encrypted email persistence. The Angular authentication screens and four-step onboarding wizard are available. Business services and AWS deployment remain planned. [Authentication implementation tracker](docs/development/AUTH-IMPLEMENTATION.md)
+
+## Revision history
+
+- 2026-12-08. Documented the approved authentication and onboarding design, tracked implementation status, and updated local install instructions.
+
+- 2026-12-08. Added authentication infrastructure setup, local migration, Mailpit and validation commands.
+
+- 2026-12-08. Documented signup, generic duplicate responses and the onboarding authorization gate.
+
+- 2026-12-08. Added verification, resend, worker configuration and delivery guarantees.
+
+- 2026-12-08. Added login, refresh, logout and the session-family policy.
+
+- 2026-12-09. Added password recovery setup, notification and throttling documentation.
+
+- 2026-12-09. Documented protected onboarding, business gating and scoped repositories.
+
+- 2026-12-09. Added Angular authentication, browser coordination and isolated frontend verification.
+
+### Business onboarding
+
+A verified owner can confirm business details, GST status, default outlet and invoice settings at /onboarding. Both addresses need six-digit PINs. Check migration 005 with the existing migration status and dry-run commands before applying it. Review the [business onboarding guide](docs/development/BUSINESS-ONBOARDING-GUIDE.md) for compatibility, browser verification and dependency advisories.
+
+## Backend dependency security
+
+The backend uses Mongoose 9.13.3, MongoDB Node.js driver 7.9.1 and the existing NestJS 11 Mongoose adapter. Use npm ci to reproduce the audited dependency tree. See the [dependency security guide](docs/development/DEPENDENCY-SECURITY.md).
+
+Account Settings is available at /settings/account after business onboarding. See the [account settings guide](docs/development/ACCOUNT-SETTINGS-GUIDE.md) for profile, password change and personal activity.
+
+## Release hardening
+
+Review the [release gates](docs/development/RELEASE-READINESS.md) and [security findings](docs/development/SECURITY-TEST-REPORT.md) before preparing a release. See [browser compatibility](docs/development/BROWSER-COMPATIBILITY.md) for engine-specific runs and the [performance report](docs/development/PERFORMANCE-REPORT.md) for the opt-in guarded benchmark.
+
+## Prompt 012A isolated upgrade (2026-12-12)
+
+Use Node 22.23.5 and run `npm ci` in each package. In the isolated upgrade, the frontend uses Angular 22.3.3, CLI/build 22.3.1 and TypeScript 6.0.3. The backend retains its separate TypeScript 5.8.3 installation. Install all supported browser binaries with `npx --no-install playwright install chromium firefox webkit` from `frontend/`. See the [upgrade report](docs/development/ANGULAR-UPGRADE-REPORT.md) for the tested checkpoints and integration procedure.
+
+## Prompt 012B local integration (2026-12-12)
+
+The original `feature/authentication` workspace now uses the Angular 22 dependencies verified in the [local integration report](docs/development/ANGULAR-INTEGRATION-REPORT.md). With the standard services running, open [PointPal locally](http://localhost:4200/auth/login).
+
+## Atlas Sandbox initialization for v0.2.0
+
+Use this workflow separately from the local setup. The local migration and index commands intentionally reject Atlas. From `backend/`, use `NODE_ENV=development`, an ignored `.env` and the approved Sandbox SRV host with an explicit `/pointpal_sandbox` path. Use `pointpal_sandbox_user` in `MONGODB_URI` and the temporary `pointpal-migration-user` in `ATLAS_MIGRATION_URI` for this command session only. Both usernames are checked exactly. Do not use administrator credentials. Never pass secrets on the command line.
+
+```powershell
+npm.cmd run atlas -- --atlas-sandbox status
+npm.cmd run atlas -- --atlas-sandbox preflight
+npm.cmd run atlas -- --atlas-sandbox dry-run
+```
+
+Keep application writers stopped. Review the [initialization gates and recovery procedure](docs/development/ATLAS-INITIALIZATION-REPORT.md). Only after approval, role and cluster checks, successful regression tests and a matching plan, run the single mutating command followed by both read-only checks.
+
+```powershell
+npm.cmd run atlas -- --atlas-sandbox apply --confirm=pointpal_sandbox
+npm.cmd run atlas -- --atlas-sandbox verify
+npm.cmd run atlas -- --atlas-sandbox dry-run
+```
+
+Require zero remaining operations and remove temporary access before startup. These commands are for the empty Sandbox foundation. They refuse business data. Normal application startup never invokes them. The [preflight record](docs/development/ATLAS-SANDBOX-PREFLIGHT.md) contains rollback instructions.

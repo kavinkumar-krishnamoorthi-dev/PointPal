@@ -1,0 +1,71 @@
+﻿<section class="settings-card" aria-labelledby="account-title">
+  <h1 id="account-title" tabindex="-1" data-route-heading>Account settings</h1>
+  <nav aria-label="Account settings">
+    <a mat-button routerLink="/settings/account" [attr.aria-current]="section === 'profile' ? 'page' : null">My profile</a>
+    <a mat-button routerLink="/settings/account/security" [attr.aria-current]="section === 'security' ? 'page' : null">Security</a>
+    <a mat-button routerLink="/settings/account/activity" [attr.aria-current]="section === 'activity' ? 'page' : null">Activity history</a>
+  </nav>
+  @if (error()) { <p id="account-error" class="notice error" role="alert">{{ error() }}</p> }
+  @if (success()) { <p class="notice success" role="status">{{ success() }}</p> }
+  @if (loading()) { <p role="status">Loading…</p> }
+  @switch (section) {
+    @case ('profile') {
+      <h2>My profile</h2>
+      @if (profile(); as record) {
+        <dl>
+          <dt>Email</dt><dd>{{ record.email }} @if (record.emailVerified) { <span> (verified)</span> }</dd>
+          <dt>Role</dt><dd>{{ record.role }}</dd>
+          <dt>Business</dt><dd>{{ record.businessName }}</dd>
+          <dt>Account status</dt><dd>{{ record.status }}</dd>
+          @if (record.createdAt) { <dt>Account created</dt><dd>{{ record.createdAt | date:'mediumDate':'+0530' }}</dd> }
+        </dl>
+        <form [formGroup]="profileForm" (ngSubmit)="save()" novalidate>
+          <label for="profile-name">Full name</label>
+          <input id="profile-name" autocomplete="name" formControlName="name" required [attr.aria-describedby]="error() ? 'name-help account-error' : 'name-help'">
+          <small id="name-help">Enter your name as you want it displayed in PointPal.</small>
+          <div class="actions">
+            <button mat-flat-button [disabled]="busy() || loading() || name.value.trim() === record.name" type="submit">Save changes</button>
+            <button mat-button [disabled]="busy()" type="button" (click)="resetName()">Cancel edits</button>
+            <button mat-button [disabled]="busy() || loading()" type="button" (click)="loadProfile()">Reload profile</button>
+          </div>
+        </form>
+      } @else if (!loading()) {
+        <button mat-stroked-button type="button" (click)="loadProfile()">Try again</button>
+      }
+    }
+    @case ('security') {
+      <h2>Change password</h2>
+      <p class="notice warning">Changing your password signs you out on every device.</p>
+      <form [formGroup]="passwords" (ngSubmit)="changePassword()" novalidate>
+        <label for="current-password">Current password</label>
+        <input id="current-password" formControlName="current" [type]="visible() ? 'text' : 'password'" autocomplete="current-password" required>
+        <label for="new-password">New password</label>
+        <input id="new-password" formControlName="next" [type]="visible() ? 'text' : 'password'" autocomplete="new-password" required aria-describedby="password-help">
+        <small id="password-help">Use 12 to 128 characters. Spaces are kept as entered.</small>
+        <label for="confirm-password">Confirm new password</label>
+        <input id="confirm-password" formControlName="confirmation" [type]="visible() ? 'text' : 'password'" autocomplete="new-password" required>
+        <div class="actions">
+          <button mat-button type="button" [attr.aria-pressed]="visible()" (click)="visible.set(!visible())">Show passwords</button>
+          <button mat-flat-button type="submit" [disabled]="busy()">Change password</button>
+        </div>
+      </form>
+    }
+    @case ('activity') {
+      <h2>Activity history</h2>
+      @if (activityLoaded() && !activity().length) { <p>No account activity yet.</p> }
+      @if (activity().length) {
+        <ul class="activity">
+          @for (entry of activity(); track entry.id) {
+            <li><span aria-hidden="true">{{ entry.action.includes('password') || entry.action === 'auth.refresh.replay' ? '◆' : '●' }}</span>
+              <div><strong>{{ entry.description }}</strong>
+                <time [attr.datetime]="entry.occurredAt">{{ entry.occurredAt | date:'medium':'+0530' }} IST</time></div>
+            </li>
+          }
+        </ul>
+      }
+      @if (error() || cursor()) {
+        <button mat-stroked-button [disabled]="loading()" type="button" (click)="loadActivity()">{{ error() ? 'Try again' : 'Load more' }}</button>
+      }
+    }
+  }
+</section>

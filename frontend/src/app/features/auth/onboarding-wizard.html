@@ -1,0 +1,166 @@
+﻿<main class="onboarding-stage">
+  <section class="auth-card wizard" aria-labelledby="setup-title">
+    <header><strong class="onboarding-brand">PointPal</strong>
+      <button mat-button type="button" (click)="signOut()">Sign out</button>
+    </header>
+    <h1 id="setup-title" tabindex="-1" data-route-heading>Set up your business</h1>
+    @if (problem()) { <p role="alert" class="notice error">{{ problem() }}</p> }
+    @if (loading()) { <p role="status">Checking setup status…</p> }
+    @if (setup(); as saved) {
+      <ol aria-label="Setup progress" class="progress">
+        @for (title of steps; track title; let index = $index) {
+          <li [attr.aria-current]="step() === index ? 'step' : null">
+            <span>{{ index + 1 }}</span> {{ title }}
+          </li>
+        }
+      </ol>
+      <p class="hint">Your entries are saved when you complete setup. Reloading or leaving may discard unsaved changes.</p>
+      <form [formGroup]="form" (ngSubmit)="step() === 3 ? submit() : advance()" novalidate>
+        <fieldset class="step-fields" [disabled]="submitting() || loading()">
+          <legend class="visually-hidden">Setup details</legend>
+          <section id="setup-step" aria-labelledby="setup-step-title">
+            <h2 id="setup-step-title" tabindex="-1">Step {{ step() + 1 }} of 4 · {{ steps[step()] }}</h2>
+            @switch (step()) {
+              @case (0) {
+                <div formGroupName="business" class="fields">
+                  <p class="wide">Verified owner <strong>{{ saved.owner.name }}</strong> · {{ saved.owner.email }}</p>
+                  <label>Business name
+                    <input formControlName="legalName" autocomplete="organization" required
+                      [attr.aria-invalid]="form.controls.business.controls.legalName.invalid && form.controls.business.controls.legalName.touched"
+                      aria-describedby="business-name-help">
+                    <small id="business-name-help">{{ form.controls.business.controls.legalName.invalid && form.controls.business.controls.legalName.touched ? 'Enter a business name up to 200 characters.' : 'Use the legal name of your business.' }}</small>
+                  </label>
+                  <label>Business phone (optional)
+                    <input formControlName="phone" type="tel" autocomplete="tel" aria-describedby="business-phone-help"
+                      [attr.aria-invalid]="form.controls.business.controls.phone.invalid && form.controls.business.controls.phone.touched">
+                    <small id="business-phone-help">{{ form.controls.business.controls.phone.invalid && form.controls.business.controls.phone.touched ? 'Enter a valid business phone number or leave this blank.' : 'Include the country code where applicable.' }}</small>
+                  </label>
+                  <ng-container *ngTemplateOutlet="addressFields; context: { $implicit: form.controls.business.controls.address, kind: 'business' }" />
+                </div>
+              }
+              @case (1) {
+                <div formGroupName="gst" class="fields">
+                  <label>GST registration
+                    <select formControlName="registrationType" required aria-describedby="registration-help"
+                      [attr.aria-invalid]="form.controls.gst.controls.registrationType.invalid && form.controls.gst.controls.registrationType.touched">
+                      <option value="">Choose registration status</option>
+                      <option value="regular">GST registered business</option>
+                      <option value="unregistered">Non-GST registered business</option>
+                    </select>
+                    <small id="registration-help">{{ form.controls.gst.controls.registrationType.invalid && form.controls.gst.controls.registrationType.touched ? 'Choose your registration status.' : 'This setup supports regular GST registration and non-GST businesses.' }}</small>
+                  </label>
+                  @if (form.controls.gst.controls.registrationType.value === 'regular') {
+                    <label>GSTIN
+                      <input formControlName="gstin" required aria-describedby="gstin-help"
+                        [attr.aria-invalid]="form.controls.gst.invalid && form.controls.gst.touched" autocapitalize="characters">
+                      <small id="gstin-help">
+                        @if (form.controls.gst.touched && form.controls.gst.hasError('gstinFormat')) { Enter a 15-character GSTIN in the documented format. }
+                        @else if (form.controls.gst.touched && form.controls.gst.hasError('gstinState')) { GSTIN must match the business state or Union Territory. }
+                        @else { PointPal checks format and state. GST registration is verified separately. }
+                      </small>
+                    </label>
+                  }
+                </div>
+              }
+              @case (2) {
+                <div formGroupName="outlet" class="fields">
+                  <p class="wide">Default outlet <strong>{{ saved.outletName }}</strong></p>
+                  <mat-checkbox class="wide" formControlName="sameAddress">Use business address for the outlet</mat-checkbox>
+                  @if (!form.controls.outlet.controls.sameAddress.value) {
+                    <ng-container *ngTemplateOutlet="addressFields; context: { $implicit: form.controls.outlet.controls.address, kind: 'outlet' }" />
+                  }
+                  <label>Sales invoice prefix
+                    <input formControlName="invoiceSeries" required aria-describedby="invoice-prefix-help"
+                      [attr.aria-invalid]="form.controls.outlet.controls.invoiceSeries.invalid && form.controls.outlet.controls.invoiceSeries.touched">
+                    <small id="invoice-prefix-help">Enter a nonblank invoice prefix.</small>
+                  </label>
+                  <label>Credit note prefix
+                    <input formControlName="creditSeries" required aria-describedby="credit-prefix-help"
+                      [attr.aria-invalid]="form.controls.outlet.controls.creditSeries.invalid && form.controls.outlet.controls.creditSeries.touched">
+                    <small id="credit-prefix-help">Enter a nonblank credit note prefix.</small>
+                  </label>
+                  <label>Default price tier
+                    <select formControlName="defaultPriceTier" required aria-describedby="tier-help"
+                      [attr.aria-invalid]="form.controls.outlet.controls.defaultPriceTier.invalid && form.controls.outlet.controls.defaultPriceTier.touched">
+                      <option value="">Choose a price tier</option><option value="retail">Retail</option><option value="wholesale">Wholesale</option>
+                    </select>
+                    <small id="tier-help">Choose the pricing tier used by default.</small>
+                  </label>
+                  <p class="wide">INR · Asia/Kolkata · April–March financial year</p>
+                  <figure class="template wide">
+                    <div class="paper" aria-hidden="true"><b>Invoice</b><hr><hr><hr></div>
+                    <figcaption><strong>Standard A4</strong><br>Template illustration for layout preview.</figcaption>
+                  </figure>
+                </div>
+              }
+              @case (3) {
+                @let values = review();
+                <div class="review">
+                  <section><h3>Business details</h3><p>{{ values.legalName }}<br>{{ addressText(values.address) }}</p>
+                    @if (values.phone) { <p>{{ values.phone }}</p> }
+                    <button mat-button type="button" (click)="go(0)">Edit business details</button>
+                  </section>
+                  <section><h3>GST configuration</h3><p>{{ values.registrationType === 'regular' ? 'GST registered' : 'Non-GST registered' }}
+                    @if (values.gstin) { <br>{{ values.gstin }} }
+                    </p><button mat-button type="button" (click)="go(1)">Edit GST configuration</button>
+                  </section>
+                  <section><h3>Outlet and invoice settings</h3><p>{{ saved.outletName }}<br>{{ addressText(values.outletAddress) }}</p>
+                    <dl>
+                      <dt>Sales invoice prefix</dt><dd>{{ values.invoiceSeries }}</dd>
+                      <dt>Credit note prefix</dt><dd>{{ values.creditSeries }}</dd>
+                      <dt>Default price tier</dt><dd>{{ values.defaultPriceTier === 'retail' ? 'Retail' : 'Wholesale' }}</dd>
+                      <dt>Currency</dt><dd>INR</dd><dt>Time zone</dt><dd>Asia/Kolkata</dd>
+                      <dt>Financial year</dt><dd>April–March</dd><dt>Invoice template</dt><dd>Standard A4</dd>
+                    </dl><button mat-button type="button" (click)="go(2)">Edit outlet and invoice settings</button>
+                  </section>
+                </div>
+              }
+            }
+          </section>
+          <div class="actions">
+            @if (step() > 0) { <button mat-stroked-button type="button" (click)="go(step() - 1)">Back</button> }
+            @if (needsCheck()) {
+              <button mat-flat-button type="button" (click)="load('reconcile')">Check setup status</button>
+            } @else {
+              <button mat-flat-button type="submit">{{ step() === 3 ? 'Complete setup' : 'Continue' }}</button>
+            }
+          </div>
+        </fieldset>
+      </form>
+      @if (submitting()) { <p role="status">Completing business setup…</p> }
+    } @else if (!loading()) {
+      <button mat-stroked-button type="button" (click)="load()">Try again</button>
+    }
+  </section>
+</main>
+
+<ng-template #addressFields let-address let-kind="kind">
+  <fieldset [formGroup]="address" class="address fields wide">
+    <legend>{{ kind === 'business' ? 'Business address' : 'Outlet address' }}</legend>
+    <label class="wide">{{ kind === 'business' ? 'Business address line 1' : 'Outlet address line 1' }}
+      <input formControlName="line1" required [attr.aria-describedby]="kind + '-line1'"
+        [attr.aria-invalid]="address.controls.line1.invalid && address.controls.line1.touched">
+      <small [id]="kind + '-line1'">Enter the street address.</small>
+    </label>
+    <label class="wide">Address line 2 (optional)<input formControlName="line2"></label>
+    <label>City or locality
+      <input formControlName="city" required [attr.aria-describedby]="kind + '-city'"
+        [attr.aria-invalid]="address.controls.city.invalid && address.controls.city.touched">
+      <small [id]="kind + '-city'">Enter the city or locality.</small>
+    </label>
+    <label>State or Union Territory
+      <select formControlName="stateCode" required [attr.aria-describedby]="kind + '-state'"
+        [attr.aria-invalid]="address.controls.stateCode.invalid && address.controls.stateCode.touched">
+        <option value="">Choose a state or UT</option>
+        @for (state of setup()?.states; track state.code) { <option [value]="state.code">{{ state.name }}</option> }
+      </select>
+      <small [id]="kind + '-state'">Choose the state or Union Territory for this address.</small>
+    </label>
+    <label>PIN code
+      <input formControlName="postalCode" inputmode="numeric" autocomplete="postal-code" required
+        [attr.aria-describedby]="kind + '-pin'" [attr.aria-invalid]="address.controls.postalCode.invalid && address.controls.postalCode.touched">
+      <small [id]="kind + '-pin'">Enter six digits. The first digit must be 1–9.</small>
+    </label>
+    <p>Country <strong>India</strong></p>
+  </fieldset>
+</ng-template>

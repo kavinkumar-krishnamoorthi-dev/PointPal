@@ -17,7 +17,7 @@ Register and securely access a business.
 
 #### FR-AUTH-01 — Signup
 - Fields: Business name R; owner name R; email R; password R; confirmation R; terms acceptance R.
-- Behavior and validation: Validate email and unique account; proposed minimum 12-character password; verify email before activation. Create tenant, owner membership, default outlet and settings atomically.
+- Behavior and validation: Validate email and unique account; proposed 12?128 character password; verify email before activation. Create tenant, owner membership, default outlet and settings atomically.
 - Acceptance AC-AUTH-01: Valid registration creates exactly one tenant; duplicate email does not create another; unverified user cannot access business data.
 
 #### FR-AUTH-02 — Login
@@ -35,6 +35,16 @@ Register and securely access a business.
 - Behavior and validation: Revoke refresh session, clear browser credentials; access token expires promptly; protect every API by membership.
 - Acceptance AC-AUTH-04: Logged-out user cannot refresh; cross-tenant request denied.
 
+
+### Authentication and onboarding amendment (2026-12-08)
+
+- **FR-AUTH-01 / AC-AUTH-01** ? The signup screen retains the original fields, including password confirmation and terms acceptance. Confirmation is checked in Angular. One transaction creates a pending user and tenant, owner membership, default outlet, incomplete settings, verification token hash and email outbox job. The tenant starts with onboarding status `incomplete`. Successful verification activates the user and tenant and leaves onboarding incomplete. Concurrent or repeated signup for the same normalized email cannot create another business.
+- **FR-AUTH-01 / AC-AUTH-01** ? A verified owner can sign in, check onboarding status, complete onboarding and manage the current session. Business operations, including dashboard data and regular business settings, require onboarding status `complete`. Completion requires the legal name, business and default outlet addresses, business state, registration type, invoice and credit note series, template and default price tier already defined by the settings and outlet design. At completion both addresses require a six-digit PIN string whose first digit is nonzero. The business state must agree with the business address. GSTIN is required when applicable and must agree with the registration state. INR and Asia/Kolkata are fixed. Optional profile and invoice preferences remain optional. Missing information stays absent during signup. Unsupported tax treatments remain subject to existing validation gates.
+- **FR-AUTH-01 / AC-AUTH-01** ? Verification links expire after 24 hours. Resend is rate-limited and returns the same acknowledgement for eligible, unknown and already verified addresses. Successful verification makes all remaining verification links for that user unusable.
+- **FR-AUTH-02 / AC-AUTH-02** ? Use Argon2id, the proposed 12 to 128 character policy for new passwords, a 10-minute access JWT and a rotating refresh family with a 14-day absolute lifetime.
+- **FR-AUTH-03 / AC-AUTH-03** ? Reset links expire after 15 minutes. Angular checks password confirmation. Reset consumes the token and revokes all sessions atomically.
+- **FR-AUTH-04 / AC-AUTH-04** ? Refresh rotation detects reuse and revokes the family. Refreshes are coordinated across requests and browser tabs. Logout revokes the current family and clears browser credentials.
+- **FR-SET-04 / AC-SET-04** ? Deliver account settings after core authentication and onboarding. Profile responses return the version required to apply a concurrent-safe edit.
 
 ### 3.2 Dashboard
 Show reconciled operational indicators.
@@ -247,8 +257,8 @@ Configure business identity and billing rules.
 
 #### FR-SET-04 — Account/security
 - Fields: Owner profile R; current/new password C.
-- Behavior and validation: Change password with current password verification; revoke other sessions; show audit history.
-- Acceptance AC-SET-04: Incorrect current password rejected; other sessions revoked after change.
+- Behavior and validation: Change password with current password verification; revoke all sessions and require sign-in again; show personal account activity.
+- Acceptance AC-SET-04: Incorrect current password rejected; all sessions revoked after change.
 
 ## 4. Cross-module financial rules
 ### 4.1 GST and document calculation
@@ -308,3 +318,11 @@ flowchart TD
 
 ## 8. Traceability and sign-off
 Basis: Thought.txt; PointPal planning v0.2 Scope.md and LLD.md; user-approved technology, market, module and business-rule decisions. Each FR ID maps to its same-suffix AC ID; UAT scenarios cover cross-module integration. All detailed defaults require owner review; tax rules require specialist validation. Next: approve FRD, update HLD/LLD, finalize schema and API contracts, then build and test module by module.
+
+## Revision history
+
+- 2026-12-08 ? Approved authentication and onboarding amendment. The original MVP business requirements remain in force.
+
+- 2026-12-09. Prompt 010 amendment for FR-AUTH-01 and AC-AUTH-01. Verified owners complete a four-step wizard. Both business and outlet addresses require a six-digit PIN string starting with a nonzero digit when completing setup. Incomplete tenants may omit PINs. Other address consumers keep their existing rules. The wizard uses regular or unregistered GST status and the existing outlet and numbering settings.
+
+- 2026-12-10. Prompt 011 updates FR-SET-04 and AC-SET-04. Authenticated password change revokes every session, including the current browser, invalidates recovery links and sends link-free confirmation. Versioned profile edits are limited to the owner name. Activity is personal and read-only.
