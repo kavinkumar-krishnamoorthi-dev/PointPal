@@ -43,6 +43,8 @@ describe('auth input and link helpers', () => {
 
   it('uses an internal route allowlist and counts Unicode password characters', () => {
     expect(safeReturn('/inventory')).toBe('/inventory');
+    expect(safeReturn('/settings/outlet')).toBe('/settings/outlet');
+    expect(safeReturn('/settings/outlet?tenant=other')).toBe('/dashboard');
     for (const value of ['//other.test', 'https://other.test', '/dashboard?next=//other.test', '/%2f%2fother.test']) {
       expect(safeReturn(value)).toBe('/dashboard');
     }

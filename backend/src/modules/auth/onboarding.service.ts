@@ -10,6 +10,7 @@ import { validateCompletedOnboarding } from '../../database/migrations/migrate';
 import { OnboardingCompletionDto } from './registration.dto';
 import { GSTIN, PIN, STATE_OPTIONS } from './onboarding-rules';
 import { STANDARD_A4 } from './signup.service';
+import { plainText } from '../../common/invoice-text';
 
 type Tenant = { ownerId: Types.ObjectId; status: string; onboardingStatus: 'incomplete' | 'complete'; version: number };
 type Prefill = Partial<Pick<OnboardingCompletionDto,
@@ -25,6 +26,10 @@ function prefillAddress(address?: Settings['address']) {
 }
 
 export function onboardingFields(raw: OnboardingCompletionDto) {
+  if (!raw?.template || Array.isArray(raw.template) ||
+    Object.keys(raw.template).some(k => !['templateId','version','paper','terms'].includes(k))) {
+    throw new UnprocessableEntityException();
+  }
   const input = plainToInstance(OnboardingCompletionDto, raw);
   if (validateSync(input, { whitelist: true, forbidNonWhitelisted: true }).length) throw new UnprocessableEntityException();
   const { registrationType, gstin, stateCode, address, outletAddress, template, phone } = input;
@@ -32,14 +37,15 @@ export function onboardingFields(raw: OnboardingCompletionDto) {
     || (registrationType === 'unregistered' && gstin !== undefined)
     || (registrationType === 'regular' && (!gstin || !GSTIN.test(gstin) || !gstin.startsWith(stateCode)))
     || template.templateId !== STANDARD_A4.templateId || template.version !== STANDARD_A4.version
-    || template.paper !== STANDARD_A4.paper || template.logoId !== undefined) {
+    || template.paper !== STANDARD_A4.paper) {
     throw new UnprocessableEntityException();
   }
   return {
     version: input.version,
-    outletAddress,
+    outletAddress: prefillAddress(outletAddress)!,
     settings: {
-      legalName: input.legalName, address, stateCode, registrationType, template,
+      legalName: input.legalName, address: prefillAddress(address)!, stateCode, registrationType,
+      template: { ...STANDARD_A4, ...(template.terms === undefined ? {} : { terms:plainText(template.terms,1500,20,true) }) },
       invoiceSeries: input.invoiceSeries, creditSeries: input.creditSeries, defaultPriceTier: input.defaultPriceTier,
       ...(gstin === undefined ? {} : { gstin }), ...(phone === undefined ? {} : { phone }),
     },

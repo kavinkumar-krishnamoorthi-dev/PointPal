@@ -1,5 +1,5 @@
 ﻿import { Transform, Type } from 'class-transformer';
-import { Equals, IsDefined, IsEmail, IsIn, IsInt, IsNotEmpty, IsString, Length, Matches, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { Equals, IsDefined, IsEmail, IsIn, IsInt, IsObject, IsNotEmpty, IsString, Length, Matches, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 
 import { INDIAN_STATES, PIN } from './onboarding-rules';
 
@@ -53,14 +53,8 @@ export class OnboardingTemplateDto {
   @IsIn(['A4', 'thermal'])
   paper!: 'A4' | 'thermal';
 
-  @WhenProvided() @Matches(/^[0-9a-f]{24}$/i)
-  logoId?: string;
-
   @WhenProvided() @IsString()
   terms?: string;
-
-  @WhenProvided() @IsString()
-  paymentDetails?: string;
 }
 
 export class OnboardingCompletionDto {
@@ -70,10 +64,10 @@ export class OnboardingCompletionDto {
   @Trim() @IsString() @IsNotEmpty() @MaxLength(200)
   legalName!: string;
 
-  @IsDefined() @ValidateNested() @Type(() => OnboardingAddressDto)
+  @IsDefined() @IsObject() @ValidateNested() @Type(() => OnboardingAddressDto)
   address!: OnboardingAddressDto;
 
-  @IsDefined() @ValidateNested() @Type(() => OnboardingAddressDto)
+  @IsDefined() @IsObject() @ValidateNested() @Type(() => OnboardingAddressDto)
   outletAddress!: OnboardingAddressDto;
 
   @Trim() @IsIn(Object.keys(INDIAN_STATES))
@@ -94,7 +88,7 @@ export class OnboardingCompletionDto {
   @Trim() @IsString() @IsNotEmpty()
   creditSeries!: string;
 
-  @IsDefined() @ValidateNested() @Type(() => OnboardingTemplateDto)
+  @IsDefined() @IsObject() @ValidateNested() @Type(() => OnboardingTemplateDto)
   template!: OnboardingTemplateDto;
 
   @IsIn(['retail', 'wholesale'])

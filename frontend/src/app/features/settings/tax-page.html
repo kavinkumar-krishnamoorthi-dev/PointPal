@@ -1,0 +1,97 @@
+<pp-heading title="GST and Tax">Manage your registration and the effective dates of your tax rates.</pp-heading>
+<pp-feedback (reload)="reload()" (retry)="retry()" />
+@if (store.snapshot(); as data) {
+  @if (!mode) {
+    <div class="panel">
+      <section>
+        <div class="row">
+          <h2>Registration</h2>
+          @if (!data.registrationLocked) {
+            <button type="button" mat-stroked-button [disabled]="locked" (click)="edit('registration')">Edit registration</button>
+          }
+        </div>
+        <dl class="facts">
+          <div><dt>Registration mode</dt><dd>{{ data.registrationType === 'regular' ? 'GST regular' : 'Non-GST' }}</dd></div>
+          <div><dt>GSTIN</dt><dd>{{ data.gstinPresent ? 'On file · hidden' : 'None on file' }}</dd></div>
+          <div><dt>Registered state</dt><dd>{{ states[data.profile.address.stateCode] }} ({{ data.profile.address.stateCode }})</dd></div>
+          <div><dt>Registered address</dt><dd>{{ data.profile.address.line1 }},
+            @if (data.profile.address.line2) { {{ data.profile.address.line2 }}, }
+            {{ data.profile.address.city }} {{ data.profile.address.postalCode }}, India</dd></div>
+        </dl>
+        @if (data.registrationLocked) {
+          <p class="notice warning">Registration is locked by fiscal history, drafts, consumed numbers or product dependencies. Effective-dated registration changes are unavailable.</p>
+        } @else {
+          <p class="note">Registration changes require password verification and a final history check. Changes take effect today in India.</p>
+        }
+      </section>
+      <section><pp-rates [data]="data" (edit)="edit($event.mode, $event.row)" /></section>
+    </div>
+  } @else {
+    <form (ngSubmit)="save()" [formGroup]="activeForm()">
+      <fieldset [disabled]="store.busy() || store.phase() === 'unresolved'">
+        <section>
+          <div class="row">
+            <h2 id="tax-edit" tabindex="-1">{{ titles[mode] }}</h2><span class="note">* Required</span>
+          </div>
+          @if (mode === 'registration') {
+            <p class="note">Only the same legal entity can change registration. GSTIN checks verify format and state prefix only.</p>
+            <div class="grid">
+              <pp-choice fieldId="registration" label="Registration mode *" [control]="fields.registrationType">
+                <option value="regular">GST regular</option><option value="unregistered">Non-GST</option>
+              </pp-choice>
+              <pp-choice fieldId="state" label="State or Union Territory *" [control]="fields.stateCode">
+                @for (state of options; track state[0]) { <option [value]="state[0]">{{ state[1] }} ({{ state[0] }})</option> }
+              </pp-choice>
+              @if (fields.registrationType.value === 'regular') {
+                <pp-field class="wide" fieldId="gstin" label="GSTIN" [control]="fields.gstin" [required]="true" />
+                <span class="note wide">Enter the full GSTIN for this business, including for a correction.</span>
+              } @else if (data.gstinPresent) {
+                <span class="notice warning wide">Switching to non-GST removes the GSTIN and GST pricing default. Historical rates stay on file.</span>
+              }
+            </div>
+            <p class="note">Review both addresses. The selected state applies to both locations in India.</p>
+          } @else {
+            @if (row; as old) {
+              <p class="sample"><strong>{{ old.categoryName }}</strong>{{ treatments[old.treatment] }} · {{ old.rate }}% from {{ old.effectiveFrom }}</p>
+              <p class="note">Choose a date after today in India and after the start date. This ends the existing interval before the new date.</p>
+            }
+            <div class="grid">
+              @if (mode === 'retire') {
+                <pp-field fieldId="effectiveTo" label="First inactive date (YYYY-MM-DD)" [required]="true" [control]="rates.effectiveTo" />
+              } @else {
+                @if (mode === 'newRate') {
+                  <pp-field fieldId="categoryName" label="Rate name" [required]="true" [control]="rates.categoryName" />
+                }
+                <pp-choice fieldId="treatment" label="Classification *" [control]="rates.treatment">
+                  <option value="" disabled>Select classification</option><option value="taxable">Taxable</option>
+                  <option value="exempt">Exempt</option><option value="nil">Nil-rated</option><option value="nonGST">Non-GST</option>
+                </pp-choice>
+                <pp-field fieldId="rate" label="Percentage" [required]="true" mode="decimal" [control]="rates.rate" />
+                <pp-field fieldId="effectiveFrom" label="Effective from (YYYY-MM-DD)" [required]="true" [control]="rates.effectiveFrom" />
+                <pp-field class="wide" fieldId="sourceRef" label="Source reference" [required]="true" [control]="rates.sourceRef" />
+              }
+            </div>
+            @if (mode !== 'retire') {
+              <p class="note">Use up to six decimal places. Only taxable rates can be positive. Enter a non-sensitive reference for the rate.</p>
+            }
+          }
+        </section>
+        @if (mode === 'registration') {
+          <section>
+            <h2>Registered address</h2>
+            <div class="grid"><pp-address prefix="registered-" [fields]="fields.address.controls" [stateCode]="fields.stateCode.value" /></div>
+          </section>
+          <section>
+            <h2>Outlet address</h2>
+            <div class="grid"><pp-address prefix="outlet-" [fields]="fields.outletAddress.controls" [stateCode]="fields.stateCode.value" /></div>
+          </section>
+        }
+      </fieldset>
+      <footer>
+        <span class="note">{{ store.dirty() ? 'Unsaved changes' : '' }}</span>
+        <pp-actions [dirty]="store.dirty()" [allowClose]="true" [locked]="locked" [invalid]="activeForm().invalid"
+          [action]="mode === 'registration' ? 'Save changes' : titles[mode]" (cancel)="cancel()" />
+      </footer>
+    </form>
+  }
+}

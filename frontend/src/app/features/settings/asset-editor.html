@@ -1,0 +1,49 @@
+@let host = page();
+@let draft = host.asset();
+@let max = limits[kind()];
+<section class="panel" [attr.aria-busy]="loading()">
+  <div class="row">
+    <h2>{{ kind() === 'logo' ? 'Business logo' : 'Authorized signature' }}</h2>
+    <span class="note">{{ present ? 'Configured' : 'Not configured' }}</span>
+  </div>
+  @if (kind() === 'signature') {
+    <p class="note">This visual mark does not digitally sign documents. Viewing and changes require separate verification.</p>
+  }
+  @if (image()) {
+    <figure>
+      <img [src]="image()" [alt]="(draft ? 'Selected ' : 'Saved ') + kind()" />
+      <figcaption>{{ draft ? 'Local preview · not saved' : 'Saved image' }}</figcaption>
+    </figure>
+  }
+  @if (loading()) { <p role="status">Opening image…</p> }
+  @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
+  @if (host.store.problem()?.status === 422 && draft) {
+    <p role="alert">The image could not be processed. Check its format and dimensions.</p>
+  }
+  @if (draft) {
+    <p role="status">{{ draft.file ? 'Ready to upload' : 'Removal pending' }} · {{ kind() }}</p>
+    <div class="actions">
+      <button mat-button type="button" [disabled]="host.locked" (click)="host.stage()">Cancel image change</button>
+      <button class="asset-save" mat-flat-button type="button" [disabled]="host.locked" (click)="host.saveAsset()">
+        {{ draft.file ? (present ? 'Replace ' : 'Upload ') : 'Review removal of ' }}{{ kind() }}
+      </button>
+    </div>
+  } @else {
+    <p class="note" id="image-help">PNG or JPEG · up to {{ max.mib }} MiB · {{ max.width }} × {{ max.height }} px</p>
+    <div class="actions">
+      <label hidden [for]="kind() + '-file'">Select {{ kind() }} image</label>
+      <input hidden #picker [id]="kind() + '-file'" type="file" accept="image/jpeg,image/png" (change)="select(picker)" />
+      <button mat-stroked-button type="button" aria-describedby="image-help" [disabled]="disabled" (click)="picker.click()">Choose {{ kind() }}</button>
+      @if (present) {
+        @if (!image()) {
+          <button mat-button type="button" [disabled]="disabled" (click)="load()">View {{ kind() }}</button>
+        } @else if (kind() === 'signature') {
+          <button mat-button type="button" (click)="clear()">Hide signature</button>
+        }
+        <button mat-button type="button" [disabled]="disabled"
+          (click)="host.stage({section:'asset', purpose:kind(), version:data().version})">Remove {{ kind() }}</button>
+      }
+    </div>
+    @if (host.store.dirty()) { <p class="note">Save or cancel your other edits before changing this image.</p> }
+  }
+</section>

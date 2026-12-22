@@ -30,11 +30,7 @@ export const routes: Routes = [
       { path: 'inventory', loadComponent: () => import('./features/inventory/page').then(x => x.Page) },
       { path: 'expenses', loadComponent: () => import('./features/expenses/page').then(x => x.Page) },
       { path: 'reports', loadComponent: () => import('./features/reports/page').then(x => x.Page) },
-      ...(['profile', 'security', 'activity'] as const).map(section => ({
-        path: section === 'profile' ? 'settings/account' : 'settings/account/' + section,
-        data: { section }, loadComponent: () => import('./features/settings/account-settings').then(x => x.AccountSettings),
-      })),
-      { path: 'settings', loadComponent: () => import('./features/settings/page').then(x => x.Page) },
+      { path: 'settings', loadChildren: () => import('./features/settings/settings.routes').then(x => x.settingsRoutes) },
     ] },
   { path: '**', redirectTo: 'dashboard' },
 ];

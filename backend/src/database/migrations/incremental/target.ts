@@ -1,0 +1,82 @@
+import { mongo } from 'mongoose';
+import { authenticate, clientFor, database, ensure, execution, identities, pinned } from '../../atlas/guards';
+import { ledger } from '../../atlas/plan';
+import { migrationId, namespaces, steps } from './manifest';
+
+export type Mode = 'status' | 'preflight' | 'dry-run' | 'apply' | 'verify';
+export type Command = { mode: Mode; resume?: string; target: 'local' | 'atlas' };
+export type Evidence = { writersStopped: boolean; restoreVerified: boolean; approvedChecksum: string; stoppedRun?: string };
+
+export function parseCommand(args: string[], env: NodeJS.ProcessEnv): Command {
+  const [scope, mode, from, to, confirm, resume] = args;
+  ensure(scope === '--atlas-sandbox' || scope === '--local-016', 'scope');
+  const atlas = scope === '--atlas-sandbox';
+  if (atlas) execution([scope, 'status'], env);
+  else ensure(env.NODE_ENV === 'test', 'local-environment');
+  ensure(['status','preflight','dry-run','verify','apply'].includes(mode)
+    && from === '--from=005' && to === '--to=' + migrationId, 'mode-version');
+  if (mode === 'apply') {
+    ensure(confirm === '--confirm=' + (atlas ? database : 'pointpal_test_016') + ':' + migrationId, 'confirmation');
+    ensure(args.length === 5 || (args.length === 6
+      && /^--resume=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(resume)), 'resume');
+  } else ensure(args.length === 4, 'read-only-arguments');
+  return { mode: mode as Mode, target: atlas ? 'atlas' : 'local', resume: resume?.slice(9) };
+}
+
+export const localName = /^pointpal_test_016(?:_[a-f0-9]{12})?$/;
+export function localClient(name: string) {
+  ensure(localName.test(name), 'isolated-local-name');
+  return new mongo.MongoClient('mongodb://127.0.0.1:27017/' + name, {
+    replicaSet:'rs0', directConnection:true, serverSelectionTimeoutMS:3000, maxPoolSize:3,
+  });
+}
+
+const read = [ledger,'users','tenants','outlets','memberships','settings','auditLogs','refreshSessions',
+  'authTokens','outbox','taxRates','attachments','counters','idempotencyKeys'];
+export const grants = [
+  { collection:'', action:'listCollections' },
+  ...namespaces.map(collection => ({ collection, action:'listIndexes' })),
+  ...read.map(collection => ({ collection, action:'find' })),
+  ...['insert','update'].map(action => ({ collection: ledger, action })),
+  ...steps.map(s => ({ collection:s.collection, action:s.kind === 'index' ? 'createIndex' : 'collMod' })),
+];
+export function incrementalPermissions(info: mongo.Document) {
+  const {authenticatedUsers: users, authenticatedUserRoles: roles, authenticatedUserPrivileges: privileges} = info;
+  ensure(users?.length === 1 && users[0].user === identities.migration && users[0].db === 'admin'
+    && roles?.length === 1 && roles[0].role === 'sandbox_migration_role' && roles[0].db === 'admin', 'migration-identity');
+  const needed = new Set(grants.map(g => g.collection + ':' + g.action));
+  for (const {resource, actions} of privileges ?? []) {
+    ensure(resource.db === database && !resource.cluster && !resource.anyResource
+      && typeof resource.collection === 'string', 'migration-grant-scope');
+    for (const action of actions) ensure(needed.delete(resource.collection + ':' + action), 'migration-grant-excess');
+  }
+  ensure(needed.size === 0, 'migration-grant-missing');
+}
+
+export function atlasClient(command: Command, env: NodeJS.ProcessEnv) {
+  execution(['--atlas-sandbox','status'], env);
+  ensure(command.target === 'atlas' && !env.DOTENV_CONFIG_PATH, 'environment');
+  return command.mode === 'apply' ? clientFor(env.ATLAS_MIGRATION_URI,'migration') : clientFor(env.MONGODB_URI,'runtime');
+}
+
+export async function checkedDatabase(client: mongo.MongoClient, command: Command) {
+  const db = client.db();
+  const opts = client.options;
+  if (command.target === 'local') {
+    ensure(localName.test(db.databaseName) && opts.directConnection && !opts.credentials && !opts.srvHost
+      && opts.replicaSet === 'rs0' && opts.hosts.length === 1 && opts.hosts[0].host === '127.0.0.1'
+      && opts.hosts[0].port === 27017, 'local-target');
+    const hello = await db.command({hello:1});
+    ensure(hello.setName === 'rs0' && hello.isWritablePrimary && hello.hosts?.length === 1
+      && ['localhost:27017','127.0.0.1:27017'].includes(hello.hosts[0]), 'local-primary');
+  } else {
+    ensure(command.target === 'atlas' && db.databaseName === database && opts.srvHost && pinned(opts.srvHost)
+      && opts.tls && !opts.tlsInsecure && !opts.tlsAllowInvalidCertificates && !opts.tlsAllowInvalidHostnames, 'atlas-target');
+    if (command.mode === 'apply') {
+      const hello = await db.command({hello:1});
+      ensure(hello.isWritablePrimary && hello.setName && hello.hosts?.length === 3 && hello.logicalSessionTimeoutMinutes, 'topology');
+      incrementalPermissions((await db.command({ connectionStatus:1, showPrivileges:true })).authInfo);
+    } else await authenticate(client,'runtime');
+  }
+  return db;
+}

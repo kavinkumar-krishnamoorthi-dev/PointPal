@@ -8,7 +8,7 @@ const { createHash } = require('node:crypto');
 
 const approved = { node: '22.23.5', npm: '10.9.9', tar: '7.5.22' };
 const locks = {
-  backend: '9d13df302da35a3e81cc1f5e9de742178c33b8bdc50615309514c6f1d718927a',
+  backend: '8becd7ad988121d26b7e7cc8de8a9e25d4cf8fdf5b50f6406d21e66cec09a300',
   frontend: '0c0baca772651d13753a2a9d0d43f03435e180b5c59fb2ce4422cc142f70eff8',
 };
 

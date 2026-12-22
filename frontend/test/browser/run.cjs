@@ -19,6 +19,26 @@ async function main() {
   if ((await Promise.all([listening(3319), listening(4319)])).some(Boolean)) {
     throw new Error('Isolated browser-test ports are already in use');
   }
+  delete process.env.POINTPAL_BROWSER_DB;
+  if (process.env.POINTPAL_016_ISOLATED === '1') await prepareSettings();
+  return runBrowser();
+}
+
+async function prepareSettings() {
+  // Prepare a fresh guarded 006 namespace before starting the API or the readiness timer.
+  const { fresh, invoke } = require('../../../backend/test/016/helpers.cjs');
+  const cleanups = [];
+  try {
+    const { db, client } = await fresh({ after: cleanup => cleanups.push(cleanup) });
+    const result = await invoke(client);
+    if (!result.completed || result.pending.length) throw new Error('Browser fixture requires migration 006');
+    process.env.POINTPAL_BROWSER_DB = db.databaseName;
+  } finally {
+    for (const cleanup of cleanups) await cleanup();
+  }
+}
+
+async function runBrowser() {
   const harness = fork(join(__dirname, 'serve.cjs'), { stdio: ['ignore', 'ignore', 'inherit', 'ipc'], windowsHide: true });
   const closed = once(harness, 'exit');
   try {

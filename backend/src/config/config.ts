@@ -1,6 +1,7 @@
 ﻿import { Buffer } from 'node:buffer';
 import { mongo } from 'mongoose';
 import { approvedMigrationUri } from '../database/local-uri';
+import { paymentKeys } from './payment-keys';
 
 function databaseUri(raw: string, environment: string): string {
   try {
@@ -72,6 +73,13 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   if (jwtKey.equals(outboxKey)) throw new Error('JWT and outbox keys must be independent');
   const logLevel = env.LOG_LEVEL ?? 'info';
   if (!['error', 'warn', 'info', 'debug'].includes(logLevel)) throw new Error('Invalid LOG_LEVEL');
+  // An unconfigured 005 deployment can still serve Authentication.
+  const settings = env.SETTINGS_RECEIPT_KEY || env.SETTINGS_CURSOR_KEY ? {
+    receipt: secret('SETTINGS_RECEIPT_KEY'), cursor: secret('SETTINGS_CURSOR_KEY'), kid: 'v1',
+  } : undefined;
+  if (settings && new Set([settings.receipt, settings.cursor, jwtKey, outboxKey].map(k => k.toString('hex'))).size !== 4) {
+    throw new Error('Invalid configuration: independent Settings keys required');
+  }
   const rate = (name: string, limit: number, windowSeconds: number) => ({
     limit: integer(`RATE_${name}_LIMIT`, limit),
     ttl: integer(`RATE_${name}_WINDOW_SECONDS`, windowSeconds, 1, 86400) * 1000,
@@ -93,14 +101,20 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     },
     environment, host, port: integer('PORT', 3000, 1, 65535), mongoUri, trustedOrigin, frontendUrl, logLevel, local,
     jwt: { key: jwtKey, issuer: required('JWT_ISSUER'), audience: required('JWT_AUDIENCE'), seconds: 600 },
-    outboxKey,
+    outboxKey, settings,
+    paymentKeys:paymentKeys(env,[jwtKey,outboxKey,...(settings ? [settings.receipt,settings.cursor] : [])]),
+    mediaRoot: environment === 'production' ? undefined : env.POINTPAL_MEDIA_ROOT,
     lifetimes: { refresh: 14 * 86400, verification: 86400, reset: 900 },
     cookie: { name: 'pointpal_refresh', path: '/api/v1/auth', httpOnly: true, sameSite: 'lax' as const, secure: !local },
     smtp: { host: smtpHost, port: integer('SMTP_PORT', local ? 1025 : 465, 1, 65535), sender: smtpSender,
       secure: !local, auth: local ? undefined : { user: required('SMTP_USER'), pass: required('SMTP_PASSWORD') } },
     argon: { memoryCost: integer('ARGON_MEMORY_KIB', 19456, 19456, 262144),
       timeCost: integer('ARGON_TIME_COST', 2, 2, 10), parallelism: integer('ARGON_PARALLELISM', 1, 1, 4) },
-    rates: { changePasswordAccount: rate('CHANGE_PASSWORD_ACCOUNT', 5, 900), changePasswordIp: rate('CHANGE_PASSWORD_IP', 30, 900), loginAccount: rate('LOGIN_ACCOUNT', 5, 900), loginIp: rate('LOGIN_IP', 30, 900),
+    rates: {
+      mediaOwner: { limit: 5, ttl: 60000 }, mediaIp: { limit: 10, ttl: 60000 },
+      settingsFamily: { limit: 5, ttl: 900000 }, settingsOwner: { limit: 5, ttl: 900000 },
+      settingsIp: { limit: 20, ttl: 900000 },
+      changePasswordAccount: rate('CHANGE_PASSWORD_ACCOUNT', 5, 900), changePasswordIp: rate('CHANGE_PASSWORD_IP', 30, 900), loginAccount: rate('LOGIN_ACCOUNT', 5, 900), loginIp: rate('LOGIN_IP', 30, 900),
       signupIp: rate('SIGNUP_IP', 5, 3600), forgotAccount: rate('FORGOT_ACCOUNT', 3, 3600), forgotIp: rate('FORGOT_IP', 10, 3600),
       resendAccount: rate('RESEND_ACCOUNT', 3, 3600), resendIp: rate('RESEND_IP', 10, 3600), verifyIp: rate('VERIFY_IP', 10, 900),
       resetIp: rate('RESET_IP', 10, 900), refreshSession: rate('REFRESH_SESSION', 60, 60), refreshIp: rate('REFRESH_IP', 120, 60),

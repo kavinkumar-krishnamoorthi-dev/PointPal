@@ -1,5 +1,5 @@
-# PointPal | High-Level Design v1.0
-6 December 2026 — proposed technical baseline; supersedes HLD v0.2.
+# PointPal | High-Level Design v1.1.1
+Business Settings revision over the 6 December 2026 baseline, which supersedes HLD v0.2.
 
 ## 1. Scope and decisions
 FRD v1.0 approved subject to pending validations. India, INR, retail/wholesale, B2B/B2C, GST/non-GST, returns, no negative stock, weighted average. Single owner/outlet initially; tenant-ready. Angular/TypeScript, NestJS/Node, Mongoose/MongoDB Atlas, AWS, GitHub. Modular monolith, REST /api/v1. No mobile, offline, subscriptions, full accounting or statutory filing in MVP. DDD v1.0 is authoritative for storage; FRD for behavior.
@@ -69,6 +69,8 @@ GST statutory review (composition, cess, reverse charge, HSN, rounding, input cr
 
 ## Revision history
 
+- 2026-12-22 · v1.1.1 aligns the approved Business Settings design with [PointPal v0.3.0](releases/v0.3.0.md). FR-BS-01 through FR-BS-11 and D01–D17 remain unchanged. See the [release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
+
 - 2026-12-08 ? Approved authentication and onboarding amendment. The original MVP business requirements remain in force.
 
 - 2026-12-09. Documented live Bearer authorization and the current session and ownership checks.
@@ -90,3 +92,82 @@ The Angular 22 SPA continues to bootstrap with Zone.js and explicit eager change
 ## Prompt 012B local integration (2026-12-12)
 
 The original local workspace now runs the reviewed Angular 22 client against the existing NestJS modular monolith. The local API and same-origin development proxy passed readiness checks. See [integration verification](development/ANGULAR-INTEGRATION-REPORT.md).
+
+## 8. Business Settings
+
+**19 December 2026 IST · v1.0 → v1.1 · D01–D17.** Owner approved O01–O12 on 19 December 2026 IST for staged delivery. Preserve the modular monolith, Authentication and personal settings. The local private adapter refines the future S3 design for this module. Browser samples replace planned server PDF previews. See [open design choices](development/BUSINESS-SETTINGS-DESIGN-v0.3.0.md) and [security boundaries](development/BUSINESS-SETTINGS-SECURITY-DESIGN.md). No deployment, additional service or cloud resource.
+
+~~~mermaid
+flowchart LR
+  subgraph Browser
+    Shell[Angular shell] --> Forms[Lazy business settings]
+    Forms --> Samples[Local synthetic renderer]
+    Forms --> Client[Settings client and in-memory state]
+  end
+  Client -->|Same origin HTTPS and Bearer| Guard[Global policy and Auth]
+  subgraph NestJS
+    Guard --> API[Settings controller]
+    API --> Commands[Settings application service]
+    API --> Queries[Projection and audit queries]
+    Commands --> Auth[Current session and password proofs]
+    Commands --> Policy[Profile, outlet, fiscal and template rules]
+    Commands --> Pay[Payment envelope]
+    Commands --> Media[Private media service]
+    Media --> Port[Immutable object port]
+  end
+  Auth --> DB[(MongoDB replica set)]
+  Commands -->|Transaction with audit and receipt| DB
+  Queries --> DB
+  Media -->|Scoped metadata| DB
+  Port --> Local[Private filesystem]
+  Port -. future .-> S3[Private S3]
+  Pay --> Keys[Dedicated configured keys]
+~~~
+
+The browser is untrusted. Authorize before projections or multipart processing. HTTP never accepts tenant or user scope. Authentication owns identity, membership, session family, verification and revocation. Settings owns orchestration, aggregate revision and field validation. The database boundary enforces indexes, structural validation and isolated commits. Keep image processing, object transfers and key service calls outside retryable callbacks. A separately bounded decoder handles hostile bytes. A host or key outage affects only dependent operations. Database uncertainty blocks business access. Never serve stale secrets or substitute a public file. See [LLD §10](LLD.md#10-business-settings).
+
+| Responsibility within Settings | Sole owner and consumers |
+|---|---|
+| Profile and outlet policies | Profile owns legal/trade identity, constitution, site, contacts and address except registration-controlled state. Outlet owns local name, contacts and address. Registration coordinates both state changes. Account reads the legal projection. Dashboard uses an authorized display label only. |
+| Registration and rates | Own seller status, GSTIN, state, use guard, categories, intervals and provenance. Customers and suppliers retain independent party identity and place-of-supply inputs. Products reference scoped categories. Expenses, sales and purchases must join the posting guard. |
+| Finance and numbering | Finance owns display, tier and price basis only. Numbering owns format. Inventory keeps its valuation, quantity and outlet rules. Sales and credit notes eventually own allocation. Purchases retain supplier references. Returns retain original tax and pricing snapshots. |
+| Invoice and payment | Invoice owns layout, titles of presets, optional marks, terms, footer and words. Payment owns both visibility flags, encrypted methods and instructions. Asset service alone changes immutable bindings and clears associated display on removal. No payment transaction is created. |
+| Activity and snapshots | Application service appends events through the transaction. Query service reads redacted business history. Future issue captures immutable data. Reports and dashboard read historical document facts without joining mutable branding or decrypting current payment settings. |
+
+~~~mermaid
+sequenceDiagram
+  participant UI as Owner tab
+  participant API as Settings
+  participant A as Auth
+  participant DB as MongoDB
+  UI->>API: Read current settings
+  API->>A: Verify current business access
+  API->>DB: Scoped snapshot
+  API-->>UI: Masked view with versions
+  opt Protected intent
+    UI->>A: Current password, purpose and revision
+    A->>DB: Reauthorize and bind proof hash on family root
+    A-->>UI: Short-lived proof
+  end
+  UI->>API: Command, key, versions and applicable proof
+  API->>DB: Begin snapshot and fence current identity
+  API->>DB: Resolve receipt, check versions and consume proof for new intent
+  alt Allowed and changed
+    API->>DB: Update aggregate, dependencies, events and receipt
+    DB-->>API: Majority commit
+    API-->>UI: Safe receipt
+  else Stale or denied
+    API->>DB: Abort
+    API-->>UI: Safe conflict or denial
+  end
+  opt Outcome unclear
+    UI->>API: Read view with receipt key
+    API-->>UI: Confirmed revision or unresolved
+  end
+~~~
+
+[Migration 006](development/BUSINESS-SETTINGS-MIGRATION-DESIGN.md) precedes writers. Cross-module interfaces are design constraints for future integration. Keep receipt generation separate from document numbering. The renderer, storage and proof policies require owner review. Additional outlets, payments processing, statutory automation, real printing and S3 integration remain deferred.
+
+### Prompt 017 backend boundary · 19 December 2026 IST
+
+SettingsModule reuses AuthModule, the default-deny guards and DatabaseModule. The [Prompt 017 implementation](development/BUSINESS-SETTINGS-PROFILE-SECURITY-IMPLEMENTATION.md) separates the query projection, profile and outlet commands, transactional receipts, audit history and Auth-owned password verification. Independent server keys authenticate receipts and cursors. Missing keys or incomplete database infrastructure prevent Settings access. Authentication remains compatible with 005. No automatic migration, additional service, external storage or Atlas connection is required.

@@ -1,0 +1,86 @@
+<div class="controls">
+  <label>Sample scenario
+    <select #mode [value]="example()" (change)="example.set($any(mode.value))">
+      <option value="intra">GST · intra-state</option><option value="inter">GST · inter-state</option>
+      <option value="none">Non-GST</option>
+    </select>
+  </label>
+  <label><input type="checkbox" [checked]="large()" (change)="large.set(!large())" /> 200 items</label>
+  @if (thermal()) {
+    <label><input type="checkbox" [checked]="breaks()" (change)="breaks.set(!breaks())" /> Simulate page breaks</label>
+  }
+  <button type="button" mat-stroked-button (click)="full.set(!full())">{{ full() ? 'Fit width' : 'Actual size' }}</button>
+</div>
+<p class="description" role="status">
+  {{ thermal() ? '80 mm roll · 72 mm content' : 'A4 · 186 × 273 mm content' }}
+  · {{ full() ? 'Actual size' : 'Fit width' }} · {{ pages().length }} {{ pages().length === 1 ? 'sheet' : 'sheets' }}
+</p>
+<div class="frame" #frame tabindex="0" role="region" aria-label="Scrollable sample invoice">
+  @let bill = sample();
+  @let prefs = invoice();
+  @for (sheet of pages(); track $index) {
+    <article [class.thermal]="thermal()" [class.wide-values]="large()" [style.width.mm]="width()" [style.zoom]="scale() || 1">
+      <div class="watermark">Sample — no fiscal value</div>
+      <header>
+        <div>
+          @if (prefs.showLogo) { <span class="mark">Sample logo</span> }
+          <strong>Lotus &amp; Meadow Sample Stationery Works</strong>
+          <div>Unit 12, Demonstration Arcade, Model Market Road, Chennai, Tamil Nadu (33) 600001, India</div>
+          @if (bill.gst) { <div>GSTIN · SELLER SAMPLE</div> }
+          @if (prefs.showContact) { <div>sales&#64;example.test</div> }
+        </div>
+        <div>
+          <h3>{{ bill.gst ? 'Tax invoice' : 'Invoice' }}</h3>
+          <strong class="number">DEMO-2627-000001</strong>
+          <div>15/04/2026 · INR</div>
+          <div>Page {{ $index + 1 }} of {{ pages().length }}</div>
+        </div>
+      </header>
+      <p><b>Bill and ship to</b> · Example Community Learning Centre, 18 Illustration Street,
+        {{ example() === 'inter' ? 'Bengaluru 560001' : 'Chennai 600002' }}, {{ bill.destination }}, India
+        @if (bill.gst) { · GSTIN BUYER SAMPLE }
+      </p>
+      <p>Place of supply · {{ bill.destination }}
+        @if (bill.gst) { · Exclusive sample rate 18% · Reverse charge · No }
+      </p>
+      @if (sheet.lines.length) {
+        <table aria-label="Sample invoice items" role="table">
+          <thead role="rowgroup"><tr role="row">
+            <th scope="col">Item · HSN</th><th scope="col">Qty (pcs)</th><th scope="col">Unit price</th><th scope="col">Amount</th>
+          </tr></thead>
+          <tbody role="rowgroup">
+            @for (line of sheet.lines; track line.id) {
+              <tr role="row">
+                <th scope="row" role="rowheader">{{ line.id }}. {{ line.label }} · <span class="hsn">HSN 4202</span></th>
+                <td role="cell"><span aria-hidden="true">Qty (pcs)</span><bdi>{{ line.quantity }}</bdi></td>
+                <td role="cell"><span aria-hidden="true">Unit price</span><bdi>{{ line.price }}</bdi></td>
+                <td role="cell"><span aria-hidden="true">Amount</span><bdi>{{ line.amount }}</bdi></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @if (sheet.summary) {
+        <div class="closing">
+          <div class="totals">
+            <div><span>{{ bill.gst ? 'Taxable value' : 'Subtotal' }}</span><b>{{ bill.net }}</b></div>
+            @for (row of bill.taxes; track row[0]) { <div><span>{{ row[0] }}</span><b>{{ row[1] }}</b></div> }
+            <div><strong>Total (INR)</strong><strong>{{ bill.total }}</strong></div>
+          </div>
+          @if (prefs.amountInWords) { <p>{{ bill.words }}</p> }
+          @if (bank()) { <p>Bank · Sample destination</p> }
+          @if (upi()) { <p>UPI · Sample destination</p> }
+          @if ((bank() || upi()) && instructions()) { <p>Sample payment instructions</p> }
+          <div class="sign">
+            @if (prefs.showSignature) { <span class="mark">Sample signature</span> }
+            Authorized signatory
+          </div>
+        </div>
+      }
+      @if (sheet.terms) {
+        <p class="copy"><b>Terms</b> · <span>{{ sheet.terms }}</span></p>
+      }
+      @if (sheet.footer) { <p class="copy footer">{{ sheet.footer }}</p> }
+    </article>
+  }
+</div>

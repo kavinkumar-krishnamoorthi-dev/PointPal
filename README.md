@@ -1,8 +1,14 @@
-# PointPal — v0.2.0 development milestone (unreleased)
+# PointPal — v0.3.0 Business Settings
 
-The owner authentication, business onboarding and account management workflows are available locally. See the [release notes](docs/releases/v0.2.0.md) and [publication gates](docs/development/GITHUB-RELEASE-PREPARATION.md). The owner [accepted the development milestone](docs/development/RELEASE-ACCEPTANCE-v0.2.0.md). [Backend recovery](docs/development/ATLAS-RECOVERY-REMEDIATION.md) passed local and Sandbox checks. Final release validation is pending.
+PointPal provides owner authentication, onboarding and Business Settings for Indian retail and wholesale businesses. The [v0.3.0 development pre-release](docs/releases/v0.3.0.md) builds on [v0.2.0 authentication and account management](docs/releases/v0.2.0.md). See [validation](docs/development/BUSINESS-SETTINGS-INTEGRATION-VALIDATION.md), [owner acceptance](docs/development/BUSINESS-SETTINGS-MANUAL-UAT.md) and [release limitations](docs/development/BUSINESS-SETTINGS-RELEASE-READINESS.md). Use synthetic data only.
 
-The approved design baseline is in docs/FRD.md, docs/DDD.md, docs/HLD.md and docs/LLD.md, including the dated authentication amendment. docs/openapi.yaml is the proposed API contract; Swagger is read-only. The backend exposes signup, email verification, verification resend, login, refresh, logout, password recovery, liveness, database readiness and read-only API docs. The frontend has placeholder navigation. Onboarding HTTP operations require an eligible owner JWT. Do not deploy or use real business data.
+Open **Settings** with a verified, onboarded owner to manage the business profile, logo, outlet, registration, tax history, financial defaults, numbering, invoice preferences, signature, payment instructions and business activity. The synthetic preview supports A4 and 80 mm. Invoice posting and physical printing are deferred. The application [version](VERSION) is distinct from the [OpenAPI contract](docs/openapi.yaml) version 1.1.0.
+
+### Business Settings prerequisites
+
+The original database setup below covers the foundation through 005. Business Settings requires completed **006-business-settings-expand**. Use the [isolated migration procedure](docs/development/BUSINESS-SETTINGS-DATABASE-IMPLEMENTATION.md) and [test environment instructions](docs/development/BUSINESS-SETTINGS-INTEGRATION-VALIDATION.md#execution-record). The empty Sandbox initializer cannot apply this upgrade. Atlas 006 remains deferred.
+
+Use independent Settings receipt and cursor keys, a separate payment keyring and [private image storage](docs/development/BUSINESS-SETTINGS-MEDIA-IMPLEMENTATION.md) for the corresponding functions. See [security design](docs/development/BUSINESS-SETTINGS-SECURITY-DESIGN.md) and the commented Settings entries in `backend/.env.example`. Onboarding rejects payment details. Configure those through Payment Settings after onboarding.
 
 ## Windows setup (PowerShell)
 

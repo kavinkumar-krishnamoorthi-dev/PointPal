@@ -1,5 +1,5 @@
 # PointPal | Functional Requirements Document
-Version 1.0 • MVP • Requirements baseline for review
+Version 1.1.1 • MVP • Business Settings amendment over approved v1.0
 
 ## 1. Scope and governance
 Approved: India, retail and wholesale, B2B and B2C, GST and non-GST businesses, credit notes and purchase returns, no negative stock, weighted average costing, Angular/NestJS/MongoDB Atlas/AWS/GitHub. Development environment first. Single owner and outlet initially; tenant isolation from day one. All numbered requirements below are MVP unless explicitly marked pending. Detailed rules introduced here are proposed defaults, not additional user approvals.
@@ -7,7 +7,7 @@ Approved: India, retail and wholesale, B2B and B2C, GST and non-GST businesses, 
 ## 2. Shared behavior and field conventions
 - R = required; O = optional; C = conditional; S = system generated. All identifiers, timestamps, tenant and outlet scope are server controlled. Dates display in Asia/Kolkata; timestamps stored in UTC. Currency INR; financial year April–March.
 - Lists provide search, pagination, sort, date/status filters where applicable, empty/loading/error states and permission-scoped exports. Forms preserve entered values on recoverable errors, show field-specific errors and confirm destructive actions. Archive referenced master records rather than delete. Archived masters remain visible in history.
-- Server validates every mutation, recalculates totals, checks tenant membership, and rejects stale edits. Posting and reversal requests are idempotent; concurrent requests cannot oversell or duplicate documents. Audit actor, time, reason and before/after values for sensitive changes.
+- Server validates every mutation, recalculates totals, checks tenant membership, and rejects stale edits. Posting and reversal requests are idempotent. Concurrent requests cannot oversell or duplicate documents. Audit actor, time, reason and before/after values for sensitive changes. For Business Settings only, D12 uses action, field names and committed version in place of raw deltas and free-text reasons.
 - Monetary totals use integer paise; quantities and unit costs use exact decimal arithmetic with proposed quantity precision of 3 decimals and cost precision of 6 decimals. Tax and discount rounding policy requires accountant approval. No binary floating-point for financial calculations.
 
 ## 3. Module requirements
@@ -241,7 +241,7 @@ Provide operational and GST summaries.
 Configure business identity and billing rules.
 
 #### FR-SET-01 — Business profile
-- Fields: Legal/trade name R; address R; state R; phone/email O; logo O; registration type R; GSTIN C.
+- Fields: Legal name R and trade name O (D01); address R; state R; phone/email O; logo O; registration type R; GSTIN C.
 - Behavior and validation: GSTIN required for applicable registration; state consistency validation; non-GST cannot charge GST; composition treatment pending validation.
 - Acceptance AC-SET-01: New invoices reflect settings; issued snapshots unchanged.
 
@@ -252,7 +252,7 @@ Configure business identity and billing rules.
 
 #### FR-SET-03 — Templates/preferences
 - Fields: Template R; payment details O; terms O; default price tier O; timezone S; currency S.
-- Behavior and validation: Proposed A4 and thermal templates; validate logo and file type; preview; INR and India timezone fixed initially.
+- Behavior and validation: A4 and 80 mm thermal with gated 58 mm (D08); validate logo and file type; preview; INR and India timezone fixed initially.
 - Acceptance AC-SET-03: Preview renders sample; selected template prints required fields.
 
 #### FR-SET-04 — Account/security
@@ -321,8 +321,82 @@ Basis: Thought.txt; PointPal planning v0.2 Scope.md and LLD.md; user-approved te
 
 ## Revision history
 
+- 2026-12-22 · v1.1.1 aligns the approved Business Settings design with [PointPal v0.3.0](releases/v0.3.0.md). FR-BS-01 through FR-BS-11 and D01–D17 remain unchanged. See the [release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
+
 - 2026-12-08 ? Approved authentication and onboarding amendment. The original MVP business requirements remain in force.
 
 - 2026-12-09. Prompt 010 amendment for FR-AUTH-01 and AC-AUTH-01. Verified owners complete a four-step wizard. Both business and outlet addresses require a six-digit PIN string starting with a nonzero digit when completing setup. Incomplete tenants may omit PINs. Other address consumers keep their existing rules. The wizard uses regular or unregistered GST status and the existing outlet and numbering settings.
 
 - 2026-12-10. Prompt 011 updates FR-SET-04 and AC-SET-04. Authenticated password change revokes every session, including the current browser, invalidates recovery links and sends link-free confirmation. Versioned profile edits are limited to the owner name. Activity is personal and read-only.
+
+## 9. Business Settings
+
+**Revision 19 December 2026 IST · v1.0 → v1.1 · D01–D17.** Owner approved O01–O12 on 19 December 2026 IST for staged delivery. This section refines FR-SET-01–03 for v0.3.0. Personal FR-SET-04 stays separate. D01–D17 establish scope. Detailed limits and policies are proposed acceptance rules subject to [O01–O12](development/BUSINESS-SETTINGS-DESIGN-v0.3.0.md). Preserve valid onboarding values and existing documents. Prompt 017 enforces the approved onboarding payment restriction. See the implementation amendment below.
+
+### Common workflow for FR-BS-01 through FR-BS-11
+
+A verified owner with a current session, active membership, active tenant, completed onboarding and exactly one active outlet opens the relevant section, reads the current view, edits, validates, reviews sensitive effects and explicitly saves or cancels. Server derives all scope. A missing resource or foreign reference is indistinguishable. Deny inactive or incomplete access even through a direct URL. Empty lists and optional fields are valid read states. Cancel discards edits without a request.
+
+Every configuration write depends on authenticated transaction revalidation, an idempotency key and positive expected settings version V. Outlet and registration also require outlet version O. Rate successor and retirement also require the targeted rate version. Apply one command per save. Success advances V once and records safe events per [LLD §10](LLD.md#10-business-settings). Advance O only for an actual outlet change. An identical current update has no business event or revision change. Stale attempts fail 409 even for matching values. Do not blindly retry. On 503 or lost response reconcile by receipt and reload. Deny unverified sensitive operations under [security §1](development/BUSINESS-SETTINGS-SECURITY-DESIGN.md). Given simultaneous submissions at V, when both edits change data, then only one commits and the loser sees a conflict without a partial edit.
+
+Field lengths count Unicode code points after NFC and outer trimming. Reject control characters and blank strings, except normalized LF in designated multiline text. Preserve internal spacing. Required means at least one character. Omission in a section preserves that field. Supplied address, bank and numbering objects replace complete groups, omitting their optional children clears those children. Only explicitly nullable optional fields accept null to clear. Use separate actions to remove payment data or images. Never default a missing contact to personal identity. Reject out-of-contract fields with 400 and invalid combinations with 422. A legacy over-limit value remains readable and unchanged pending explicit correction. Validate edited fields and all affected cross-field invariants.
+
+### FR-BS-01 · Business profile
+
+Use settings.legalName from signup as confirmed during onboarding. Keep tenants.name as the original signup label. A missing legal name blocks migration review. Never populate it from an unrelated account. Required legal name 1–200, optional trade name 1–200, constitution plain text 1–80. Display trade name when present, otherwise legal name. Account business projection continues to use the legal name. Optional business email 3–254, one valid address, lowercase domain only. Phone uses the onboarding pattern, optional plus then one digit and 5–23 digits, spaces, parentheses, dots or hyphens. Website 9–2048 absolute HTTPS with host, no credentials or server fetch. These five optional fields accept null. Show current logo presence through BS-02 only.
+
+Registered and outlet addresses require line1 1–200, optional line2 1–200, city/locality 1–100, supported two-digit State/UT, six-digit PIN beginning 1–9 and country IN. Validate complete replacement. State changes require BS-03. **AC01** Given two tenants, when one owner renames the business, then only that business projection and its profile audit change. Personal name, email, password, account version, other tenant and prior snapshots stay intact.
+
+### FR-BS-02 · Business logo
+
+Choose one static PNG or JPEG up to 2,097,152 bytes and 2048 × 2048, at most 4,194,304 decoded pixels. Require safe re-encoding, authenticated editor preview and purpose-specific read. Replace with a new immutable asset or explicitly remove and disable logo visibility. Preserve referenced historical versions. Follow [media controls](development/BUSINESS-SETTINGS-SECURITY-DESIGN.md#2-private-media). **AC02** Given a current logo, when an oversized, wrong-format or corrupt file is submitted, then return 413, 415 or 422 respectively and retain the old binding without a success event. Successful upload, replacement and removal each identify their action.
+
+### FR-BS-03 · Registration and tax
+
+Choose regular or unregistered. Require a full matching uppercase GSTIN for regular and forbid it for unregistered. Match the State/UT prefix and the existing onboarding format. Verify shape only. Registration command replaces both addresses with confirmation, derives seller state from registered address and rechecks O. Apply only on the current India business date. No backdating or scheduled transition. Before use allow either direction, same-entity GSTIN correction and supported state change with fresh verification. Unregistering removes GSTIN and the GST pricing preference, prevents charging GST and preserves historical rates. Block unsupported cross-state moves, existing drafts, unresolved product tax dependencies, changed legal entity and use or uncertain history per LLD fiscal guard. No profile or outlet bypass.
+
+Manage tax categories with a name 1–100 for the first row, otherwise a scoped category and predecessor version. Supply a non-secret provenance reference 1–120, treatment, percentage and effective date. Use exact decimal percentage points 0–100 inclusive at up to six decimals. Taxable requires positive rate. Exempt, nil and nonGST each require zero and remain distinct. Zero-rated supplies are unsupported. Do not infer a statutory treatment from a value. Active intervals include the starting day and exclude the ending day. Append successors or retire prospectively without destructive correction. Only regular sellers configure rates. Finance alone owns pricing mode.
+
+**AC03** Given no prior use, when the verified owner submits a consistent transition, then apply registration and any outlet change atomically with a registration audit. Given financial use or a consumed number, when replacing GSTIN or state, then return 409 even after reversal. Given overlapping or negative rates, when saved, then reject without a partial predecessor edit. Preserve original amounts and rate references.
+
+### FR-BS-04 · Single outlet
+
+Edit existing name 1–120, complete address and nullable phone/email under BS-01 limits. Copy business address once after confirmation by submitting the complete copied value. Display future differences without automatic synchronization. Preserve identity, status, timezone and scope. **AC04** Given a changed outlet version, when saving a stale copy, then neither record changes. A successful edit updates the same outlet and creates an outlet event. No additional outlet, delete, switch, code or status operation.
+
+### FR-BS-05 · Financial preferences
+
+Edit defaultPriceTier retail/wholesale, dateFormat DD/MM/YYYY or YYYY-MM-DD, indianGrouping boolean, and for regular sellers only priceMode inclusive/exclusive. These affect presentation or future draft defaults. Preserve existing tier. Absent priceMode remains undecided. Require explicit basis for taxable drafts if no applicable default. Product or explicit draft choices require future contract review. **AC05** Given a display change, when reloaded, then the financial event and preference persist while India, INR, Asia/Kolkata, April–March, Int64 paise, quantity scale three, cost scale six, perpetual moving weighted average and blocked negative stock stay fixed. Reject invariant fields. No payment terms.
+
+### FR-BS-06 · Document numbering
+
+Configure both invoice and credit formats using distinct 1–6 uppercase letters, empty separator, hyphen or slash, no year or four-digit compact fiscal year and 1–10 digit padding. Retain INV/CN and existing overrides. An absent format stays unconfigured. Show a synthetic sequence only. Apply the provisional 16-character maximum at full capacity and require recent verification. LLD defines series locks and the future allocation interface. **AC06** Given an overlong format or used-series change, when submitted, then return 422 or 409 respectively. A valid change audits the two formats by field name. Preview creates no record. PR remains reserved for later review with purchase returns. No starting-number control, reset, supplier renumbering or issuance.
+
+### FR-BS-07 · Invoice preferences
+
+Select Standard A4 or thermal 80 mm. Edit logo, optional contact, signature and amount-in-words booleans. Display payment visibility from BS-08 with a link to its editor. Enabling a mark requires its active binding. Changing signature visibility requires verification. Optional nullable terms up to 1500 characters and 20 lines, footer 240 and three. Normalize CRLF/CR to LF. Escape text without HTML, scripts, network loads or expressions. Keep applicable seller, buyer, document, supply, line, tax, totals and authorization particulars visible. **AC07** Given a long synthetic GST or non-GST sample, when layout or toggles change, then mandatory rows remain legible, text stays inert and no business write occurs until save. Audit preference changes and identify default template changes. Transaction PDFs are deferred.
+
+### FR-BS-08 · Bank and UPI instructions
+
+Allow one optional account and one optional UPI ID. With recent verification explicitly replace or remove one group at a time. Require holder and bank names 1–120 each, optional branch 1–120, account number 6–34 ASCII digits preserving initial zeroes, IFSC uppercase four letters, zero and six alphanumerics. Confirm account number locally. UPI maximum 128, one @, nonempty ASCII letter/digit/dot/hyphen sides, underscore also allowed before @. Preserve case. Require letters or digits on each side. These checks imply no ownership or existence verification. Replace plain-text instructions up to 500 characters and eight lines through their own encrypted command. Remove explicitly. Separate visibility command supplies both flags. New or replaced destinations default hidden until confirmed. Removing a method hides it. Show instructions in future output only with a visible method.
+
+**AC08** Given a configured method, when reading Settings, then receive presence and masked hints only. Reject masked submissions, null replacements and visibility for absent methods. A successful change creates only redacted field events. Key failure leaves stored values unchanged. No full reveal, collection, QR or gateway.
+
+### FR-BS-09 · Business activity
+
+Read tenant history in reverse time order, filter by event and page with an opaque scoped cursor. Default 25, maximum 100. Display actor ID, UTC instant localized for display, action, optional outlet, field names and committed revision. **AC09** Given equal timestamps and two tenants, when paging a stable result, then every authorized event appears once without snapshots or personal activity. Foreign cursors disclose nothing. No edits or history-of-read events.
+
+### FR-BS-10 · Authorized signature image
+
+Use BS-02 workflow with distinct signature permission and verification for every change and protected editor access. Maximum 1,048,576 bytes, 1600 × 800 and 1,280,000 pixels, static PNG or JPEG. Preserve ownership and historical bindings. **AC10** Given only logo access or a stale grant, when accessing signature bytes, then deny without disclosure. Explicit removal clears display and records a removal event. A visual mark provides no digital signing or integrity proof.
+
+### FR-BS-11 · Thermal preview
+
+Require 80 mm alongside A4. Keep 58 mm outside selectable values until the [readability gate](development/BUSINESS-SETTINGS-DESIGN-v0.3.0.md#rendering) passes and a reviewed contract revision enables it. **AC11** Given all stress samples, when previewing 80 mm, then mandatory content, amount alignment and wrapping pass the same gate. A failed 58 mm test leaves that option unavailable. No native, silent or hardware printing.
+
+### Scope and release gates
+
+No additional outlets, designer, currencies, payment terms, QR, payment integration, financial posting, transaction PDF or printer integration. Specialist approval of dates, rates, rounding, numbering, required particulars and signature treatment remains a production gate. Statutory applicability is unverified. Unsupported composition, reverse charge, cess, e-invoice, e-way bill and other unsupported tax cases stay blocked. [Validation planning](VALIDATION.md#business-settings-acceptance-matrix) extends §5 without changing existing targets.
+
+### Prompt 017 delivery · 19 December 2026 IST
+
+FR-BS-01 and FR-BS-04 owner profile and single-outlet APIs, FR-BS-09 business history and the recent password verification foundation are available on verified 006 with configured independent keys. The [Prompt 017 implementation](development/BUSINESS-SETTINGS-PROFILE-SECURITY-IMPLEMENTATION.md) records server-only scope, contact clears, same-state replacement, optimistic conflicts and one-time confirmed copy. FR-AUTH-01 now rejects plaintext payment fields during onboarding. Public mutation support is limited to profile and outlet. Future feature commands, browser screens and Atlas rollout remain deferred.

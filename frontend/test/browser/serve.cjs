@@ -3,28 +3,36 @@ const { spawn } = require('node:child_process');
 const { createReadStream, statSync } = require('node:fs');
 const { createServer, request } = require('node:http');
 const { join, resolve, sep, extname } = require('node:path');
-const { database, uri } = require('./database.cjs');
+const { database, uri, settings } = require('./database.cjs');
 
 const root = resolve(__dirname, '../..');
 const backend = resolve(root, '../backend');
-const serverRoot = join(root, 'dist/pointpal-browser-test/browser');
+const manual = process.env.POINTPAL_024_UAT === '1';
+if (manual && (!settings || process.env.POINTPAL_020A_ISOLATED !== '1')) throw new Error('Isolated UAT required');
+const serverRoot = join(root, manual ? 'dist/pointpal/browser' : 'dist/pointpal-browser-test/browser');
 const origin = 'http://127.0.0.1:4319';
 const backendPort = 3319;
 
 async function start() {
-  const { localMigration } = require(join(backend, 'dist/database/migrations/migrate.js'));
-  const migration = await localMigration('apply', uri, database);
-  if (migration.blockers.length || !migration.onboardingPin.applied) throw new Error('Isolated browser database migration failed');
-  const child = spawn(process.execPath, [join(backend, 'dist/main.js')], {
+  if (!settings) {
+    const { localMigration } = require(join(backend, 'dist/database/migrations/migrate.js'));
+    const migration = await localMigration('apply', uri, database);
+    if (migration.blockers.length || !migration.onboardingPin.applied) throw new Error('Isolated browser database migration failed');
+  }
+  const child = spawn(process.execPath, [settings ? join(__dirname, 'backend.cjs') : join(backend, 'dist/main.js')], {
     cwd: backend, stdio: 'ignore', windowsHide: true,
-    env: { ...process.env, NODE_ENV: 'test', API_HOST: '127.0.0.1', PORT: String(backendPort), MONGODB_URI: uri,
+    env: { ...process.env, NODE_ENV: 'test', API_HOST: '127.0.0.1', PORT: String(backendPort),
+      MONGODB_URI: settings ? 'mongodb://127.0.0.1:27017/pointpal_test_016?replicaSet=rs0' : uri,
+      ...(settings ? { SETTINGS_RECEIPT_KEY: randomBytes(32).toString('hex'), SETTINGS_CURSOR_KEY: randomBytes(32).toString('hex') } : {}),
       LOCAL_INSECURE: 'true', TRUSTED_BROWSER_ORIGIN: origin, PUBLIC_FRONTEND_URL: origin,
       JWT_SIGNING_KEY: randomBytes(32).toString('hex'), OUTBOX_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
       JWT_ISSUER: 'pointpal-browser-test', JWT_AUDIENCE: 'browser-test', LOG_LEVEL: 'error',
       SMTP_HOST: '127.0.0.1', SMTP_PORT: '1025', SMTP_SENDER: 'pointpal@example.test', EMAIL_WORKER_ENABLED: 'true',
       EMAIL_WORKER_POLL_SECONDS: '1', EMAIL_WORKER_BATCH_SIZE: '10',
-      RATE_LOGIN_IP_LIMIT: '200', RATE_SIGNUP_IP_LIMIT: '100', RATE_VERIFY_IP_LIMIT: '100',
-      RATE_FORGOT_IP_LIMIT: '100', RATE_RESET_IP_LIMIT: '100', RATE_RESEND_IP_LIMIT: '100', RATE_REFRESH_IP_LIMIT: '400' },
+      ...(manual ? {} : {
+        RATE_LOGIN_IP_LIMIT: '200', RATE_SIGNUP_IP_LIMIT: '100', RATE_VERIFY_IP_LIMIT: '100',
+        RATE_FORGOT_IP_LIMIT: '100', RATE_RESET_IP_LIMIT: '100', RATE_RESEND_IP_LIMIT: '100', RATE_REFRESH_IP_LIMIT: '400',
+      }) },
   });
   process.on('exit', () => child.kill());
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ico': 'image/x-icon' };
@@ -39,7 +47,7 @@ async function start() {
       const proxy = request({ hostname: '127.0.0.1', port: backendPort, path: url.pathname + url.search,
         method: req.method, headers: req.headers }, response => {
         const headers = { ...response.headers };
-        if (url.pathname === '/api/v1/auth/reset-password' && req.method === 'POST') {
+        if (!manual && url.pathname === '/api/v1/auth/reset-password' && req.method === 'POST') {
           headers['x-pointpal-test-cookie-received'] = req.headers.cookie ? '1' : '0';
         }
         res.writeHead(response.statusCode, headers);

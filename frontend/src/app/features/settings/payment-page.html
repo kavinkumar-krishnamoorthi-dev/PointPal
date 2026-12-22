@@ -1,0 +1,80 @@
+<pp-heading title="Payment Settings">Manage payment details and choose which methods appear on invoices.</pp-heading>
+<pp-feedback (reload)="reload()" (retry)="retry()" />
+@if (store.snapshot()?.payment; as p) {
+  @if (store.phase() === 'unresolved' && !store.canRetry()) {
+    <p role="status">Reload the confirmed payment summary before making more changes.</p>
+  } @else if (!mode) {
+    <div class="panel">
+      @for (item of groups; track item.present) {
+        <section>
+          <div class="row">
+            <h2>{{ item.label }}</h2>
+            <span class="status">{{ p[item.present] ? 'Configured' : 'Not configured' }}</span>
+          </div>
+          @if (p[item.present]) {
+            <p>{{ item.present === 'bankPresent' ? p.bankHint : item.present === 'upiPresent' ? p.upiHint : 'Saved securely' }}</p>
+          }
+          <div class="buttons">
+            <button type="button" mat-stroked-button [disabled]="locked" (click)="edit(item.replace, p)">
+              {{ p[item.present] ? 'Replace' : 'Add' }} {{ item.label }}
+            </button>
+            @if (p[item.present]) {
+              <button type="button" mat-button [disabled]="locked" (click)="edit(item.remove, p)">Remove {{ item.label }}</button>
+            }
+          </div>
+        </section>
+      }
+      <section>
+        <h2>Invoice payment visibility</h2>
+        <p>Bank account · {{ p.showBank ? 'Visible' : 'Hidden' }} &nbsp; UPI · {{ p.showUpi ? 'Visible' : 'Hidden' }}</p>
+        <p class="note">New or changed destinations stay hidden until confirmed. Instructions appear only with a visible method.</p>
+        <button type="button" mat-button [disabled]="locked || (!p.bankPresent && !p.upiPresent)" (click)="edit('visibility', p)">Edit visibility</button>
+      </section>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" autocomplete="off">
+      <fieldset [disabled]="locked">
+        <section>
+          <h2 tabindex="-1" id="payment-edit">{{ titles[mode] }}</h2>
+          @if (mode.startsWith('replace')) {
+            <p class="note">Enter the complete details. Saving replaces only this group. Your current password is required.</p>
+          }
+          @switch (mode) {
+            @case ('replaceBank') {
+              <div class="grid">
+                <pp-field fieldId="holder" label="Account holder" [required]="true" [control]="f.holder" />
+                <pp-field fieldId="bankName" label="Bank name" [required]="true" [control]="f.bankName" />
+                <pp-field fieldId="branch" label="Branch (optional)" [control]="f.branch" />
+                <pp-field fieldId="ifsc" label="IFSC" [required]="true" [control]="f.ifsc" format="Use four uppercase letters, zero and six uppercase letters or digits." />
+                <pp-field fieldId="accountNumber" label="Account number" [required]="true" mode="numeric" [control]="f.accountNumber" format="Enter 6–34 digits, including leading zeros." />
+                <pp-field fieldId="confirm" label="Confirm account number" [required]="true" mode="numeric" [control]="f.confirm" />
+              </div>
+              <p class="note">Format checks cannot verify bank routing, account validity or ownership. Omitting the branch clears it.</p>
+            }
+            @case ('replaceUpi') {
+              <div class="grid">
+                <pp-field fieldId="upiId" label="UPI ID" [required]="true" [control]="f.upiId" format="Enter the full ID with one @ and up to 128 characters." />
+              </div>
+              <p class="note">We check format only. Confirm the ID and ownership independently.</p>
+            }
+            @case ('replaceInstructions') {
+              <pp-notes label="Payment instructions" field="instructions" [control]="f.instructions" help="Plain text, up to 500 characters and 8 lines." />
+            }
+            @case ('visibility') {
+              <label class="check"><input type="checkbox" formControlName="showBank" /> Show bank account</label>
+              <label class="check"><input type="checkbox" formControlName="showUpi" /> Show UPI</label>
+              <p class="note">Only configured methods are available. Saved instructions accompany visible methods.</p>
+            }
+            @default {
+              <p>Removal is pending. After verification this group will be removed and will no longer appear on future invoices. Other groups will remain saved.</p>
+            }
+          }
+        </section>
+      </fieldset>
+      <footer><span class="note">Requires password verification</span>
+        <pp-actions [allowClose]="true" [locked]="locked" [dirty]="store.dirty()" [invalid]="form.invalid"
+          [action]="mode.startsWith('remove') ? 'Confirm removal' : 'Save changes'" (cancel)="cancel()" />
+      </footer>
+    </form>
+  }
+}

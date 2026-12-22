@@ -1,5 +1,5 @@
-# PointPal | Low-Level Design v1.0
-6 December 2026 — proposed technical baseline; supersedes LLD v0.2.
+# PointPal | Low-Level Design v1.1.1
+Business Settings revision over the 6 December 2026 baseline, which supersedes LLD v0.2.
 
 ## 1. Component structure
 Angular standalone lazy feature routes; core auth/session/interceptor/error services, shared forms/tables, feature state and API clients. NestJS modules auth, tenants, users, outlets, customers, suppliers, products, sales, purchases, inventory, expenses, reports, dashboard, settings, plus shared audit/attachments/outbox/numbering/balances/tax. Each module contains controller, DTO, application service, domain rules, repository/schema and tests. Controllers never perform financial calculations. Repositories require tenant context and session for mutations. DDD v1.0 defines all collections and indexes.
@@ -47,7 +47,7 @@ Base /api/v1; JSON, Bearer access token; refresh cookie only auth routes. Object
 | EXP-02 | /expenses | GET /expenses; GET/POST /expense-categories; PATCH /expense-categories/:id; POST /expense-categories/:id/archive | filters, category uniqueness |
 | RPT-01..04 | /reports/:type | GET /reports/:type | sales,purchases,receivables,payables,products,stock,expenses,gst; from/to or asOf |
 | RPT-05 | /reports/:type | GET /reports/:type/export | same query, streamed CSV |
-| SET-01/03 | /settings/business, /settings/templates | GET/PATCH /settings; POST /settings/template-preview | profile, template, preferences; snapshots unchanged |
+| SET-01/03 | /settings/business, /settings/templates | GET/PATCH /settings | Browser-only synthetic samples under §10 |
 | SET-02 | /settings/tax | GET/POST /settings/tax-rates; PATCH /settings/numbering | effective dates, series, no overlap/reuse |
 | SET-04 | /settings/account | GET/PATCH /auth/profile; POST /auth/change-password; GET /audit | owner only; revoke every session |
 | Shared | upload control | POST /attachments; POST /attachments/:id/complete; GET /attachments/:id/download | signed upload, verify object, authorize download |
@@ -114,6 +114,8 @@ Confirm payment allocation, walk-in refunds, opening balances, backdating, quant
 
 ## Revision history
 
+- 2026-12-22 · v1.1.1 aligns the approved Business Settings design with [PointPal v0.3.0](releases/v0.3.0.md). FR-BS-01 through FR-BS-11 and D01–D17 remain unchanged. See the [release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
+
 - 2026-12-08 ? Approved authentication and onboarding amendment. The original MVP business requirements remain in force.
 
 - 2026-12-08. Prompt 005 replaces the earlier overlapping-resend-link rule with atomic replacement and documents the leased worker.
@@ -145,3 +147,100 @@ Local integration verified the migrated bootstrap, Web Locks adapter, eager comp
 ## Database availability amendment (2026-12-17)
 
 One Nest provider opens the unbuffered Mongoose connection and retries only failed initial opens. The driver manages subsequent topology recovery. The API remains live while readiness checks for a writable replica-set primary within two seconds. The email worker checks the primary before sweeping and retains its lease fences through interruptions. The API documents HTTP 503 for temporary database unavailability. An uncertain transaction commit retains the generic 500 response. The server never replays an HTTP mutation. See [recovery and diagnostics](development/ATLAS-RECOVERY-REMEDIATION.md) for timing, redaction and test evidence.
+
+## 10. Business Settings
+
+**19 December 2026 IST · v1.0 → v1.1 · D01–D17.** Owner approved O01–O12 on 19 December 2026 IST for staged delivery. Supersedes the planned preview and signed upload path for Settings only. Authentication compatibility exception BS-GAP-002, deferred hardware and posting, and open decisions are in the [design record](development/BUSINESS-SETTINGS-DESIGN-v0.3.0.md). Use [OpenAPI](openapi.yaml) component names below. See the Prompt 017 implementation amendment at the end of this section for current availability.
+
+### Service contracts
+
+One controller delegates to an application service and scoped queries. Each row describes a logical responsibility, independent of class count. All require Bearer, verified active owner, current membership, completed tenant and exactly one active assigned outlet. Reads use business SettingsRead, writes and verification SettingsWrite. Add signature policy separately. Reuse backend/src/common/authorization-policy.ts BusinessPermissions, backend/src/modules/auth/session.service.ts SessionService.authorizeWrite and backend/src/database/database.module.ts Transactions.run. The matrix inherits common failures, retries, scope and test seams below. No repository accepts unchecked DTOs as a filter or update.
+
+| Operation and responsibility | Input → output | Scoped repository, rules and transaction effects | Test |
+|---|---|---|---|
+| getSettings · projection | Optional Settings-Receipt-Key header → settings | One snapshot of settings, outlet, locks, asset presence and optional scoped receipt. Mask in service. No writes. | T01, T13 |
+| patchSettings · profile | ProfileChange → SettingsReceipt | V. Patch legal and contact fields, address only within same state. Keep tenant label. profile.update | T01 |
+| patchSettings · outlet | OutletChange → SettingsReceipt | V+O. Match tenantId, current outlet _id, active and version. Mutate existing outlet only. outlet.update | T04 |
+| patchSettings · registration | RegistrationChange → SettingsReceipt | V+O and registration proof. Check fiscal guard and both addresses. Persist seller, clear inapplicable fields, conditionally update outlet. registration.change plus outlet.update or financial.update when affected | T03 |
+| patchSettings · finance | FinancialChange → SettingsReceipt | V. Display, tier and regular-only price mode. financial.update | T05 |
+| patchSettings · invoice | InvoiceChange → SettingsReceipt | V. Validate template, plain text and bindings. Require signatureWrite to change signature visibility. invoice.update and template.change when default changes | T07, T11 |
+| patchSettings · payment | PaymentChange → SettingsReceipt | V and payment proof. Validate group, seal or unset, enforce visibility. payment events below | T08 |
+| patchSettingsNumbering · series | Numbering → SettingsReceipt | V and numbering proof. Read protected scope, compare full format, write settings only. numbering.update | T06 |
+| getSettingsTaxRates · timeline | asOf, status, categoryId, cursor and limit optional → taxRatesPage | Scoped read by effectiveFrom and _id descending, projected status at date, settings V. | T03 |
+| postSettingsTaxRates and patchSettingsTaxRate | taxRatesInput or path id and taxRatesPatch → SettingsReceipt | V plus predecessor or target rateVersion except creation. In one transaction append or close history. Return resultId and rateVersion. tax.create, supersede or retire and tax.update | T03 |
+| verifySettingsPassword · Auth | SettingsVerification → SettingsGrant | V checked without bump. Root proof replacement after Argon2id. No business event or key. | T12 |
+| putSettingsAsset and deleteSettingsAsset | Purpose, Settings-Version, multipart SettingsImage for PUT → SettingsReceipt | V and signatureWrite for signature. Immutable binding transaction after storage verification. Remove also disables visibility. Asset event and invoice.update on implicit flag change. | T02, T10 |
+| getSettingsAsset | Purpose → PNG/JPEG stream | Authorize current ready reference and digest, require signatureRead for signature. No public lookup or cache. | T10 |
+| getSettingsAudit | Optional action, cursor and limit → SettingsActivityPage | Read domain-specific projection only. | T09 |
+
+### Mutation protocol
+
+Require the Settings-Grant header structurally on numbering PATCH and conditionally for the other protected commands in the matrix. A missing proof on a protected command maps to 403 RECENT_PASSWORD_REQUIRED. For a prior committed intent prefer GET with Settings-Receipt-Key, which requires current owner access and no proof. Structural validation still applies to every repeated command. Never reinterpret a receipt as a grant.
+
+Use explicit allowlists recursively, forbid dotted keys, operators, unknowns and supplied identity, and require one section discriminator. Normalize as FRD §9. Reject null except declared clear operations, empty objects, empty strings and multi-section bodies. Apply to a copy, validate resulting invariants, then compare canonical typed values. For encrypted replacement compare normalized plaintext transiently within the protected service, never randomized ciphertext. Compare canonical image digest plus purpose. Unchanged methods retain visibility. A repeated removal of an absent payment group is a no-op. An absent asset is 404. New rate commands always change an interval or fail.
+
+1. Validate current policy and input. Use a client-generated random 128-bit or stronger base64url key (22–64 characters) per logical edit. Operation is settings.v1 for all receipt-bearing writes. Bind a keyed digest to actor, tenant, method, canonical route and path arguments, normalized command, V/O/rate version and original file digest where present. Exclude passwords, verification proof, multipart boundary and raw filename. Use canonical ordered keys, UTF-8, explicit nulls and a distinct versioned server HMAC-SHA-256 key. Never store a guessable plaintext digest of bank fields.
+2. Check for a prior authorized receipt before expensive work and again inside the transaction. Identical key and digest return the immutable receipt at the original 200 or 201 without a new proof or write. A different actor or digest conflicts without exposing the stored result. Replays never retrieve sensitive content. Precheck proof before decoding. Prepare new bytes and envelope outside retryable work, preserve a candidate across retries, and explicitly dispose of unused staging under the media policy.
+3. In Transactions.run use primary, snapshot and majority. Reauthorize and reapply owner policy inside every attempt. Account, membership, tenant and family root are fenced by Auth. Require any future outlet disablement or second outlet creation to write the same tenant fence. Until then no such writer is supported. Reload and verify active outlet, V and any O or rate version sequentially. Read tenant ownership and completion but never use tenants.version as a substitute for V. Profile needs only V because it does not rename the tenant. Authorization timestamps and session version writes are independent from business revisions.
+4. For a new protected intent consume proof conditionally in the same transaction. Validate scoped relationships and fiscal use. For a change compare-and-set settings by tenantId and V, increment V exactly once even for outlet, asset or rate edits, update dependents by scope and revision and append each event. Any unmatched expected row aborts. Increment O only if its editable values changed. An unchanged valid command consumes its proof and stores a changed=false receipt only. No business timestamp, event or V/O bump for no-op.
+5. Insert the unique receipt last and commit. On concurrent duplicate abort, reauthorize and resolve the winning receipt as in step 2. Do not return a second success on a mismatch. Only the transaction driver may repeat a retry-safe callback. No nested network calls, parallel session queries, file actions, random key generation or alerts in callbacks. Use injectable clock, digest, secret provider, image port, ID allocator, repositories and failure hooks.
+6. After success reload canonical data and broadcast invalidation without values. On transport loss, unknown commit or stale client read, GET with Settings-Receipt-Key returns a receipt only for the current actor and scope. Absent receipt is inconclusive. Poll at most twice with delay, then show unresolved status and support reference. Never infer success from masked fields. Only after explicit review may the same intent be resubmitted with the same key. A changed intent requires a fresh read and key. Preserve no secret or key across logout or reload. If the key is lost require history review and support for ambiguous results.
+
+### Fiscal guard
+
+Derive the current India date on the server. Protected differences include registration mode, normalized GSTIN and registered or outlet state. Reject profile state changes or outlet state moves through ordinary edits. Registration must provide both complete addresses, a matching supported state pair and the correct GSTIN presence and state prefix. Use onboarding-rules.ts allowlist, PIN and GSTIN validators. Preserve a legacy differing pair on unrelated edits. Require manual review for uncertain changes of legal entity. Preserve old GSTIN confidentiality. No tax authority verification.
+
+Within the transaction check the tenant use marker and scoped invoices, purchases, creditNotes, purchaseReturns, expenses, payments, supplierPayments and consumed counters for any year or outlet. Issued, posted, reversed, voided or otherwise committed history locks changes permanently. Any draft blocks until reviewed or discarded in its owning module. Block unresolved product category references on transition, missing scope, unverifiable history and unresolved opening or adjustment use. Treat empty history as eligible only under the supported writer set. Check active seller, registration revision and expected settings version again on each transaction retry.
+
+Future writers must call **reserveFiscalUse** inside the same transaction as first or later posting, draft creation/change, linked product change or counter consumption. Conditionally increment settings.fiscalFence on the same tenant document, verify current registrationRevision and applicable series/rate revision, set firstFiscalUseAt once for consumption and freeze the selected configuration. Protected changes and numbering edits conditionally match that fence and also write settings. A write conflict forces re-evaluation. Draft-only touches never mark consumption. No bypass via import, cancellation, return, backdating or separate module. This serialization can limit throughput and requires load tests before posting.
+
+~~~mermaid
+sequenceDiagram
+  participant E as Registration edit
+  participant S as Tenant settings
+  participant P as Future posting
+  E->>S: Snapshot V, fence and history
+  P->>S: Conditional fence increment plus consumption
+  P->>P: Commit issue, snapshots and audit
+  E->>S: Conditional revision write
+  S-->>E: Write conflict
+  E->>S: Retry and recheck current use
+  S-->>E: 409 protected
+~~~
+
+If the edit commits first the stale posting must fail and require draft recalculation. At configuration time choose Decimal128 percentage points with six fractional digits maximum over integer basis points, which lose finer increments. Use decimal strings, prohibit signs, exponents and binary floats, normalize trailing zeros for equality. Validate real ISO dates with exclusive end. Activate at start of local day. First start today or later. New scoped category gets a generated ID. A successor requires the unique open predecessor and expected revision, starts later than predecessor and no earlier than tomorrow, closes and increments predecessor and inserts a new version-1 row. Retirement sets a future end after start only on an open row. Do not reopen a closed category. Reject duplicate category identity/start, overlapping intervals, backdates, inconsistent treatment or missing source. Scheduled before start, active within interval, inactive after. Preserve historical versions. Specialist-reviewed sourceRef, applicability and dates must accompany production rates. No prefilled statutory list.
+
+### Series
+
+Trim and uppercase ASCII prefix, validate letters only. For YYZZ take the final two digits of the starting and following year from the April boundary in Asia/Kolkata, zero-padded. For none omit the year component. Join nonempty parts with the chosen separator. Pad the positive sequence to width p with leading zeroes. Capacity is 10^p − 1 with no growth beyond p. Maximum length is prefix length + p + (four if year shown) + separator length × (two if shown, one otherwise). Reject over 16 or equal normalized invoice and credit prefixes. Letter-only prefixes followed by digits or punctuation make different prefixes disjoint. INV-2627-000001 is illustrative, never a stored default. No starting override.
+
+Before changes check both current and historical series, counters and issued snapshots under the guard. If use cannot be reconstructed lock the affected kind. Once used freeze the entire kind's format across rollover in this MVP. Reject changed locked kinds even if a prefix is renamed back. Different years have separate scopes even with year omitted. Later **allocateNumber** accepts authenticated context, seller registration key, document kind, business date, expected revision, idempotency key and transaction session. It atomically increments a bounded counter under the existing unique registration/year/type/series key, enforces cross-kind uniqueness, stores issued snapshot and receipt with posting and audit, and rolls back the increment on abort. On exhaustion block, never wrap. No implementation now. Purchase returns need an independent decision on tenant-wide uniqueness before PR activation.
+
+### Event projection
+
+Prefix every following action with settings. Append a summary tax.update plus exactly one rate detail. Record invoice.update plus template.change when relevant. One entry per distinct applicable action and revision. No raw before/after values. Store tenant, authenticated actor, target type and ID, outlet for outlet-related changes, server instant, correlation ID, domain, resulting V and only changed field names from the following dictionary.
+
+| Suffixes | Allowed summaries |
+|---|---|
+| profile.update, outlet.update | Corresponding profile or outlet field names, address as one group |
+| registration.change, tax.update, tax.create, tax.supersede, tax.retire | registrationType, gstin, stateCode, address, categoryId, treatment, rate, effectiveFrom, effectiveTo, sourceRef |
+| financial.update, numbering.update | FinancialPreferences keys or invoiceSeries, creditSeries |
+| invoice.update, template.change | InvoicePreferences keys |
+| payment.bank.replace/remove, payment.upi.replace/remove, payment.instructions.replace/remove, payment.visibility | bank, upi, instructions, showBank, showUpi |
+| logo.upload/replace/remove, signature.upload/replace/remove | logoId or signatureId |
+
+Slash notation expands to separate suffixes. Anchor audit and rate cursors by scoped ID, filter, sort key and as-of date using an opaque authenticated token. Resolve within tenant, domain and same filters before strict descending pair seek, limit+1. Invalid cursors 400, foreign or missing anchor 404. Return only schema fields. Preserve actor-only /audit. Rejections log bounded security category and correlation, never values.
+
+### Faults and UI
+
+Extend common/http.ts availability classification and main.ts no-store middleware to all Settings paths including streams and errors. Preserve X-Correlation-Id and Error. 400 VALIDATION_ERROR, 401 UNAUTHORIZED, 403 FORBIDDEN or ONBOARDING_REQUIRED, proof-specific 403 per security design, 404 NOT_FOUND, 409 CONFLICT for stale/locked or IDEMPOTENCY_CONFLICT for changed key use, 413 PAYLOAD_TOO_LARGE, 415 UNSUPPORTED_MEDIA_TYPE, 422 BUSINESS_VALIDATION, 429 RATE_LIMITED, 500 INTERNAL_ERROR including unknown commit, 503 DATABASE_NOT_READY, STORAGE_UNAVAILABLE or PAYMENT_UNAVAILABLE. No sensitive error values. An interrupted stream terminates without an appended JSON body. Never cache an incompletely received image. See [frontend states and preview](development/BUSINESS-SETTINGS-DESIGN-v0.3.0.md).
+
+### Persistence implementation · 19 December 2026 IST
+
+Prompt 016 adds business-settings.ts to the existing database schema registry and migrations/incremental for explicit DDL. Startup, readiness and worker primary checks reject provisional 006. Stop writers separately throughout maintenance. The local dispatcher recognizes an exact verified successor before evaluating older plans. See [recovery protocol](development/BUSINESS-SETTINGS-MIGRATION-DESIGN.md) and [local evidence](development/BUSINESS-SETTINGS-DATABASE-IMPLEMENTATION.md). At 016 the input fix and all eleven operations were pending.
+
+### Profile and security revision · 19 December 2026 IST
+
+[Prompt 017 implementation](development/BUSINESS-SETTINGS-PROFILE-SECURITY-IMPLEMENTATION.md) implements the owner view, profile/outlet commands, history and password verification. An explicit raw guard and closed template mapping enforce the onboarding correction. The transactional snapshot starts with current authorization. An outlet lifecycle writer must also touch the tenant and revoke affected families in the same transaction. The API accepts the complete confirmed copy under V and O. A normalized match uses a fresh server projection of the address. Other same-state addresses are independent edits.
+
+Business audit uses a base64url anchor with ObjectId, UTC milliseconds and action filter authenticated by a separate HMAC. Resolve inside the tenant and domain before descending pair seek. Receipts bind normalized canonical JSON to actor, tenant, method, path and revisions. No expiry policy exists. Retain the current digest key for receipt comparisons. Authorization and key conflict checks apply on replay. No public grant-consuming command is enabled.
