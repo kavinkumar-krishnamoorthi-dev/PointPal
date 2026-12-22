@@ -118,6 +118,20 @@ export async function localMigration(mode: 'status' | 'dry-run' | 'apply', raw: 
     const hello = await client.db('admin').command({ hello: 1 });
     if (hello.setName !== 'rs0' || !hello.isWritablePrimary) throw new Error('Expected local rs0 writable primary');
     const db = client.db(database);
+    // Dispatch before the historical plans. Their original checks must never re-install
+    // older settings, outlet, session or audit rules over a reviewed successor.
+    const { book, migrationId: successor, inspect } = await import('./incremental/manifest');
+    if (await book(db).findOne({ _id: successor })) {
+      const state = await inspect(db);
+      if (!state.done) throw new Error('Incremental migration incomplete');
+      const { checkData } = await import('./incremental/preflight');
+      await checkData(db, false);
+      const { ids } = await import('../atlas/plan');
+      const applied = (migrationId: string) => ({ migrationId, applied: true, blockers: [] as string[] });
+      return { ...applied(ids[0]), missing: [], indexesToCreate: [],
+        verification: applied(ids[1]), sessions: applied(ids[2]), recovery: applied(ids[3]),
+        onboardingPin: applied(ids[4]), successor };
+    }
     const foundation = await migrate(db, mode, database);
     const verification = await migrateVerification(db, mode, validator, foundation.applied && !('blockers' in foundation && foundation.blockers.length), recoveryValidator);
     const sessions = await migrateSessions(db, mode, verification.applied && !verification.blockers.length);

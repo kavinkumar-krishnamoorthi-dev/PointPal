@@ -59,3 +59,18 @@ The isolated Angular 22 lockfile and clean frontend installation contain zero co
 ## Prompt 012B local integration (2026-12-12)
 
 The original workspace now has zero tar, pacote and node-gyp copies in the frontend. The standalone host npm 10.9.9 and the verified npm distributions 10.9.11, 11.21.3 and 12.2.3 each bundle affected tar 7.5.22. Track an upstream patched bundle and evaluate its Node engines and clean installs before requesting a workstation or CI change. See the [host tooling assessment](ANGULAR-INTEGRATION-REPORT.md).
+
+## Prompt 025A · v0.3.0 development pre-release
+
+22 December 2026 IST · The owner conditionally accepted the ten moderate backend development entries and the existing restricted npm tar exposure for this pre-release only. Fresh registry audits, the installed tree and the reviewed lockfiles confirmed that scope. No additional advisory or materially expanded exposure was identified in these checks. The application dependency graphs had zero reported production findings. The full frontend audit also returned zero.
+
+| Advisory | Installed version and affected range reported | Exposure and mitigation |
+|---|---|---|
+| [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) | glob 10.5.0, ≥9.0.0 and <13.0.7 | A cancelled search can continue accessing the filesystem. Restrict discovery paths and patterns to trusted test inputs. Isolate build workers and enforce job limits. |
+| [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) | minimatch 9.0.9, ≥7.0.0 and <11.0.1 | Complex pattern expansion may exhaust resources. Keep patterns controlled, avoid untrusted generated globs and bound CI work. |
+| [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) | minimatch 9.0.9, ≥7.4.0 through 11.0.7 | Escaping can produce incorrect file matches. Keep secrets outside the checkout and use independently verified file inventories for publication. |
+| [GHSA-7c32-79xj-j3jp](https://github.com/advisories/GHSA-7c32-79xj-j3jp) | npm-bundled tar 7.5.22, below the reviewed 8.0.2 fixed minimum | High severity archive processing denial of service during installation. Keep the exact toolchain and reviewed package inputs. Do not extract untrusted archives. |
+
+The ten moderate npm entries consist of glob and minimatch plus eight affected Jest packages. `@jest/reporters` is 30.4.1. `@jest/core`, `jest`, `jest-circus`, `jest-cli`, `jest-config`, `jest-runner` and `jest-runtime` are 30.4.2. All ten installed versions match lock records marked development-only. The production-only backend tree contains no glob, minimatch or tar package. The separate npm host exception does not count toward the ten.
+
+The [preflight](../../.github/scripts/npm-preflight.cjs) verifies Node 22.23.5, npm 10.9.9, bundled tar 7.5.22, the selected CLI, both approved lock digests, registry host and SHA-512 integrity entries. The [workflow](../../.github/workflows/ci.yml) uses the verified CLI for locked installs, reads repository contents only and disables persisted checkout credentials. Preserve these controls. Stop on any new finding, unexpected distribution, lock mismatch or failed job. Reassess before the next release and again before any production deployment. This acceptance does not carry forward.

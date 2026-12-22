@@ -126,7 +126,7 @@ export class SessionService implements OnModuleInit {
     return this.transactions.run(async session => (await this.currentAccess(claims, session)).principal);
   }
 
-  async authorizeWrite(actor: AuthenticatedContext, session: ClientSession) {
+  async authorizeCurrent(actor: AuthenticatedContext, session: ClientSession) {
     if (!isAuthenticatedContext(actor) || !session.inTransaction()) throw new UnauthorizedException();
     const { identity, root, principal } = await this.currentAccess({
       sub: actor.userId, tenant: actor.tenantId, session: actor.sessionId, authVersion: actor.authVersion,
@@ -134,6 +134,11 @@ export class SessionService implements OnModuleInit {
     if (principal.membershipId !== actor.membershipId || principal.role !== actor.role || principal.outletId !== actor.outletId) {
       throw new UnauthorizedException();
     }
+    return { root, identity, principal };
+  }
+
+  async authorizeWrite(actor: AuthenticatedContext, session: ClientSession) {
+    const { root, identity, principal } = await this.authorizeCurrent(actor, session);
     await this.identity.lockForIssuance(identity, session);
     const fence = await this.sessions.updateOne({
       ...this.active(root._id), authVersion: principal.authVersion,

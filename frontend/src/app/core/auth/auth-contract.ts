@@ -12,6 +12,9 @@ export const PUBLIC_POSTS = new Set<string>(AUTH_POSTS.map(authPath));
 
 export const businessPaths = ['dashboard', 'customers', 'suppliers', 'products', 'sales', 'purchases', 'inventory', 'expenses', 'reports', 'settings'] as const;
 export function safeReturn(path: string | null | undefined) {
+  if (path && ['/settings/business', '/settings/profile', '/settings/outlet', '/settings/account',
+    '/settings/account/security', '/settings/account/activity', '/settings/tax', '/settings/financial',
+    '/settings/numbering', '/settings/templates', '/settings/payment', '/settings/history'].includes(path)) return path;
   return businessPaths.some(name => path === '/' + name) ? path! : '/dashboard';
 }
 

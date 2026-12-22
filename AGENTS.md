@@ -10,6 +10,32 @@ PointPal is an India-focused SaaS for retail and wholesale billing and inventory
 - `docker-compose.yml` defines local infrastructure. Use Mailpit locally for email testing. AWS delivery uses the approved deployment design.
 - `.github/workflows/` contains GitHub Actions. Use Node 22 and `npm ci` in CI for projects with tracked lockfiles.
 
+## Milestone workflow
+
+Use this repository, including existing uncommitted work, as the primary source of truth. The owner's current request defines the task boundary. Use the relevant module plan for scope and acceptance criteria, the tracker for progress and dated validation records for evidence. A planned stage or past approval does not authorize starting another milestone.
+
+1. Read the approved scope, exclusions, dependencies and acceptance criteria for the requested milestone. Identify the applicable requirement IDs and dated decisions.
+2. Inspect the current branch, working tree, relevant implementation, tests and documentation. Preserve existing uncommitted changes and distinguish them from your own work.
+3. Share a concise plan covering the intended changes, affected boundaries and checks. Proceed directly within approved scope.
+4. Implement only the requested functionality. Reuse established patterns and prioritize business correctness, maintainability, usability and accessibility.
+5. Write and run relevant automated tests. Start with focused cases, then cover affected regressions and required milestone checks. Use isolated local synthetic fixtures.
+6. Investigate failures, correct defects and rerun affected checks. Preserve assertions and timeouts. Report any unresolved failure or blocked check and its impact.
+7. Update the relevant documentation, implementation tracker and any affected API contract or traceability entries. Preserve historical results and approved amendments.
+8. Record commands, test counts, build results, failures, reruns, limitations and material decisions in the relevant repository records. Separate fresh results from prior evidence and count repeat runs separately. Review the final diff, including new files, for scope, whitespace and sensitive data.
+9. Report the outcome and stop. Recommend the next milestone when appropriate and wait for the owner's instruction before starting it.
+
+### Decisions and scope
+
+Make routine technical decisions independently within the approved architecture. Seek owner approval for material business-rule or architectural changes, security exceptions, external database mutations, repository publication and deployment. Keep existing explicit approval and safety requirements in force. Never stage, commit, push, merge, force-push, publish, deploy or access Atlas, including read-only access, without explicit owner approval for that action.
+
+Focus on development and verification. Investigate infrastructure, revisit backups or monitor machine resources only when an actual blocker requires it or the owner requests that work. Keep operational checklists specific to their approved task. Preserve required safety checks for any authorized operation.
+
+### Repository references and reporting
+
+- Follow the [FRD](docs/FRD.md), [HLD](docs/HLD.md), [LLD](docs/LLD.md), [DDD](docs/DDD.md), [OpenAPI contract](docs/openapi.yaml) and [API traceability](docs/API-traceability.md) according to their responsibilities below.
+- For existing modules, consult the [Authentication tracker](docs/development/AUTH-IMPLEMENTATION.md) or the [Business Settings plan](docs/development/BUSINESS-SETTINGS-IMPLEMENTATION-PLAN.md) and [tracker](docs/development/BUSINESS-SETTINGS-IMPLEMENTATION.md). Use the applicable module guides and [validation record](docs/VALIDATION.md).
+- Keep the completion report concise. Include milestone status, functionality completed, test and build results, defects corrected, material decisions, remaining blockers or limitations, documentation links and the recommended next milestone. Identify skipped or inapplicable checks. Keep detailed technical evidence in the repository.
+
 ## Documentation and implementation
 
 The FRD governs behavior, HLD governs architecture and trust boundaries, LLD governs implementation design, and DDD governs persistence. OpenAPI governs the wire contract and API traceability maps operations to requirements. The README and trackers describe setup, status and planned work. Treat approved requirements and dated amendments as authoritative. Report conflicts with exact document references and obtain a decision before implementing the affected rule. Record approved deviations and their rationale in the relevant revision history, contract and tracker.

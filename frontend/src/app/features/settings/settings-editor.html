@@ -1,0 +1,53 @@
+<pp-heading [title]="outlet ? 'Outlet' : 'Business Profile'">
+  {{ outlet ? 'Manage the single outlet for this business.' : 'Manage your business identity and contact details.' }}
+</pp-heading>
+<pp-feedback (reload)="reload()" (retry)="retry()" />
+@if (store.snapshot(); as data) {
+  <form [formGroup]="form" (ngSubmit)="save()" [attr.aria-busy]="store.busy()" novalidate>
+    <fieldset [disabled]="asset() || store.busy() || store.phase() === 'unresolved'">
+      <section>
+        <div class="row">
+          <h2>{{ outlet ? 'Outlet details' : 'Business details' }}</h2>
+          <span class="note">* Required</span>
+        </div>
+        <div class="grid">
+          @if (outlet) {
+            <pp-field class="wide" fieldId="name" label="Outlet name" [control]="fields.name" [required]="true" />
+          } @else {
+            <pp-field fieldId="legalName" label="Legal business name" [control]="fields.legalName" [required]="true" autocomplete="organization" />
+            <pp-field fieldId="tradeName" label="Trade name" [control]="fields.tradeName" />
+            <pp-field fieldId="constitution" label="Business constitution" [control]="fields.constitution" />
+            <pp-field fieldId="website" label="Website" [control]="fields.website" mode="url" autocomplete="url"
+              format="Use an https:// address without login details." />
+          }
+          <pp-field fieldId="email" [label]="outlet ? 'Outlet email' : 'Business email'" [control]="fields.email"
+            mode="email" autocomplete="email" format="Enter a valid email address." />
+          <pp-field fieldId="phone" [label]="outlet ? 'Outlet phone' : 'Business phone'" [control]="fields.phone"
+            mode="tel" autocomplete="tel" format="Start with a digit or + and use 6–24 characters, excluding the +." />
+        </div>
+      </section>
+      <section>
+        <div class="row">
+          <h2>{{ outlet ? 'Outlet address' : 'Registered address' }}</h2>
+          @if (outlet) {
+            <button id="copy-address" type="button" mat-stroked-button [disabled]="locked || data.profile.address.stateCode !== data.outlet.address.stateCode"
+              (click)="copy()">Copy registered address</button>
+          }
+        </div>
+        @if (outlet) {
+          <p class="note">Copy once or enter an address. Later business address edits won’t change this outlet.</p>
+        }
+        <div class="grid">
+          <pp-address [fields]="fields.address.controls" [stateCode]="(outlet ? data.outlet : data.profile).address.stateCode" />
+        </div>
+      </section>
+    </fieldset>
+    <footer>
+      <span class="note" role="status">
+        @if (!asset() && store.dirty() && !store.busy()) { Unsaved changes }
+      </span>
+      <pp-actions [dirty]="!asset() && store.dirty()" [locked]="locked" [invalid]="form.invalid" (cancel)="cancel()" />
+    </footer>
+  </form>
+  @if (!outlet) { <pp-asset [page]="this" [data]="data" kind="logo" /> }
+}

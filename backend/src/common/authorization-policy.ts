@@ -12,6 +12,7 @@ export const Permission = {
   ExpensesRead: 'expenses:read', ExpensesWrite: 'expenses:write',
   ReportsRead: 'reports:read', ReportsExport: 'reports:export',
   SettingsRead: 'settings:read', SettingsWrite: 'settings:write',
+  SignatureRead: 'settings:signature:read', SignatureWrite: 'settings:signature:write',
   AuthOnboardingRead: 'auth:onboarding:read', AuthOnboardingComplete: 'auth:onboarding:complete',
   AuthAccountRead: 'auth:account:read', AuthAccountWrite: 'auth:account:write',
 } as const;
@@ -24,6 +25,7 @@ const ownerPermissions: readonly PermissionId[] = Object.freeze([
   Permission.PurchasesRead, Permission.PurchasesWrite, Permission.PurchasesPost, Permission.InventoryRead, Permission.InventoryAdjust,
   Permission.ExpensesRead, Permission.ExpensesWrite, Permission.ReportsRead, Permission.ReportsExport,
   Permission.SettingsRead, Permission.SettingsWrite, Permission.AuthOnboardingRead, Permission.AuthOnboardingComplete,
+  Permission.SignatureRead, Permission.SignatureWrite,
   Permission.AuthAccountRead, Permission.AuthAccountWrite,
 ]);
 const knownPermissions = new Set<string>(Object.values(Permission));

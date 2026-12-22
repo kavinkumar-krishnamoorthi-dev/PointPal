@@ -1,5 +1,13 @@
 # PointPal changelog
 
+## v0.3.0 — Business Settings · development pre-release
+
+- Added the owner Business Profile and single-outlet editors, verified GST registration changes, effective tax rate history, financial preferences and guarded invoice and credit note formats.
+- Added private logos and signatures, invoice preferences, A4 and 80 mm synthetic previews, encrypted bank and UPI settings, payment visibility and scoped activity history.
+- Added purpose-bound password checks, optimistic versions, mutation receipts and conflict recovery. Onboarding now rejects plaintext payment details.
+- Validated incremental migration 006 on isolated local data. Atlas application is deferred. The 58 mm trial remains disabled.
+- See [release notes](docs/releases/v0.3.0.md) and [known limitations](docs/development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
+
 ## v0.2.0 — authentication development milestone · merged 18 December 2026 IST
 
 - Added owner signup, email verification and resend, sign-in, refresh rotation, logout and password recovery.

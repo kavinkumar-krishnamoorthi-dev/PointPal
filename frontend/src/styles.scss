@@ -18,6 +18,18 @@
 }
 
 * { box-sizing: border-box; }
+@page pointpal-a4 { size: A4; margin: 12mm; }
+@page pointpal-roll { size: auto; margin: 0 4mm; }
+@media print {
+  // Keep the application shell, sibling form fields and private image editor off the sample.
+  body:has(pp-invoice-preview), body :has(pp-invoice-preview) {
+    display: block !important; container-type: normal !important;
+    width: auto !important; max-width: none !important; min-height: 0 !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important;
+    background: white !important; box-shadow: none !important; overflow: visible !important;
+    > :not(pp-invoice-preview):not(:has(pp-invoice-preview)) { display: none !important; }
+  }
+}
 body { margin: 0; color: var(--pp-text); background: var(--pp-background); font: 16px/1.5 var(--pp-font); }
 button, input { font: inherit; }
 a { color: #1b51bb; text-underline-offset: 3px; }
@@ -25,6 +37,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, h1:focus-visible, [t
   outline: 3px solid var(--pp-accent); outline-offset: 3px;
 }
 .route-progress { position: fixed; inset: 0; display: grid; place-items: center; z-index: 10; background: var(--pp-background); color: var(--pp-primary); }
+body:has(pp-settings):has(mat-dialog-container) .route-progress { display: none; }
 
 .auth-layout { min-height: 100dvh; display: grid; grid-template-columns: minmax(280px, 38fr) minmax(0, 62fr); }
 .auth-brand {
@@ -75,11 +88,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, h1:focus-visible, [t
 
 .shell-header { padding: 20px 28px; background: var(--pp-primary); color: white; font-size: 24px; font-weight: 700;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-.shell-header button, .shell-header a { color: white; }
+.shell-header .shell-account { --mat-button-text-label-text-color: white; }
+.shell-header .shell-account button, .shell-header .shell-account a { color: white; }
+.shell-header .shell-account :focus-visible { outline-color: white; }
 .shell-account { display: flex; align-items: center; flex-wrap: wrap; max-width: 100%; gap: 4px; }
 .shell-account a { max-width: 100%; height: auto; min-height: 36px; white-space: normal; overflow-wrap: anywhere; }
 .shell-header small { font-size: 12px; margin-left: 12px; font-weight: 400; }
 .business-shell .layout { display: flex; min-height: 90vh; }
+.module-toggle { display: none; }
 .business-shell nav[aria-label="Modules"] { width: 210px; background: white; padding: 16px; display: flex; flex-direction: column; gap: 5px; }
 .business-shell nav[aria-label="Modules"] a { padding: 10px; text-decoration: none; color: #34445b; text-transform: capitalize; border-radius: 6px; }
 .business-shell nav[aria-label="Modules"] a.active { background: #e5eefb; color: #184c94; }
@@ -90,7 +106,26 @@ a:focus-visible, button:focus-visible, input:focus-visible, h1:focus-visible, [t
   .auth-brand-copy, .auth-brand::after { display: none; }
   .auth-stage { align-items: start; }
 }
+@media (max-width: 1120px) {
+  .business-shell:has(pp-settings) {
+    .layout { flex-direction: column; }
+    nav[aria-label="Modules"] { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 2px; padding: 6px 12px; }
+    nav[aria-label="Modules"] a { font-size: .9rem; padding: 10px 8px; }
+    main { padding: clamp(12px, 3vw, 26px); }
+  }
+}
 @media (max-width: 650px) {
+  .business-shell:has(pp-settings) {
+    .module-toggle {
+      display: block; width: 100%; min-height: 44px; background: var(--pp-surface); color: var(--pp-primary);
+      border: 0; border-bottom: 1px solid var(--pp-border); text-align: left; padding-inline: 16px; cursor: pointer;
+    }
+    nav[aria-label="Modules"]:not(.expanded) { display: none; }
+    .shell-header { padding: 12px 16px; gap: 4px; }
+    .shell-account { width: 100%; justify-content: space-between; }
+    .shell-account a { flex: 1; min-width: 0; justify-content: start; text-align: left; padding-inline: 0; }
+    .shell-account a, .shell-account button { min-height: 44px; }
+  }
   .business-shell .layout { flex-direction: column; }
   .business-shell nav[aria-label="Modules"] { width: 100%; flex-direction: row; overflow: auto; }
   .business-shell main { padding: 20px; }

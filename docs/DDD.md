@@ -1,5 +1,5 @@
 # PointPal | Detailed Database Design (DDD)
-Version 1.0 — proposed technical baseline, 6 December 2026
+Version 1.1.1 — Business Settings revision over the 6 December 2026 baseline
 
 ## 1. Scope and authority
 FRD v1.0 is approved subject to its open validations. This document supersedes the collection sketches in LLD v0.2. India, retail/wholesale, B2B/B2C, returns, no negative stock and weighted average are approved. New collections and technical defaults below are proposals, not separate business approvals. MongoDB Atlas replica set, Mongoose, development only.
@@ -665,6 +665,8 @@ Migration 004 adds optional user passwordRecoveryRequestedAt and passwordChanged
 
 ## Revision history
 
+- 2026-12-22 · v1.1.1 aligns the approved Business Settings design with [PointPal v0.3.0](releases/v0.3.0.md). FR-BS-01 through FR-BS-11 and D01–D17 remain unchanged. See the [release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
+
 - 2026-12-08 ? Approved authentication and onboarding amendment. The original MVP business requirements remain in force.
 
 - 2026-12-08. Documented the internal migration ledger and cross-collection completion check.
@@ -678,3 +680,51 @@ Migration 004 adds optional user passwordRecoveryRequestedAt and passwordChanged
 - 2026-12-09. Prompt 010 makes a six-digit string beginning with 1?9 mandatory on both addresses for new completions. Migration 005 constrains supplied PINs in settings and outlet validators without requiring incomplete records to supply one. Completion checks both PINs within the transaction. Dry-run counts incompatible completed records for owner-confirmed remediation. The general Address definition, indexes and migrations 001?004 retain their original rules.
 
 - 2026-12-10. Account settings reuse users, tenants, memberships, refreshSessions, authTokens, outbox and auditLogs. Personal history uses the existing tenant/time index, tenant and actor scope, and a deterministic ObjectId tiebreaker. The account projection excludes internal audit snapshots and identifiers.
+
+## 13. Business Settings expansion
+
+**19 December 2026 IST · v1.0 → v1.1 · D01–D17.** Owner approved O01–O12 on 19 December 2026 IST for staged delivery. Additive 006 refines §§2–4 and 11 for Business Settings only. Existing Authentication data and incomplete signup shapes survive. DDL tested on isolated local replicas only. No backfill. See [incremental design](development/BUSINESS-SETTINGS-MIGRATION-DESIGN.md) and [approved decisions](development/BUSINESS-SETTINGS-DESIGN-v0.3.0.md). Posting, historical render payloads, automatic object deletion and live migration remain deferred.
+
+### Binding dictionary
+
+Existing fields and index order in §§4.1–4.4 and §§4.20–4.28 remain in force except these explicit changes. Compare backend/src/database/schemas.ts lines 13–52, 308–412 and the migration validators. Every row uses ObjectId _id, UTC Date createdAt and the automatic unique _id index. Mutable records have UTC Date updatedAt and version starting at 1. In this section i means positive integer through 9007199254740991 unless narrower bounds stated. Use BSON int for small values or safe integral long/double compatible with existing Mongoose Number, rejecting fractional, unsafe and nonfinite values. Use Decimal128 only for exact percentages here. IDs are BSON ObjectId, text s UTF-8, t BSON Date, d canonical India YYYY-MM-DD string, bin BSON binary subtype 0. Optional fields use absence, never BSON null. Enums, text caps and composite rules follow [FRD §9](FRD.md#9-business-settings). All new structured shapes are closed. Validators do not replace application-level authorization, temporal, relationship and cross-collection checks.
+
+| Existing collection and scope | Persisted baseline and indexes in addition to _id | Approved 006 changes and validator |
+|---|---|---|
+| tenants · root | name s, ownerId id, status and onboardingStatus enums. I(ownerId) | Keep existing strict validator unchanged. No new fields. Identity fencing may touch updatedAt. Do not bump version for settings. |
+| outlets · tenant | tenantId id, name s, address? Address, timezone s, active b. I(tenantId,active) | Extend 005 with phone? s and email? s. Address mandatory on completion, preserve PIN validation. O is version. Require scoped active _id. No default flag or new index. |
+| settings · singleton | §4.20 existing seller fields, series, template, tier, optional legacy terms and paymentDetails. U(tenantId) | Extend 005 per field table below. Preserve incomplete address exceptions. V is version. Only completed tenants enter this module. No new index. |
+| taxRates · tenant | tenantId and categoryId id, categoryName s, treatment enum, rate Decimal128, effectiveFrom d, effectiveTo? d. U(tenantId,categoryId,effectiveFrom) | New strict validator. Require sourceRef s 1–120. Decimal percentage, scale ≤6, range 0–100, positive iff taxable, zero for exempt/nil/nonGST. Enforce valid interval, derive status. Add I(tenantId ascending,effectiveFrom descending,_id descending) for pages. No seed. |
+| counters · registration and FY | tenantId id, registrationKey, fiscalYear, documentType, series s, lastNumber numeric. U(tenantId,registrationKey,fiscalYear,documentType,series) | Read only. Preserve deferred validator and version until a separately reviewed posting module. No outlet namespace, allocation or starting value in 006. |
+| refreshSessions · user, tenant and family | §4.23 userId, tenantId, familyId id, authVersion nonnegative, tokenHash s, expiresAt t, revokedAt? t, replacedBy? id. U(tokenHash), I(userId,familyId), TTL(expiresAt) | Extend 003 for optional settingsGrant on family root only. No new TTL. Session version remains internal. Never copy grant to rotated child records. |
+| attachments · tenant | tenantId, uploadedBy id, objectKey, purpose, mime, checksum s, sizeBytes i, status enum. U(objectKey), I(tenantId,status) | New strict validator for logo/signature scope. Expand status and metadata below. No new index. Future purchase/expense writers require their own reviewed shapes first. |
+| idempotencyKeys · tenant | tenantId id, operation/key/requestHash s, resultId id, responseCode i. U(tenantId,operation,key). Created only | New strict receipt validator. No updatedAt, version, TTL or new index. Require actorId id, digestKeyId s, settingsVersion i, changed b and optional outletVersion or rateVersion i. Preserve financial keys separately when later enabled. |
+| auditLogs · tenant | actorId? id, tenantId id, action/targetType/correlationId s, targetId id, reason? s, before?/after? mixed, occurredAt t. I(tenantId,occurredAt), I(tenantId,targetType,targetId,occurredAt). Created only | Extend 001 conditionally. For settings actions require domain=settings, actorId, settingsVersion i, changedFields 1–32 distinct allowlisted names ≤64, outletId? id when applicable. Forbid reason, before, after. Add I(tenantId ascending,domain ascending,occurredAt descending,_id descending). Preserve personal records and indexes. |
+
+### Embedded contracts
+
+| Parent | New or refined persisted values | Absence and mutation |
+|---|---|---|
+| settings | constitution? s 1–80, website? s 9–2048, signatureId? id. Reuse phone, email, tradeName, legalName and logoId | No fabricated contacts or names. Unset cleared fields. Logo/signature point only to ready same-purpose tenant objects. |
+| settings | registrationRevision? i, fiscalFence? nonnegative integer, firstFiscalUseAt? t | Effective 1, 0 and unknown until checked. Increment revision on protected registration change. Only future writers mark consumption. Identity presence per regular/unregistered. Preserve historical unsupported enums on read-only review paths. |
+| settings | dateFormat? DD/MM/YYYY or YYYY-MM-DD, indianGrouping? b, priceMode? inclusive/exclusive | Read DD/MM/YYYY and true when absent. No inferred pricing mode. Unset for unregistered. Keep existing defaultPriceTier, INR and Asia/Kolkata. |
+| settings | invoiceFormat? and creditFormat? each require separator s empty, hyphen or slash, year none/YYZZ, padding i 1–10. Prefix remains invoiceSeries or creditSeries | No duplicate prefix. Legacy prefix without format is unconfigured and can be displayed. Enforce FRD length for newly configured pairs only. |
+| settings | template remains embedded templateId s, version s, paper s. New allowed triples standard-a4/1/A4 and thermal-80/1/thermal. Optional showLogo, showContact, showSignature, amountInWords b and footer s ≤240. Use existing root terms s ≤1500 | Read missing flags as false. No 58 mm value. Resolve legacy template.terms only if unambiguous and screened. Explicit clear unsets both terms sources. Do not use template.logoId as a second write path. Preserve legacy values pending review. |
+| settings | payment? closed object with optional bank, upi and instructions envelopes plus required showBank, showUpi b | Both flags default false on first creation. Hide absent or replaced destinations. Group clear unsets its envelope. Absent object means no methods. Forbid new raw paymentDetails at root or in template after compatibility preflight. |
+| payment group | Each envelope requires schema i=1, kid s 1–64, nonce bin 12 bytes, ciphertext bin 1–4096 bytes and tag bin 16 bytes | AES-256-GCM. No plaintext hint columns. Enforce binary lengths and authentication in service. See [security §3](development/BUSINESS-SETTINGS-SECURITY-DESIGN.md#3-payment-confidentiality). |
+| refreshSessions.settingsGrant | digest s 64 lowercase hex, purpose s matching SettingsVerification, settingsVersion i, membershipId and outletId id, issuedAt and expiresAt t | Single slot bound by parent user, tenant, family and authVersion. Five-minute maximum. Replace on issue. Unset on write consumption or invalidate through family lifecycle. |
+| attachments | purpose logo/signature, objectKey s 32–128 generated ASCII safe identifier, mime image/png or image/jpeg, checksum SHA-256 lowercase hex, sizeBytes i within purpose cap, width and height i under FRD limits, codecVersion s 1–32, storage s local, status pending/ready/superseded/rejected/cleanupEligible, hold? b, transitionedAt t | Insert only after validated encoding has produced metadata. No raw paths, names or bytes. Default pending and no hold. Mark immutable on ready except lifecycle, holds, timestamps and version. Preserve objectKey uniqueness. No generic binding. |
+| idempotencyKeys | operation settings.v1, key s base64url 22–64, requestHash s 64 lowercase hex, digestKeyId s 1–64, responseCode 200/201 | Permanent until retention approved. resultId references settings for ordinary edits, affected rate for rate operations. Return resultId only for rate commands. Map settingsVersion to receipt.version. |
+| auditLogs | targetType settings, outlet, taxRate or attachment with scoped targetId. Action enum per LLD §10 and SettingsEvent | Use settings as target for summary and payment events. Actor from authorization. Never persist proof, identifiers of payment destinations or raw field values. |
+
+Every new validator is strict/error with explicit BSON types, required fields, enum, bounds and nested constraints. Preserve existing fields for 001–005 and enforce compatible conditional validation. Keep onboarding minimal records possible. Validate optional PIN shape whenever present. Forbid a newly written plaintext field by absence after blocking any legacy occurrence in preflight. A field explicitly cleared has no stored value. Defaults apply only to documented preferences without a clear state. Use data checks before enabling 006 where existing shapes are broader. No silent truncation or new collections.
+
+**Verified local inventory under O11.** Existing 28 application collections plus one ledger, 29 automatic plus 57 secondary indexes and nine validators. Add two nonunique indexes, three validators and extend four validators. Result 28 + one, 29 + 59 = 88 indexes, 12 validated application collections, 16 deferred and six applied migrations. The ledger and ordering are specified in the migration design.
+
+### Local migration record · 19 December 2026 IST
+
+Prompt 016 implements the approved expansion through the existing model registry and nine independently verified steps. Index creation belongs exclusively to the incremental manifest. No new model for tenants or counters. Existing seller names remain in settings.legalName. The local [verification record](development/BUSINESS-SETTINGS-DATABASE-IMPLEMENTATION.md) distinguishes storage constraints from authorization, temporal and cryptographic checks. The Atlas baseline remains historical.
+
+### Prompt 017 persistence usage · 19 December 2026 IST
+
+No schema, index or migration changes. The [Prompt 017 implementation](development/BUSINESS-SETTINGS-PROFILE-SECURITY-IMPLEMENTATION.md) reads existing seller and outlet IDs, increments shared V on meaningful edits and O on changed outlets, and commits auditLogs and idempotencyKeys in one transaction. A no-op records only the safe receipt plus applicable authorization and proof state. Receipts have no expiry. Root-only settingsGrant remains digest-only, capped by family expiry and removed on successful protected consumption. No additional TTL. Onboarding now maps only the standard template and approved optional terms. Legacy fields remain migration blockers.

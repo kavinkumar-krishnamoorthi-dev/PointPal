@@ -37,6 +37,10 @@ export function configureApp(app: INestApplication) {
     response.setHeader('Cache-Control', 'no-store');
     next();
   });
+  app.use('/api/v1/settings', (_request: Request, response: Response, next: NextFunction) => {
+    response.setHeader('Cache-Control', 'private, no-store');
+    next();
+  });
   app.use(requestContext);
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({

@@ -1,3 +1,6 @@
+export const PIN = /^[1-9][0-9]{5}$/;
+export const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+export const PHONE = /^\+?[0-9][0-9 ().-]{5,23}$/;
 export type Address = {
   line1: string; line2?: string; city: string; stateCode: string; postalCode: string; country: 'IN';
 };

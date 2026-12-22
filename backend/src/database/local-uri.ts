@@ -2,6 +2,7 @@ const localDatabases = Object.freeze([
   'pointpal_dev', 'pointpal_test', 'pointpal_test_email', 'pointpal_test_sessions',
   'pointpal_test_recovery', 'pointpal_test_authorization', 'pointpal_test_frontend',
   'pointpal_test_frontend_onboarding', 'pointpal_test_release',
+  'pointpal_test_016',
 ] as const);
 export type MigrationDatabase = typeof localDatabases[number];
 export const migrationDatabases: readonly string[] = localDatabases;

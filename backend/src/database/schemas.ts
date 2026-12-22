@@ -1,4 +1,5 @@
 import { Schema } from "mongoose";
+import { extendBusinessSchemas } from './business-settings';
 // Structural models only. Service-level invariants and migration verification remain mandatory.
 const AddressSchema = new Schema({line1: {type: String, required: true},line2: {type: String, required: false},city: {type: String, required: true},stateCode: {type: String, required: true},postalCode: {type: String, required: false},country: {type: String, required: true}},{_id:false,versionKey:false,strict:"throw"});
 const PartySchema = new Schema({legalName: {type: String, required: true},tradeName: {type: String, required: false},registrationType: {type: String, required: true},gstin: {type: String, required: false},address: {type: AddressSchema, required: false},stateCode: {type: String, required: false},phone: {type: String, required: false}},{_id:false,strict:"throw"});
@@ -438,4 +439,5 @@ schemas.outbox.index({"status": 1, "nextAttemptAt": 1}, {});
 schemas.authTokens.index({userId: 1, purpose: 1});
 schemas.outbox.index({eventType: 1, status: 1, nextAttemptAt: 1});
 schemas.outbox.index({eventType: 1, status: 1, leaseUntil: 1});
+extendBusinessSchemas(schemas);
 schemas.outbox.index({eventType: 1, deliverySecretExpiresAt: 1});

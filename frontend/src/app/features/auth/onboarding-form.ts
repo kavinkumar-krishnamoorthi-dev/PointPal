@@ -1,9 +1,5 @@
 import { AbstractControl, FormBuilder, ValidatorFn, Validators } from '@angular/forms';
-import { Address, Completion, Setup, STANDARD_A4 } from '../../core/auth/onboarding-contract';
-
-const PIN = /^[1-9][0-9]{5}$/;
-const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
-const PHONE = /^\+?[0-9][0-9 ().-]{5,23}$/;
+import { Address, Completion, Setup, STANDARD_A4, PHONE, PIN, GSTIN } from '../../core/auth/onboarding-contract';
 
 function text(required: boolean, pattern?: RegExp, max?: number): ValidatorFn {
   return control => {

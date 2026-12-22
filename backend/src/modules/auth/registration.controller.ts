@@ -1,4 +1,4 @@
-﻿import { Body, CanActivate, Controller, ExecutionContext, ForbiddenException, Get, HttpCode, Inject, Injectable, Post, Req, UseGuards } from '@nestjs/common';
+﻿import { BadRequestException, Body, CanActivate, Controller, ExecutionContext, ForbiddenException, Get, HttpCode, Inject, Injectable, Post, Req, UseGuards } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
 import { ContextRequest, Public } from '../../common/http';
 import { RequestThrottling } from '../../common/throttling';
@@ -17,6 +17,22 @@ export class SignupRequestGuard implements CanActivate {
     const origin = req.headers.origin;
     if (origin !== undefined && origin !== this.config.trustedOrigin) throw new ForbiddenException();
     await this.throttling.consume('signupIp', req.ip ?? req.socket.remoteAddress ?? 'unknown');
+    return true;
+  }
+}
+
+// Check raw keys before class transformation can discard prototype-shaped fields.
+@Injectable()
+export class OnboardingInputGuard implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    const body = context.switchToHttp().getRequest<ContextRequest>().body;
+    const allowed = ['templateId', 'paper', 'version', 'terms'];
+    if (!body?.template || typeof body.template !== 'object' || Array.isArray(body.template)
+      || Object.keys(body.template).some(k => !allowed.includes(k))
+      || [body,body.address,body.outletAddress].some(o => o && Object.keys(o).some(k =>
+        ['constructor','__proto__','prototype'].includes(k) || k.startsWith('$') || k.includes('.')))) {
+      throw new BadRequestException();
+    }
     return true;
   }
 }
@@ -40,6 +56,7 @@ export class RegistrationController {
   }
 
   @AccountPermissions(Permission.AuthOnboardingComplete)
+  @UseGuards(OnboardingInputGuard)
   @Post('onboarding/complete')
   @HttpCode(200)
   complete(@Body() input: OnboardingCompletionDto, @CurrentAuth() actor: AuthenticatedContext) {

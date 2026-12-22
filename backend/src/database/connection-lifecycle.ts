@@ -10,10 +10,19 @@ export function retryDelay(failures: number, random = Math.random()) {
   return Math.min(30_000, Math.round(base * (0.8 + 0.4 * random)));
 }
 
+// Refuse traffic during a provisional expansion. This does not replace the offline writer hold.
+export async function assertExpansionReady(connection: Connection) {
+  if (!connection.db) throw new DatabaseUnavailable();
+  const row = await connection.db.collection<{_id:string; appliedAt?:Date}>('_pointpalMigrations')
+    .findOne({_id:'006-business-settings-expand'}, {signal:AbortSignal.timeout(2000)});
+  if (row && (!(row.appliedAt instanceof Date) || Object.keys(row).length !== 2)) throw new DatabaseUnavailable();
+}
+
 export async function writablePrimary(connection: Connection) {
   if (connection.readyState !== 1 || !connection.db) throw new DatabaseUnavailable();
   const hello = await connection.db.command({ hello: 1 }, { signal: AbortSignal.timeout(2000) });
   if (!hello.isWritablePrimary || !hello.setName || connection.readyState !== 1) throw new DatabaseUnavailable();
+  await assertExpansionReady(connection);
 }
 
 @Injectable()
@@ -35,7 +44,7 @@ export class DatabaseLifecycle implements OnModuleDestroy, OnApplicationShutdown
     this.start();
   }
 
-  get available() { return !this.stopping && this.connection.readyState === 1 && !!this.connection.db; }
+  get available() { return this.established && !this.stopping && this.connection.readyState === 1 && !!this.connection.db; }
 
   private start() {
     if (this.stopping || this.established || this.attempt) return;
@@ -48,6 +57,7 @@ export class DatabaseLifecycle implements OnModuleDestroy, OnApplicationShutdown
         autoCreate: false, autoIndex: false, bufferCommands: false,
         serverSelectionTimeoutMS: 10_000, connectTimeoutMS: 10_000,
       });
+      await assertExpansionReady(this.connection);
       // After first success, only driver topology monitoring owns reconnection.
       this.established = true;
       if (!this.stopping) this.logger.log('Database connected');

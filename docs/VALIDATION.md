@@ -1,5 +1,139 @@
 # Validation
 
+## Prompt 025A security acceptance
+
+22 December 2026 IST · [Owner decision and limits](development/BUSINESS-SETTINGS-RELEASE-READINESS.md#prompt-025a-decision) · [Advisories and controls](development/DEPENDENCY-SECURITY.md#prompt-025a--v030-development-pre-release)
+
+The 176-path candidate matched the Prompt 025 inventory before the acceptance record was added. The two production audits and frontend full audit reported zero. The backend full audit reported exactly ten moderate findings. All ten installed versions matched development-only lock entries. Backend `npm ls glob minimatch tar --omit=dev --all` returned an empty tree. Seven of seven preflight tests passed. Both `--check` runs verified the reviewed locks and the restricted 22.23.5 / 10.9.9 / 7.5.22 toolchain. No code or dependency change followed the 024 test evidence. The acceptance expires with this pre-release. Reassess before the next release and before production deployment.
+
+## Prompt 025 release candidate
+
+22 December 2026 IST · [Release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md) · [Milestone UAT approval](development/BUSINESS-SETTINGS-MANUAL-UAT.md)
+
+The release preparation changed documentation and version metadata only. Reused [Prompt 024](#prompt-024-integrated-business-settings) evidence for unchanged application sources, production builds, tests, browser matrix, isolated migration 006 and restore. Owner UAT approval is distinct from the 540 local cases and 687 channel-specific executions. No additional test counts are inferred from reruns.
+
+Fresh checks used Node 22.23.5 and npm 10.9.9. The seven preflight tests and both `--check` gates passed. Both private package manifests match their lock roots. The existing restricted npm distribution remains flagged. `npm.cmd run openapi:validate` passed with 88 operations, 69 paths, 131 component schemas and 131 distinct resolved references. Four focused 018–020B OpenAPI tests passed after adding application version metadata. API version 1.1.0 and the wire contract are unchanged.
+
+Fresh `npm.cmd audit --omit=dev` reported zero for each project. Full audits returned ten moderate backend findings and zero frontend findings. See the [security decision record](development/BUSINESS-SETTINGS-RELEASE-READINESS.md#prompt-025-candidate-review). The local inventory and reachable Git content were checked for private keys, credentials, tokens, complete GSTINs, exports and unapproved files. Reviewed matches were synthetic test inputs, policy descriptions and pre-existing paths or connection handling. Check both tracked and untracked whitespace and recheck the staged tree before committing.
+
+## Prompt 024 integrated Business Settings
+
+21–22 December 2026 IST · [Integration results, commands and defect register](development/BUSINESS-SETTINGS-INTEGRATION-VALIDATION.md) · [Owner checklist](development/BUSINESS-SETTINGS-MANUAL-UAT.md) · [Release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md)
+
+BS-01 through BS-11 have passing local regression evidence across 540 distinct cases and 687 channel-specific executions. This includes 491 non-browser cases and 49 browser scenarios in Chromium, Firefox, WebKit and Edge. The first Chromium pass had two media failures. Its isolated preferences rerun passed 7/7. The new route test required a YAML traversal fix. No assertion, security threshold or timeout was relaxed. Counts exclude repeats, parent suites and separately measured benchmark requests.
+
+Production builds, strict frontend configurations, backend type checks, local CI preflight and OpenAPI validation passed. Both production audits returned zero findings. The two development audits retain 23 moderate affected packages in total. The restricted hosted tooling risk remains separate. See [measured p95 and load limitations](development/BUSINESS-SETTINGS-INTEGRATION-VALIDATION.md#performance). Only synthetic loopback data was used. Owner UAT and release decisions remain pending. Atlas migration 006 is deferred.
+
+## Prompt 023B thermal validation
+
+21 December 2026 IST · [Acceptance guide](development/BUSINESS-SETTINGS-THERMAL-VALIDATION.md) · FR-BS-07 and FR-BS-11 · T07 and T11. Local synthetic fixtures only. No Atlas connection, API contract change, new dependency or printer integration.
+
+### Reproduction
+
+Use Node 22.23.5, the existing built test backend and the isolated loopback migration 006 harness described under [023A](#prompt-023a-invoice-payment-and-activity). In `frontend`, run `npm.cmd run typecheck`, `tsc --noEmit -p tsconfig.spec.json`, `tsc --noEmit -p tsconfig.browser-test.json`, `npm.cmd run test:unit`, `npm.cmd run build` and `ng build --configuration browserTest` using the installed local binaries.
+
+Run `node test/browser/run.cjs --reporter=list thermal.spec.cjs preferences.spec.cjs --grep 'Thermal validation|A4 and thermal samples'` sequentially. Set `POINTPAL_BROWSER_ENGINE` to chromium, firefox and webkit in turn. Use chromium with `POINTPAL_BROWSER_CHANNEL=msedge` for Edge. The run used the isolated 016 and 020A settings from 023A and `POINTPAL_SETTINGS_SHOTS=1` for synthetic captures. In `backend`, run `npm.cmd run openapi:validate` and, with `NODE_ENV=test`, `POINTPAL_016_ISOLATED=1` and `POINTPAL_017_ISOLATED=1`, run `node --test --test-concurrency=1 --test-name-pattern="onboarding defaults" test/020b/invoice-history.test.cjs`.
+
+### Final local evidence
+
+| Check | Result |
+|---|---|
+| Type checks and builds | All three TypeScript configurations passed. Browser build 9.873 s. Production build 7.714 s, 365.40 kB initial and 99.27 kB estimated transfer. No budget change. |
+| Angular | 116/116 in Chrome Headless, 1.574 s including six new pagination cases. |
+| Focused Playwright | 16/16 across four runs of four cases each. Chromium 24.6 s, Firefox 32.0 s, WebKit 28.1 s and Edge 21.1 s. |
+| Settings integration | 1/1 in 6.76 s. Both permitted templates round-trip. Unsupported `thermal-58` and custom IDs returned HTTP 422. |
+| Contract | OpenAPI 3.0.3 passed. 88 operations, 69 paths, 131 schemas and 131 distinct resolved references. |
+
+[Browser checks](../frontend/test/browser/thermal.spec.cjs) use synthetic settings flags on the read response. The separate existing workflow verifies a real isolated preference save and zero invoices, movements, counters and payments. Preview interaction made no API or font requests. [Pagination tests](../frontend/src/app/features/settings/invoice-preview.spec.ts) cover text reconstruction, grapheme boundaries, item order, continuous mode and one closing block.
+
+- A4 passed at 186 × 273 mm. The maximum inter-state fixture used 25 item pages, one summary and four terms pages. Totals and signoff stayed together. The final footer was reachable.
+- 80 mm passed at 72 mm. A 200-item continuous roll and 58 simulated blocks including closing text were checked. The block count describes this stress fixture only.
+- The 58 mm feasibility test at 48 mm passed in stacked form at 9 pt. It needs more vertical space. It remains disabled and outside the contract.
+- Screen checks covered 320, 360, 768, 1024, 1280 and 1440 CSS pixels, 200% root text at 720 px and 2× CSS zoom. Print-media emulation restored physical CSS widths and removed the editor. Inspected synthetic captures under ignored `frontend/dist/023b` for right edges, digits, signatures, Tamil and Devanagari. Browser toolbar zoom, physical printers and specialist statutory approval remain separate.
+
+### Findings and reruns
+
+Initial width runs passed 3/3 in Chromium and 3/3 in WebKit. Firefox reported inline box clipping in 3/3 cases. Explicit inline blocks gave the number and numeric values measurable bounds. HSN stays with its code. Firefox passed 3/3 on rerun. The next four-browser pass was 16/16, but visual review showed that the 1280 px editor viewport hid the right edge of A4 totals at actual size. Moving side padding to the controls gave the page the full frame. Added frame and mobile edge assertions, rebuilt and repeated all four focused runs. The first Firefox run after this change passed 2/4. The 72 mm capture exceeded the 45 s timeout and the next synthetic signup returned a non-success response before 48 mm checks. The reason for the interruption was unconfirmed. Repeated the same tests against a fresh isolated fixture. The final 133 test executions exclude preliminary runs and prior milestone evidence. No tolerance or timeout was relaxed.
+
+## Prompt 023A invoice payment and activity
+
+21 December 2026 IST · [Frontend implementation](development/BUSINESS-SETTINGS-INVOICE-PAYMENT-ACTIVITY-FRONTEND.md) · T02, T07–T10, T12–T13 and the initial T11 browser surface. No backend application, dependency, schema or OpenAPI changes. The prior backend regression count is excluded.
+
+Run the frontend type checks and builds listed under [Prompt 021](#prompt-021-angular-settings). In the isolated loopback migration 006 harness, set `POINTPAL_016_ISOLATED=1`. For full image coverage also set `POINTPAL_020A_ISOLATED=1` and point `POINTPAL_020A_TEST_ROOT` to a dedicated test directory provisioned per the [private storage guide](development/BUSINESS-SETTINGS-MEDIA-IMPLEMENTATION.md) and [fixture naming guard](../backend/test/020a/fixtures.cjs). Both media cases skip without this explicit opt-in. The [Nest test harness](../frontend/test/browser/backend.cjs) supplies independent payment material in memory only. Each invocation verifies a fresh random synthetic namespace on the dedicated local replica set. No Atlas or ordinary application database access.
+
+Run `node test/browser/run.cjs --reporter=list` for each `POINTPAL_BROWSER_ENGINE` value chromium, firefox and webkit. Add `preferences.spec.cjs` for the focused suite. Chromium also used `POINTPAL_SETTINGS_SHOTS=1`. Traces, automatic failure screenshots and video stayed off. Manual inspection covered the 42 ignored synthetic images under `frontend/dist/023a`, including 320, 360, 768, 1024 and 1440 px, enlarged root text, validation, conflict and keyboard dialogs. Capture guards reject filled protected fields or visible signature images. Actor identifiers are masked. No claim of WCAG or printer certification.
+
+| Check | Local result |
+|---|---|
+| Strict TypeScript and Angular templates | Application, Jasmine and browser configurations passed. The browser bundle built in 7.260 s. |
+| Angular | 110/110 including 32 new cases, Chrome Headless 1.392 s. |
+| Production | 6.319 s, 364.47 kB initial, 98.96 kB estimated transfer, up 0.91 kB initial from 022. No budget configuration change. |
+| OpenAPI | Backend `npm.cmd run openapi:validate` passed for 88 operations, 69 paths, 131 schemas and 131 distinct resolved references. |
+| Full browser runs | Chromium 44/45 in 3.3 min, Firefox 45/45 in 4.0 min, WebKit 44/45 in 3.6 min. The existing 25 Authentication and Personal Account, six 021 and seven 022 workflows passed in every engine. |
+| Final focused 023A runs | Chromium 7/7 in 1.0 min, Firefox 7/7 in 1.1 min, WebKit 7/7 in 1.0 min. All 21 passed. |
+
+The 114 previous-workflow passes came from the full matrix. The final focused runs use the revised Business Activity refresh logic, explicit payment response checks and updated test synchronization. Excluding repeats, 110 Angular and 135 browser cases passed across these runs.
+
+The new workflows check immutable attachment history and dependent visibility, unauthenticated and missing-proof signature denial, single and 200-item synthetic examples, precise integer-paise words, encrypted payment envelopes, independent removals, hidden destinations, safe receipt recovery after a lost bank response, cross-tab conflicts and 26 redacted events across a cursor boundary. The sample test confirms zero Settings calls during preview and zero scoped invoice, movement, payment or counter records. Angular cases cover proof expiry, session and URL cleanup, stale responses, draft isolation and verification purposes.
+
+Development exposed a disabled removal form with no editable controls, a missing file-input label and an editor reset that depended on object identity. Removal now validates explicit intent, the hidden picker is labelled and confirmed saves reset private drafts even if a projection object is reused. The full Chromium run missed the logo save acknowledgement. The test now checks the PUT response and canonical GET separately. WebKit's bank scenario reached the test deadline without identifying the exact step. The test now checks focus before and after cancellation and intercepts only the intended PATCH for response loss. No assertion or timeout was relaxed.
+
+## Prompt 022 fiscal Settings
+
+20 December 2026 IST · [Angular implementation](development/BUSINESS-SETTINGS-TAX-FINANCIAL-NUMBERING-FRONTEND.md) · T03, T05, T06 and applicable T12 and T13 cases. Local Angular, Material and CDK 22.3.3, TypeScript 6.0.3, Node 22.23.5 and Playwright 1.65.2.
+
+Use the frontend type, build and isolation commands under [Prompt 021](#prompt-021-angular-settings). For the focused run use `node test/browser/run.cjs fiscal.spec.cjs --reporter=list`. The final matrix used `node test/browser/run.cjs --reporter=list` sequentially in all three engines with `POINTPAL_016_ISOLATED=1`, a fresh migration 006 namespace per run and isolated loopback MongoDB and Mailpit. No Atlas access. Only the dedicated test containers were stopped after the browser runs. Backend application code was unchanged. The earlier backend suite is excluded from these counts.
+
+| Check | Observed result |
+|---|---|
+| TypeScript, Angular templates | App, Jasmine and browser TypeScript checks passed. Strict production and browser builds passed. |
+| Production bundle | 363.56 kB initial, 98.82 kB estimated transfer, 7.231 s build. Up 0.77 kB from 021. No budget configuration changes. |
+| Angular unit | 78/78 in Chrome Headless including 29 new cases. Three consecutive full passes after fixture isolation in 1.396, 1.145 and 1.182 s. |
+| Chromium | 38/38 in 1.7 min |
+| Firefox | 38/38 in 2.5 min |
+| WebKit | 38/38 in 2.1 min |
+| OpenAPI | Backend `npm.cmd run openapi:validate` passed. 88 operations, 69 paths, 131 schemas and 131 distinct resolved local references. |
+
+Each engine ran 25 Authentication, onboarding and Personal Account scenarios, six prior Settings scenarios and seven new fiscal scenarios. Total 114 browser and 78 unit executions, excluding reruns. Persistent assertions cover both registration states and addresses, financial defaults, exact rate strings, predecessor identity, exclusive retirement and series formats. Synthetic history and consumed counters arriving during edits caused real refusals. Dropping a committed numbering response recovered the receipt with one write. Preview and save left counters empty. The cross-tab test changed the shared version during verification. A separate simulated 401 required sign-in with zero protected writes.
+
+The initial focused Chromium run exposed missing reactive form submit wiring in the verification dialog. After the fix 7/7 passed in 30.5 s. A later Angular run passed 77/78 when the route spec inherited signed-out state. It now supplies a fresh session and still asserts exactly one Settings read. No timeout or assertion relaxation.
+
+With `POINTPAL_SETTINGS_SHOTS=1`, Chromium captured 37 synthetic images under ignored `frontend/dist/022`. Rendered review included registration, address editing, list, creation, retirement, financial settings, numbering, verification, field errors and conflict feedback. Checks covered 320, 360, 768, 1024 and 1440 CSS pixels, 200% root text at 720 px, control fit, keyboard dismissal and focus return. Manual screen reader, full browser zoom and owner acceptance remain separate. No WCAG certification is implied.
+
+## Prompt 021 Angular Settings
+
+20 December 2026 IST · [Frontend foundation](development/BUSINESS-SETTINGS-FRONTEND-FOUNDATION.md) · T01, T04, applicable client cases from T13 and Authentication regression. Local Angular, Material and CDK 22.3.3, TypeScript 6.0.3, Node 22.23.5 and Playwright 1.65.2. No dependency, backend application, schema or wire changes.
+
+From frontend, run `npm.cmd run typecheck`, `.\node_modules\.bin\tsc.cmd --noEmit -p tsconfig.spec.json`, repeat for `tsconfig.browser-test.json`, then `npm.cmd run test:unit` and `npm.cmd run build`. The browser build uses `.\node_modules\.bin\ng.cmd build --configuration browserTest`. In a fresh loopback MongoDB rs0 and Mailpit project with the built local backend, set `POINTPAL_016_ISOLATED=1`. For each `POINTPAL_BROWSER_ENGINE` value chromium, firefox and webkit run `node test/browser/run.cjs`. Append `settings.spec.cjs` for the focused suite. Each invocation creates and checks a random synthetic namespace through the 016 helpers before starting the test API. Without explicit isolation the existing 005 auth harness omits Settings tests.
+
+The tests read persisted profile and outlet data, check independent V/O increments and unchanged outlet ID, force a real 409 during address copy, and verify receipt reconciliation after losing the committed response. Synthetic HTTP faults cover read failure, session rejection and nested validation. The Angular suite also checks duplicate suppression, key reuse on deliberate retry, scope loss and stale response rejection. OpenAPI validation from backend passed with 88 operations, 69 paths, 131 schemas and 131 distinct local references.
+
+| Check | Observed local evidence |
+|---|---|
+| Strict TypeScript and Angular templates | Application, Jasmine and browser configurations passed. Production build completed in 6.622 s with a 362.79 kB initial bundle. |
+| Angular unit | 49/49 in Chrome Headless, including 14 new Settings cases. |
+| Full Playwright runs during development | Chromium 31/31, Firefox 31/31, WebKit 29/31. All 25 existing Authentication, onboarding and Personal Account cases passed in each engine. WebKit caught focus restoration and ran a new nested validation assertion against the earlier bundle. |
+| Copy regression | A later Chromium timeout recurred when run alone. The test now waits for the destination's own identity field before targeting address inputs shared between screens. Three consecutive isolated Chromium copy runs passed in 19.2 s. No timeout increases. |
+| Final focused Settings runs | Chromium 6/6 in 19.6 s, Firefox 6/6 in 28.1 s and WebKit 6/6 in 23.0 s. All 18 passed with the corrected browser bundle and final assertions. The 75 existing regression passes above came from the earlier full runs. |
+
+All 36 State/UT display entries matched the onboarding catalogue. The credential review traced two synthetic fixture matches to the original tracked auth tests. Screenshots remain ignored. Only the two test containers created for this stage were stopped, retaining the synthetic MongoDB volume.
+
+Review found duplicate field IDs, a redundant initial read, poor header contrast, a WebKit focus difference and missing nested field paths. Fixes include explicit input IDs and dialog return focus, deduplicated loading, mobile module navigation, relative type sizing and allowlisted validation paths. Both editors were inspected in Chromium at 360, 768, 1024 and 1440 CSS pixels, including mobile loading, errors and the discard dialog. Tests also check 320 px profile reflow, 200% root text sizing and keyboard operation. This is partial accessibility evidence. Manual browser zoom, assistive technology and owner acceptance remain separate. No Atlas or hosted workflow ran.
+
+## Prompt 017 · 19 December 2026 IST
+
+[Local profile, outlet and security evidence](development/BUSINESS-SETTINGS-PROFILE-SECURITY-IMPLEMENTATION.md) lists commands, timing, corrections and isolation. Fresh results were 8 focused unit, 20 focused integration/security, 31 Prompt 016 regression, 131 existing backend unit and 96 existing integration executions. Total 286 passed, including the 016 validator parent. No skips. Typecheck, build, OpenAPI 3.0.3 and trace checks passed. Counts remain 88 operations, 69 paths, 131 schemas and 131 distinct local references.
+
+T01, T04, T09, T12, T13 and the onboarding parts of T08/T14 have local backend evidence. Verified secured profile and single outlet, concurrent V/O checks, tenant history and tied cursors, keyed replay and conflict, authorization races, family-scoped replacement and consumption with rollback, connection recovery and final 006 restore. BS-GAP-002 runtime closure passed for synthetic GST and non-GST on both 005 and 006. The browser already submits the supported preset. No browser, hosted CI or Atlas run. Remaining features and full end-to-end acceptance stay planned.
+
+## 015 design checks · 19 December 2026 IST
+
+**Draft evidence only.** The installed backend/scripts/validate-openapi.cjs passed on both the main baseline and the revised OpenAPI 3.0.3 contract. Operations 83 → 88, paths 66 → 69, component schemas 109 → 131 and distinct local references 96 → 131. All local references resolve. Operation IDs are unique and method/path pairs agree with the trace. Five settings operations were revised, six added and one unimplemented PDF preview removed. No runtime code changed.
+
+Compared the parsed baseline and revision, including all 77 other operation definitions apart from the onboarding correction annotation. OnboardingCompletion now excludes nested paymentDetails in the draft. Template remains available to existing invoice reads. The first draft exposed that dependency through a failed reference check. Restoring the shared schema resolved it. Checked all eleven planned Settings operations for security, request bodies, idempotency headers, status families, shared errors and private cache headers. A local AJV shape check passed 38 synthetic positive and negative cases for section unions, versions, thermal selection, number formats, rate bounds, receipt fields, payment redaction and the onboarding exception. Format plugins were disabled for the shape check. Business rules, authorization, actual privacy and transaction behavior require later tests.
+
+Cross-checked the eleven FR-BS requirements, seventeen decisions, six findings, fourteen stages and sixteen test groups. Reviewed the DDD BSON dictionary, index totals, validator deltas and 006 dependency order against the source and historical inventory. No database validator, migration, Atlas connection, application build or regression suite was run. Local Markdown links, fragments, tables and whitespace passed. Credential and sensitive-pattern checks found no unresolved hits after distinguishing numeric limits, CI run IDs and header documentation. Pattern checks cannot establish absence of all sensitive information. The initial untracked analysis is unchanged. No application, workflow, manifest, lockfile or release change.
+
 ## 013-FINAL-MERGE · 18 December 2026 IST
 
 [PR #1](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/1) merged as `c28e6c884cbd36a472fe6f252c4c4ee04e58819d` with the feature tree unchanged. Both the PR and the [initial main run](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/50126774676) passed 351/351 executions each. The [publication record](development/GITHUB-PUBLICATION-v0.2.0.md) separates these runs from the local 369/369 and manual 19/19. All three npm installations in each hosted run passed preflight. PP-CI-001 is closed. The final documentation revision still requires its own hosted run before tagging.
@@ -272,3 +406,151 @@ The original 15 passes, one failure and three pending checks remain unchanged. N
 | Startup | The original backend logs retained their digests. Only the API was restarted. The existing Angular service was reused. The original Mailpit container was stopped and was started in place. Its active inbox was initially empty. The 12 earlier temporary database files remained. Mailpit HTTP returned 200 and SMTP greeted with 220. The stopped local MongoDB service was left untouched. Its offline data could not be rechecked during this run. |
 | Diagnostics | A full in-memory TypeScript output comparison ran out of memory. Targeted checks of the existing build confirmed the three auth routes, timing, shared network classifier, registered filter and worker, logging and disabled automatic DDL. The supported start command launched that build with fresh logs. No forced live error or authenticated mutation was used. At 24 and 87 seconds, seven database sockets matched the three Atlas members, stderr was empty, and no database, poll or sensitive log matches appeared. |
 | Local UI | API liveness, direct readiness and proxied readiness returned 200. Signed-out Edge 159.0.4402.55 rendered the email controls and buttons on login and forgot-password without page errors. No credentials were submitted. The prior 350 automated passes were not rerun for this operational check. |
+
+## Business Settings acceptance matrix
+
+19 December 2026 IST · Prior unversioned validation record → v1.1 planning amendment · D01–D17. Owner approved O01–O12 on 19 December 2026 IST for staged delivery. These are **planned tests** for the [approved requirements](FRD.md#9-business-settings) and [operation trace](API-traceability.md#business-settings-design-trace). Keep prior release evidence separate. Compatibility exceptions and O01–O12 are listed in the [design](development/BUSINESS-SETTINGS-DESIGN-v0.3.0.md). No financial issue, live Atlas tests, real payment data, real identifiers or physical printing.
+
+Use generated users, two tenants representing the existing regular and unregistered shapes, an incomplete signup, synthetic private images and isolated replica-set fixtures. Never export UAT values. Preserve all Authentication tests. For each user workflow include backend unit boundaries, real guarded repository tests, typed Angular reactive forms, browser coverage and owner UAT unless explicitly infrastructure-only. Verify both allowed and denied effects, record changed documents and event counts, and inspect sanitized network and storage metadata.
+
+| ID and coverage | Validation and integration | UI, acceptance and observable result |
+|---|---|---|
+| T01 BS-01 D01 | Unicode lengths, blanks, phone, email, website, clear semantics and forbidden state or identity injection | Edit legal/trade labels then cancel and reload. Profile refreshes, login unchanged. |
+| T02 BS-02 D06 D07 | Synthetic format mismatch, link escape, EXIF, pixel and byte boundary ±1, animation, timeout, crash after each storage transition and duplicate upload | Logo preview, replace and detach. One active binding at most. Held history survives. |
+| T03 BS-03 D02 D17 | Percentage string bounds, forbidden signs, impossible dates, zero classifications, overlapping successors, retirement, both registration directions, state change and GSTIN correction. Race first use against change in both orders. | Regular and unregistered cases. Reject post-use and draft conflicts, recalculate on stale simulation, no assumed catalogue. |
+| T04 BS-04 D01 | Wrong outlet, disabled or duplicate active outlets, V and O conflicts, independent copied address | Confirm copy and later divergence. Same outlet ID, no switch. |
+| T05 BS-05 D03 D04 | Reject mutable precision, invariant bypass, non-GST price mode and payment terms. Verify exact paise and decimal display. | Tier, date and grouping reload. No changes to posted data. |
+| T06 BS-06 D05 D11 | Empty and repeated prefixes, FY boundary, maximum and exhausted sequence, length 16/17, rejected starting number and used-series escape | Synthetic sample has zero counter requests and writes. Simulate allocation rollback only in isolation. |
+| T07 BS-07 D15 | Mandatory visibility, plain text escaping, markup and long strings, invalid binding and default events | Local deterministic A4 preview with no document, network or posting effects. |
+| T08 BS-08 D09 D10 | Reject plaintext onboarding field, malformed IFSC/handle, mask echo and partial groups. Test randomized envelopes, AAD swap, tag/key failure, rotation and restoration | Explicit replace, remove and visibility confirmation. Only masked projection. No QR or payment record. |
+| T09 BS-09 D12 | Rollback with audit failure, no-op, exact actions, changed fields, equal timestamps, foreign cursor, end of pages | No cross-tenant, personal or secret data. Empty, next page and filter reset work. |
+| T10 BS-10 D06 D07 D11 | Repeat T02 with smaller bounds and signature grants. Test generic-route denial and revoke between stage and bind. | Editor access only under proof. Verify blob cleanup and synthetic mark on invoice. |
+| T11 BS-11 D08 D15 | Apply full rendering matrix to both tax contexts with long, multi-page and missing-mark cases | 80 mm required. Record 58 mm trial separately. Verify absent selector and rejected unsupported template. |
+| T12 D11 | Argon2 verification, limits, wrong purpose, displaced tab, replay, 299/300 seconds, earlier family expiry, rotation, logout, reset, password change, disablement and 503 | Password dialog cancel, focus, expiry and explicit retry. No persistent grants or cross-tab sharing. |
+| T13 D14 | Verify policy and statuses on all eleven operations. Cross-tenant, expired identity, missing permission, stale V/O/rate, concurrent writes, audit abort, key mismatch, prior receipt, unknown commit and primary recovery | Typed sections, dirty route, validation errors, 409, 401, lost response, 503 and invalidation. Zero implicit write replays. |
+| T14 D13 | Compare legacy and upgraded synthetic copies, prior ledger, exact index and validator definitions, interrupted DDL, collision, dry run, repeated apply, missing keys and backup recovery | Guarded infrastructure rehearsal only. No changed prior UAT projection, no new automatically created collections. |
+| T15 D06 D09 D11 D12 D14 | Capture synthetic exceptions, no-store on all statuses, private headers, media recovery and dependency review | Inspect logs, history, caches, service workers and browser artifacts for leaks. Verify performance and accessibility budgets. |
+| T16 D16 | Trace all 14 stages and rehearse one heavy suite at a time on the 8 GB host. Preserve Docker volumes and monitor actual commit headroom. | Chromium, Firefox, WebKit then Edge. Each at 360, 768, 1024 and 1440 px. Keyboard, zoom and screen-reader checks. Owner records each manual test result separately. |
+
+### Provisional development targets
+
+Extend FRD §5 for planning. Measure warm loopback API p95 over at least 100 sequential requests per case after ten warmups, both normal and long fields, on a documented isolated dataset with 1,000 audit entries per tenant. Report latency distribution, error rate, fixture and headroom. Exclude password verification and decoding from ordinary save timing. Report separately. Never relax an existing production gate with these proposed budgets.
+
+| Area | Proposed target and measurement |
+|---|---|
+| Read and write | Settings read ≤300 ms, update ≤500 ms, audit page of 25 ≤300 ms. Preserve historical profile p95 360.2 ms versus 300 ms deviation separately. |
+| Upload | p95 ≤5 s end to end for allowed fixtures. One decoder, hard decode timeout 5 s. Logo 2 MiB and 2048², signature 1 MiB and 1600 × 800. Canonical output within same limits. JSON ≤64 KiB, verification ≤4 KiB, multipart ≤purpose cap +16 KiB. |
+| Preview | p95 ≤250 ms for 20 lines and ≤1 s for 200 on 30 local switches per engine. No counter allocation or outbound preview request. |
+| Outage | Known unavailable dependency returns safe 503. Target recovery within 60 s of verified stable primary or restored verified object service, measure first successful scoped read. No silent fallback or replay. |
+| Integrity | Zero unauthorized reads, partial mutations, detached historical references or duplicate committed events for one action. Require all critical paths WCAG 2.2 AA review including manual evaluation. |
+| Backup | Before approved DDL rehearse a coordinated restore in isolation within 60 minutes with zero differences from the protected checkpoint. Include keys and media integrity when present. Production RPO/RTO require separate agreement. |
+
+Production performance, resilience, key custody, shared storage, monitoring, compliance and printer support require separate acceptance evidence. The [plan](development/BUSINESS-SETTINGS-IMPLEMENTATION-PLAN.md#resource-and-regression-protocol) defines sequential validation. Historical Authentication results were 369 local executions, 351 original hosted, 294 distinct and 19 manual. None were rerun for this design.
+
+## Prompt 016 local database infrastructure · 19 December 2026 IST
+
+Owner approved FR-BS-01–11, D01–D17 and O01–O12. See [commands, environment, corrections and scenario evidence](development/BUSINESS-SETTINGS-DATABASE-IMPLEMENTATION.md). On an isolated synthetic replica set, migration 006 installed both nonunique indexes and seven strict/error validator operations. Measured 28 application collections, one ledger, 88 indexes, twelve validators, six applied migrations, sixteen deferred validators and no pending operations. Read-only fingerprints, competing executors, process exit, checkpoint recovery, legacy payment rejection and independent archive restore passed.
+
+Final local runs passed 8 focused unit and 23 focused integration TAP entries (including one parent), plus 131 backend unit and 96 backend integration tests. Both seller modes passed post-006 signup through onboarding and session revocation. Backend typecheck, build and OpenAPI validation passed. The eleven Settings operations remain planned. BS-GAP-002 still needs Prompt 017. No Atlas, hosted CI, frontend or production validation claimed.
+
+The Prompt 016 scope and trace scan covered all 36 paths, 147 local links, 11 planned operations, 24 matching Settings event names, 17 decisions and 16 planned test groups. Git whitespace checks included untracked files. Nine pattern matches were reviewed as local connection builders, existing synthetic test lines, an invalid-domain URI fixture and a BSON numeric boundary. No credential, complete GSTIN, live financial identifier or recovery artifact found in the changed files. The approved npm script was the only manifest change.
+
+## Atlas migration 006 readiness · 19 December 2026 IST
+
+The [017A assessment](development/ATLAS-MIGRATION-006-READINESS.md) matched the live 005 inventory and both seller configurations before and after inspection. All 33 documents present across seven proposed validator targets passed. Three targets were empty. No Atlas writes, exports, restores or regression suites ran. Managed backup capability remains unverified.
+
+## Prompt 018 local backend validation
+
+20 December 2026 IST · [Implementation and scenarios A–G](development/BUSINESS-SETTINGS-TAX-FINANCIAL-IMPLEMENTATION.md) · FR-BS-03 and FR-BS-05 · T03, T05, T09, T12, T13.
+
+Used a fresh loopback-only Compose project with an empty rs0 application namespace, local Mailpit and synthetic fixtures. The existing 016/017 test helpers apply the local migration chain through 006. Run from backend with NODE_ENV=test, POINTPAL_016_ISOLATED=1 and POINTPAL_017_ISOLATED=1 after verifying the isolated primary. Each focused file uses node --test --test-concurrency=1. Run 016 migration before its dependent auth test on the same fresh project.
+
+| Suite or command | Passing executions |
+|---|---:|
+| npm.cmd run test:unit · 10 Jest suites | 131 |
+| npm.cmd run test:integration · 7 Jest suites | 96 |
+| test/016 · guards 4, schema 4, validators 8, migration 11, interruption 2, auth 1 | 30 |
+| test/017 · settings.unit 8, compatibility 4, profile 6, security 10 | 28 |
+| test/018/domain.test.cjs · domain and OpenAPI checks | 7 |
+| test/018/settings.test.cjs · HTTP, database, rollback and races | 12 |
+| Total excluding exploratory reruns | 304 |
+
+All listed suites passed. The initial new contract test encountered the YAML library default alias cap. It now uses the repository validator's options for the trusted local specification. The rerun passed all seven checks. The backend typecheck and build scripts passed. npm.cmd run openapi:validate confirmed OpenAPI 3.0.3 with 88 operations, 69 paths, 131 schemas and 131 distinct resolved local references. The nine-step 006 manifest digest matched the approved value. No migration edits, Atlas connections, backup rehearsals, Angular changes or browser runs.
+
+## Prompt 019 local backend validation
+
+20 December 2026 IST · [Numbering configuration](development/BUSINESS-SETTINGS-NUMBERING-IMPLEMENTATION.md) · FR-BS-06 / AC06 · T06, T09, T12
+
+The isolated Compose project started with a writable rs0 primary on 127.0.0.1 and only the three system databases. Tests used synthetic fixtures and the existing migration 006 helpers. From backend, build first, then use the same isolated test environment and sequential file order as Prompt 018. Run each focused file separately with `node --test --test-concurrency=1`. These Node test files are separate from the top-level Jest scripts.
+
+- [Six domain and contract tests](../backend/test/019/numbering.unit.test.cjs) passed. They cover complete formats, forbidden scope and starting values, ASCII normalization, PR, prefix separation, width 16/17, all ten padding capacities, India FY and century rollover, and the protected PATCH contract.
+- [Eight HTTP and replica-set tests](../backend/test/019/numbering.test.cjs) passed. They cover both registration modes, tenant and proof isolation, receipt recovery, no-op consumption, audit minimization, stale writes, history locks, malformed counters, concurrent retries, conflicting edits and transaction rollback. A future writer double contended on settings in both orders. No issuance or allocation service ran.
+
+| Suite | Passed | Test time |
+|---|---:|---:|
+| npm.cmd run test:unit · 10 Jest suites | 131 | 13.5 s |
+| npm.cmd run test:integration · 7 Jest suites | 96 | 94.2 s |
+| test/016 · guards, schema, validators, migration, interruption, auth | 30 | 57.1 s |
+| test/017 · settings.unit, compatibility, profile, security | 28 | 74.9 s |
+| test/018 · domain, settings | 19 | 52.6 s |
+| test/019 · numbering.unit, numbering | 14 | 53.1 s |
+| Total excluding repeat runs | 318 | |
+
+Test times use Jest and Node runner reports, excluding builds. All suites passed on Node 22.23.5. The integration command emitted the existing experimental VM modules warning. Backend npm.cmd run typecheck and npm.cmd run build passed. After the final API description edit, npm.cmd run openapi:validate and the six numbering unit and contract checks passed again. OpenAPI 3.0.3 has 88 operations, 69 paths, 131 schemas and 131 distinct resolved local references. The two isolated containers were stopped and the synthetic database volume retained. No Atlas access, schema edits, backup rehearsal, browser tests or real posting in this stage.
+
+## Prompt 020A local media validation
+
+20 December 2026 IST · [Private image implementation](development/BUSINESS-SETTINGS-MEDIA-IMPLEMENTATION.md) · FR-BS-02, FR-BS-10 · T02, T10, T12, T13.
+
+The local Windows x64 run used Node 22.23.5, npm 10.9.9 and synthetic inputs. The isolated Compose project started with only system databases on the loopback replica set. No Atlas access, development database mutations, backup rehearsal, browser runs, deployment or hosted CI execution. The local CI preflight suite passed all seven checks. Only the approved backend lock digest changed in that script.
+
+| Regression suite | Passed | Runner time |
+|---|---:|---:|
+| npm.cmd run test:unit · 10 Jest suites | 131 | 18.4 s |
+| npm.cmd run test:integration · 7 Jest suites | 96 | 106.3 s |
+| test/016 · guards, schema, validators, migration, interruption, auth | 30 | 86.1 s |
+| test/017 · settings.unit, compatibility, profile, security | 28 | 113.9 s |
+| test/018 · domain, settings | 19 | 58.7 s |
+| test/019 · numbering.unit, numbering | 14 | 35.5 s |
+| Existing backend total | 318 | |
+
+Run the Node test files from backend individually with `node --test --test-concurrency=1`. Use the isolated 016/017 environment and `POINTPAL_020A_ISOLATED=1`. Set `POINTPAL_020A_TEST_ROOT` to a fresh owner-only non-executable test storage directory named pp020a followed by eight lowercase hex characters. Use a private parent for the sibling junction fixture. No real images or keys are required.
+
+The reviewed lock adds 30 entries with zero pre-existing package changes. The production audit reported zero vulnerabilities. The full audit reported 18 moderate development findings including glob and minimatch in the Jest tree. No forced fixes. npm audit signatures verified 688 registry signatures and 69 attestations. The host npm bundled tar risk is separate and unchanged.
+
+| [Prompt 020A suite](../backend/test/020a/) | Passed | Coverage |
+|---|---:|---|
+| storage.test.cjs | 3 | Disabled and unsafe roots, exclusive creation, missing and corrupt content, tenant and purpose isolation, junction and hard-link denial |
+| codec.test.cjs | 7 | Multipart grammar, spoofing, traversal, encoded limits, transparency and metadata pipeline, malformed and animated content, bomb dimensions, both pixel ceilings, deadline, lease and contract |
+| assets.test.cjs | 4 | PNG and rotated JPEG workflows, visibility, access, signature reads, proof replay and expiry, stale commands, throttling, receipt recovery, immutable history and disabled storage |
+| failure.test.cjs | 6 | Storage failure, aborted binding and audit, retained and held candidates, contention, revocation before promotion and streaming, integrity refusal |
+| New total | 20 | 338 backend tests including regressions, excluding repeated runs and the seven separate CI checks |
+
+The original junction setup could not create a child redirect inside the intentionally flat private store. The test now creates its junction in a separate sibling fixture and verifies rejection without permission changes. The parser checks the exact case-sensitive file field independently of case-insensitive MIME header names. Confirmed write failures attempt immediate rejection. Ambiguous transactions preserve a pending version for reviewed reconciliation.
+
+Backend type checking, production TypeScript compilation and OpenAPI validation passed. OpenAPI 3.0.3 retains 88 operations, 69 paths, 131 schemas and 131 distinct resolved local references. Linux execution, upstream proxy limits, sustained performance, physical purge and coordinated restore were not tested.
+
+## Prompt 020B local backend validation
+
+20 December 2026 IST · [Invoice preferences, payment confidentiality and Settings activity](development/BUSINESS-SETTINGS-INVOICE-PAYMENT-IMPLEMENTATION.md) · T07–T13 backend scope.
+
+Run from backend on the isolated loopback rs0 test environment described in 020A. A fresh Compose project started with system databases only. The existing synthetic helpers verify the target and apply the unchanged migration 006. Reuse the owner-only synthetic media fixture directory. Never load Atlas or real payment material. Run npm.cmd run typecheck, build, openapi:validate, test:unit and test:integration. For each numbered folder run each listed file individually with `node --test --test-concurrency=1 test/<stage>/<file>.test.cjs`.
+
+| Suite | Passed | Coverage |
+|---|---:|---|
+| Backend Jest unit | 131 | 10 existing suites |
+| Backend Jest integration | 96 | 7 existing suites |
+| 016 | 30 | guards, schema, validators, migration, interruption, auth |
+| 017 | 28 | settings.unit, compatibility, profile, security |
+| 018 | 19 | domain, settings. Contract assertion now requires all six implemented PATCH sections |
+| 019 | 14 | numbering.unit, numbering |
+| 020A | 20 | storage, codec, assets, failure |
+| 020B domain | 12 | Defaults, text, closed commands, marks, bank and UPI shapes, key validation, AES-GCM context, masks, eleven-operation contract |
+| 020B payment | 7 | BSON and sentinel inspection, independent destinations, visibility, explicit removal, grant lifecycle, tamper rejection, historical keys |
+| 020B invoice-history | 5 | Both presets, disabled 58 mm, live media and competing removal, timestamp ties, cursor isolation, personal history separation, onboarding handoff |
+| 020B transactions | 4 | Duplicate and competing requests, shared versions, fault injection after encryption, Settings update, audit and receipt, two-event rollback |
+| Total excluding reruns | 366 | 338 prior and 28 new tests |
+
+The final focused runs took 3.5, 34.6, 33.9 and 17.0 seconds respectively. They include the correction that prevents onboarding from accepting public terms the invoice projection would subsequently reject. Prompt 017 settings.unit and compatibility passed again after this change. The strict type check and production build passed. OpenAPI 3.0.3 validates with 88 operations, 69 paths, 131 schemas and 131 distinct resolved local references.
+
+No dependency change, migration edit, Atlas connection, browser test, printer test or backup exercise. Synthetic key tests cover continuity and authentication failure. Operational key custody, fleet-wide usage accounting, recovery exercises and rendering validation remain separate.

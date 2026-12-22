@@ -1,0 +1,49 @@
+<pp-heading title="Invoice Preferences">Choose the layout and optional information for future invoices.</pp-heading>
+<pp-feedback (reload)="reload()" (retry)="retry()" />
+@if (store.snapshot(); as data) {
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <fieldset [disabled]="asset() || store.busy() || store.phase() === 'unresolved'">
+      <section>
+        <div class="row">
+          <h2>Layout and display</h2>
+          <button mat-stroked-button type="button" [attr.aria-expanded]="preview" (click)="preview = !preview">
+            {{ preview ? 'Hide sample' : 'Preview invoice' }}
+          </button>
+        </div>
+        <div class="grid">
+          <pp-choice fieldId="template" label="Invoice template" [control]="f.template">
+            <option value="standard-a4">Standard A4</option>
+            <option value="thermal-80">Thermal 80 mm</option>
+            <option disabled>Thermal 58 mm · unavailable</option>
+          </pp-choice>
+        </div>
+        <div class="checklist">
+          <label class="check"><input type="checkbox" formControlName="showLogo" /> Show logo</label>
+          <label class="check"><input type="checkbox" formControlName="showContact" /> Show contact details</label>
+          <label class="check"><input type="checkbox" formControlName="showSignature" /> Show signature</label>
+          <label class="check"><input type="checkbox" formControlName="amountInWords" /> Amount in words</label>
+        </div>
+        <p class="note">Required invoice details always appear. Signature visibility changes require password verification.</p>
+        @if (!data.hasLogo) { <p class="note">Add a logo in <a routerLink="/settings/business">Business Profile</a> to enable it.</p> }
+        @if (!data.hasSignature) { <p class="note">Add an authorized signature below to enable it.</p> }
+        <p class="note">Bank account · {{ data.payment.showBank ? 'Visible' : 'Hidden' }} &nbsp; UPI · {{ data.payment.showUpi ? 'Visible' : 'Hidden' }}</p>
+        <a mat-button routerLink="/settings/payment">Manage payment visibility</a>
+      </section>
+      @if (preview) {
+        <pp-invoice-preview [invoice]="sample" [bank]="data.payment.showBank"
+          [upi]="data.payment.showUpi" [instructions]="data.payment.instructionsPresent" />
+      }
+      <section>
+        <h2>Public text</h2>
+        <p class="note">Use plain text. Keep payment information in Payment Settings. Leave a field empty to clear it.</p>
+        <pp-notes label="Terms and conditions" field="terms" help="Up to 1,500 characters and 20 lines." [control]="f.terms" />
+        <pp-notes label="Footer notes" field="footer" help="Up to 240 characters and 3 lines." [control]="f.footer" />
+      </section>
+    </fieldset>
+    <footer>
+      <span class="note">{{ !asset() && store.dirty() ? 'Unsaved changes' : '' }}</span>
+      <pp-actions [locked]="locked" [dirty]="!asset() && store.dirty()" [invalid]="form.invalid" (cancel)="cancel()" />
+    </footer>
+  </form>
+  <pp-asset [page]="this" [data]="data" kind="signature" />
+}

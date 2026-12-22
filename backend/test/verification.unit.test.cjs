@@ -72,18 +72,20 @@ test('backoff respects the attempt cap and explicit token expiry', () => {
 });
 
 const database = { available: true, connection: { readyState: 1, db: {
+  collection: () => ({ findOne: async () => null }),
   command: async () => ({ isWritablePrimary: true, setName: 'rs0' }),
 } } };
 
 test('shutdown waits for the running poll and keeps it from claiming further work', async () => {
   let finishSweep;
-  const queue = { sweep: () => new Promise(resolve => { finishSweep = resolve; }), claim: jest.fn() };
+  let entered;
+  const sweeping = new Promise(resolve => { entered = resolve; });
+  const queue = { sweep: () => new Promise(resolve => { finishSweep = resolve; entered(); }), claim: jest.fn() };
   const worker = new AuthEmailWorker(queue, null, null, testConfig(), null, null, null, null, database);
   let finished = false;
   const running = worker.runOnce();
   expect(worker.runOnce()).toBe(running);
-  await Promise.resolve();
-  await Promise.resolve();
+  await sweeping;
   const stopping = worker.onModuleDestroy().then(() => { finished = true; });
   await Promise.resolve();
   expect(finished).toBe(false);
@@ -114,6 +116,7 @@ test('enabled worker polls on the configured timer and cancels scheduled work on
 
 test('an inconclusive primary check blocks sweeping and loss after sweep blocks the claim', async () => {
   const state = { available: true, connection: { readyState: 1, db: {
+    collection: database.connection.db.collection,
     command: jest.fn().mockResolvedValueOnce({ isWritablePrimary: false, setName: 'rs0' })
       .mockResolvedValue({ isWritablePrimary: true, setName: 'rs0' }),
   } } };
