@@ -6,6 +6,7 @@
 
 - Fresh integration 96/96, migration 28/28, Settings 111/111, preflight 7/7, production build and registry audits passed. Hosted CI browser mode passed 26/26 on each engine after one WebKit onboarding test synchronization fix.
 - Hosted CI skips the 34 browser cases that need the isolated local fixture, including all customer cases.
+- Hosted CI passed on the branch, [pull request 3](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/3), main and the `v0.4.0` tag. See the [publication record](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md#publication).
 
 ## Prompt 030 Customer Management integrated acceptance
 

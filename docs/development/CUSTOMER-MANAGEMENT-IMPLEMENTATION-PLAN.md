@@ -106,7 +106,7 @@ Prompt 026 reviewed the local tag and tree, governing documents, six planned API
 
 The local documentation check resolved all 42 relative link occurrences and verified Markdown table widths, CM-01 through CM-12, FR-CUS-01 through FR-CUS-03, eight decisions and 13 planned test groups. The first pass found abbreviated CM references in the test matrix. Expanded them and reran the check successfully. A sensitive-pattern scan and per-file `git diff --no-index --check` found no issues. `git status --porcelain -uall` showed only these two new files, with no staged changes.
 
-**Current handoff** · Owner approval of 029 initiated integrated validation. Review the [T01–T13 evidence](CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md) and complete [manual UAT](CUSTOMER-MANAGEMENT-MANUAL-UAT.md). The owner approved UAT on 25 December and authorized 031 local preparation. See the [release gates](CUSTOMER-MANAGEMENT-RELEASE-READINESS.md). External databases, release operations and deployment remain unauthorized.
+**Current handoff** · Owner approval of 029 initiated integrated validation. Review the [T01–T13 evidence](CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md) and complete [manual UAT](CUSTOMER-MANAGEMENT-MANUAL-UAT.md). The owner approved UAT on 25 December, then authorized 031 and publication of the v0.4.0 pre-release. See the [release gates](CUSTOMER-MANAGEMENT-RELEASE-READINESS.md). External databases and deployment remain unauthorized.
 
 ### Revision history
 
@@ -118,3 +118,4 @@ The local documentation check resolved all 42 relative link occurrences and veri
 | 23 December 2026 IST | 029 | Implemented five guarded routes, typed client, forms, conflict and recovery flows. Local 007 browser coverage uses an isolated schema copy. |
 | 24 December 2026 IST | 030 | Owner approved 029. Local integration and regression, dependency review, benchmarks and UAT handoff recorded separately from release acceptance. |
 | 25 December 2026 IST | 031 | Local release preparation. Publication remains unauthorized. |
+| 25 December 2026 IST | 031 | Owner authorized publication. v0.4.0 pre-release published. |
