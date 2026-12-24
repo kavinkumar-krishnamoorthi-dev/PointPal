@@ -10,7 +10,7 @@ module.exports = defineConfig({
   workers: 1,
   reporter: 'dot',
   preserveOutput: 'never',
-  use: { baseURL: 'http://127.0.0.1:4319', browserName,
+  use: { baseURL: require('./test/browser/ports.cjs').origin, browserName,
     channel: browserName === 'chromium' ? process.env.POINTPAL_BROWSER_CHANNEL || undefined : undefined,
     trace: 'off', screenshot: 'off', video: 'off',
     launchOptions: browserName === 'chromium' ? { args: ['--disable-save-password-bubble'] } : undefined,

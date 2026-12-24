@@ -17,7 +17,11 @@ async function start() {
   // Only synthetic, process-local material in the checked migration 006 harness.
   const mediaRoot = process.env.POINTPAL_020A_ISOLATED === '1'
     ? require('../../../backend/test/020a/fixtures.cjs').root() : undefined;
+  const customers = process.env.POINTPAL_029_ISOLATED === '1';
+  const secret = () => require('node:crypto').randomBytes(32).toString('hex');
   const config = readConfig({ ...process.env, POINTPAL_MEDIA_ROOT: mediaRoot,
+    ...(customers ? { CUSTOMER_ACTIVE_KID: 'browser', CUSTOMER_RECEIPT_KEYRING: 'browser=' + secret(),
+      CUSTOMER_REVIEW_KEY: secret(), CUSTOMER_CURSOR_KEY: secret() } : {}),
     PAYMENT_ACTIVE_KID: 'browser', PAYMENT_KEYRING: 'browser=' + require('node:crypto').randomBytes(32).toString('hex'),
   });
   const module = await Test.createTestingModule({ imports: [AppModule] })

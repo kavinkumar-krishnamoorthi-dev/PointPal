@@ -16,6 +16,15 @@ export async function assertExpansionReady(connection: Connection) {
   const row = await connection.db.collection<{_id:string; appliedAt?:Date}>('_pointpalMigrations')
     .findOne({_id:'006-business-settings-expand'}, {signal:AbortSignal.timeout(2000)});
   if (row && (!(row.appliedAt instanceof Date) || Object.keys(row).length !== 2)) throw new DatabaseUnavailable();
+  // An auth-only installation may predate the expansion. Never accept an orphan successor.
+  if (!row) {
+    const extra=await connection.db.collection<{_id:string}>('_pointpalMigrations')
+      .findOne({_id:{$gte:'006'}},{signal:AbortSignal.timeout(2000)});
+    if(extra) throw new DatabaseUnavailable();
+    return;
+  }
+  const {readiness}=await import('./migrations/incremental/customer-manifest');
+  try { await readiness(connection.db); } catch { throw new DatabaseUnavailable(); }
 }
 
 export async function writablePrimary(connection: Connection) {

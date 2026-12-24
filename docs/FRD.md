@@ -1,5 +1,5 @@
 # PointPal | Functional Requirements Document
-Version 1.1.1 • MVP • Business Settings amendment over approved v1.0
+Version 1.2.0 • Customer Management amendment over v1.1.1
 
 ## 1. Scope and governance
 Approved: India, retail and wholesale, B2B and B2C, GST and non-GST businesses, credit notes and purchase returns, no negative stock, weighted average costing, Angular/NestJS/MongoDB Atlas/AWS/GitHub. Development environment first. Single owner and outlet initially; tenant isolation from day one. All numbered requirements below are MVP unless explicitly marked pending. Detailed rules introduced here are proposed defaults, not additional user approvals.
@@ -321,6 +321,8 @@ Basis: Thought.txt; PointPal planning v0.2 Scope.md and LLD.md; user-approved te
 
 ## Revision history
 
+- 2026-12-25 · v1.2.0 finalizes the Customer Management amendment for [PointPal v0.4.0](releases/v0.4.0.md). CM-01 through CM-12 and D01–D08 are unchanged from 1.2.0-draft. See the [release gates](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).
+
 - 2026-12-22 · v1.1.1 aligns the approved Business Settings design with [PointPal v0.3.0](releases/v0.3.0.md). FR-BS-01 through FR-BS-11 and D01–D17 remain unchanged. See the [release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
 
 - 2026-12-08 ? Approved authentication and onboarding amendment. The original MVP business requirements remain in force.
@@ -400,3 +402,30 @@ No additional outlets, designer, currencies, payment terms, QR, payment integrat
 ### Prompt 017 delivery · 19 December 2026 IST
 
 FR-BS-01 and FR-BS-04 owner profile and single-outlet APIs, FR-BS-09 business history and the recent password verification foundation are available on verified 006 with configured independent keys. The [Prompt 017 implementation](development/BUSINESS-SETTINGS-PROFILE-SECURITY-IMPLEMENTATION.md) records server-only scope, contact clears, same-state replacement, optimistic conflicts and one-time confirmed copy. FR-AUTH-01 now rejects plaintext payment fields during onboarding. Public mutation support is limited to profile and outlet. Future feature commands, browser screens and Atlas rollout remain deferred.
+
+## 10. Customer Management
+
+**Revision 23 December 2026 IST · Prompt 027 · 1.1.1 → 1.2.0-draft.** Owner approved CM D01–D08 with safeguards. This amendment governs customer scope over §§2 and 3.3. See the [decision register and screens](development/CUSTOMER-MANAGEMENT-DESIGN-v0.4.0.md) and [implementation tracker](development/CUSTOMER-MANAGEMENT-IMPLEMENTATION.md). No functionality shipped by this revision.
+
+### Directory and profile requirements
+
+| ID | Behavior | Acceptance |
+|---|---|---|
+| CM-01 · FR-CUS-02 | Show current tenant summaries, default active, separate archived view. Distinguish loading, no data, no matches and error. | AC-CM-01 · With two tenants and mixed states, only the selected tenant partition appears. Detail links survive a page change. |
+| CM-02 · FR-CUS-01 | Require name and registration. Create active at version 1 with unique system ID. Warn before duplicate creation. | AC-CM-02 · A minimal unregistered buyer saves once despite a lost response. No supplied scope or financial value is accepted. |
+| CM-03 · FR-CUS-01 | Read active or archived detail. Correct editable fields on active profiles for future use. Require latest version and preserve omitted fields. | AC-CM-03 · Of two conflicting edits at one version, one commits. The other can be reviewed. Existing snapshots and unrelated buyers stay unchanged. |
+| CM-04 · FR-CUS-01 | Optional individual or business classification, independent of registration, B2B/B2C transaction treatment and pricing. | AC-CM-04 · Save registered individual and unregistered business. Omit or clear kind without changing other fields. |
+| CM-05 · FR-CUS-01 | Regular entry requires matching state and GSTIN. Unregistered forbids GSTIN. Preserve existing composition rows read-only pending specialist review. | AC-CM-05 · Reject missing, invalid and inconsistent tax fields. A valid structural match never claims external verification. No seller settings change. |
+| CM-06 · FR-CUS-01 | Billing and shipping are independently optional. Offer a one-time copy with confirmation before overwrite. | AC-CM-06 · Shipping may differ by state. Omitted PIN works, supplied invalid PIN fails, editing billing after copy leaves shipping unchanged. |
+| CM-07 · FR-CUS-01, FR-BS-05 | Optional retail/wholesale preference overrides the current business default. Clearing restores inheritance. | AC-CM-07 · Changing the default updates inherited projections only. Preserve an explicit preference and any future approved transaction selection. |
+| CM-08 · FR-CUS-02 | Filter status and registration. Search normalized name prefix, exact phone or GSTIN. Use stable sorts and opaque cursor pages. | AC-CM-08 · Equal names paginate once each on stable data. Reject changed, expired and foreign cursors. No raw terms in URLs. |
+| CM-09 · FR-CUS-02 | Confirm archive and restore separately. Exclude archived customers from new selection. Preserve scoped detail, references and activity. Never hard delete. | AC-CM-09 · Archive removes active eligibility. Restore the same ID after current duplicate review. Reject stale transitions and edits while archived. |
+| CM-10 · FR-CUS-01/02 | Warn for matching name, phone or email across both states. Elevate a matching GSTIN to strong warning. Require a deliberate, submission-bound override. | AC-CM-10 · An altered submission or stale review cannot authorize a save. Deliberate confirmation commits the mutation and its override evidence together. |
+| CM-11 · FRD §2 | Show private customer activity in reverse time order. D05 replaces sensitive raw deltas and free text for these events with actor, action, time, field identifiers and revision. | AC-CM-11 · Create, update, archive, restore and override are traceable. No personal values, unrelated events or duplicate events on replay. |
+| CM-12 · FR-CUS-03, FR-SAL-01/02, FR-RPT-02 | Keep scoped buyer selection and immutable issue contracts ready. Optional credit days are future terms only. | AC-CM-12 · Selection rejects archived/foreign IDs. No financial mutation, invented zero, simulated transaction history or repricing of issued records. |
+
+### Input and lifecycle rules
+
+Use the [field contract](development/CUSTOMER-MANAGEMENT-DESIGN-v0.4.0.md#2-field-contract). Name is the personal or legal buyer name. Optional fields include kind, phone, email, notes, tier, credit days and each address. State is conditional for registered buyers. A supplied billing state agrees with the recorded state when both exist. Validate supplied contact and address formats. A change to unregistered explicitly clears a previous GSTIN. Seller onboarding PIN rules remain unchanged. No external verification, place-of-supply inference or statutory certification. Future invoice issue checks its own required fields and tax rules.
+
+No disposable customer is created for an eligible anonymous walk-in. Keep a different legal buyer on a separate profile. Correcting a master never reassigns posted documents. Defer CSV and Excel export under D06 despite the general §2 list convention. No opening balances, limits, payment allocations, collections or posting. The active lookup and synthetic snapshot cover only the customer side of AC-CUS-01/02. Leave actual invoice issue, AC-CUS-03 reconciliation and historical reports open for their owning modules.

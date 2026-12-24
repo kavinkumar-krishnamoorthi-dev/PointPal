@@ -1,5 +1,17 @@
 # Backend dependency security
 
+## Prompt 031 · v0.4.0 development pre-release
+
+25 December 2026 IST · The owner accepted two findings **for the v0.4.0 development pre-release only**: the ten moderate backend development entries and the high severity tar 7.5.22 bundled with npm 10.9.9. The Prompt 030 reassessment below describes the scope and the v0.3.0 table lists the advisories and mitigations. Preserve the pinned toolchain, approved lock digests, preflight and restricted workflow permissions. Stop on any new finding, unexpected distribution, lock mismatch or failed job. This acceptance does not cover production or a later release. Review both items again before either.
+
+## v0.4.0 · Prompt 030 reassessment · 24 December 2026 IST
+
+Fresh npm registry audits ran in both projects with `--omit=dev` and `--include=dev` (JSON, zero fetch retries). The restricted network attempt produced no usable verdict. The registry-enabled run returned zero production findings on both sides and zero in the complete frontend graph. Backend including development packages returned ten moderate entries, zero high or critical. The same three glob/minimatch advisories, installed versions, affected ranges, eight Jest dependants and mitigations in the v0.3.0 table below still apply. Verified the ten installed versions against development-only lock entries. Neither production tree includes glob, minimatch or tar. These counts describe the installed graphs at assessment time.
+
+The separately installed npm CLI still bundles tar 7.5.22 ([high severity archive processing risk](https://github.com/advisories/GHSA-7c32-79xj-j3jp)). Both local preflights recognized the pinned distribution, registry and lock integrity. All seven preflight tests passed. The CLI's `accepted-vulnerable` classification describes the existing allowlist. **No v0.4.0 exception had been granted at this assessment.** The later owner decision is recorded above. Keep archive inputs and test patterns trusted, CI bounded and isolated, credentials out of build workspaces and lock checks intact. No install, update or policy relaxation.
+
+Before any release, remediate and revalidate or obtain new, separately scoped owner decisions on the development graph and host installation risk. Review again before production. See the [release gates](CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).
+
 ## Final local review · 17 December 2026
 
 The [final resume report](FINAL-RESUME-REPORT.md) records zero production findings, five frontend and 18 backend moderate development entries, and clean installed graphs. Advisory identifiers and paths matched the accepted baseline. npm 10.9.9 with bundled tar 7.5.22 remains a restricted exception. The Windows default npm 11.14.1 with tar 7.5.13 was excluded. Hosted verification passed on the PR and merge revisions.

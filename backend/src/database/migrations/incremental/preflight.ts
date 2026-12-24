@@ -7,7 +7,7 @@ import { validators } from './validators';
 import { expected } from './manifest';
 
 // Never include the offending documents, field contents or immutable projection digest in a report.
-export async function checkData(db: mongo.Db, beforeExpansion: boolean) {
+export async function checkData(db: mongo.Db, beforeExpansion: boolean, successor?: Record<string,mongo.Document>) {
   const blockers: Record<string, number> = {};
   const counts: Record<string, number> = {};
   const flag = (key: string, count = 1) => { if (count) blockers[key] = (blockers[key] ?? 0) + count; };
@@ -26,7 +26,7 @@ export async function checkData(db: mongo.Db, beforeExpansion: boolean) {
   const digest = createHash('sha256');
   for (const [name, spec] of expected(9)) {
     const collection = db.collection(name);
-    const rule = validators[name] ?? spec.options.validator;
+    const rule = successor?.[name] ?? validators[name] ?? spec.options.validator;
     if (rule) {
       counts[name] = await collection.countDocuments();
       try { flag('incompatible-' + name, await collection.countDocuments({ $nor: [rule] })); }

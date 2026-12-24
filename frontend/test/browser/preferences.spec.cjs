@@ -108,8 +108,19 @@ test('Signature upload, explicit protected read, replacement and removal never e
   await page.goto('/settings/templates');
   await selectImage(page, false);
   await button(page, 'Upload signature').click();
-  await verify(page, user);
-  await confirm(page);
+  // Like logo uploads, verify server processing and the subsequent UI acknowledgement separately.
+  const saveSignature = async () => {
+    const start = performance.now();
+    const [upload] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith('/settings/assets/signature') && r.request().method() === 'PUT'),
+      verify(page, user),
+    ]);
+    const processed = Math.round(performance.now() - start);
+    expect(upload.status()).toBe(200);
+    await confirm(page);
+    console.log('Signature processing and total ms', processed, Math.round(performance.now() - start));
+  };
+  await saveSignature();
   await page.reload();
   await expect(button(page, 'View signature')).toBeVisible();
   await inspect(page, 'signature');
@@ -136,8 +147,7 @@ test('Signature upload, explicit protected read, replacement and removal never e
   await expect(page.locator('pp-asset img')).toHaveCount(0);
   await selectImage(page, true);
   await button(page, 'Replace signature').click();
-  await verify(page, user);
-  await confirm(page);
+  await saveSignature();
   await button(page, 'Remove signature').click();
   await button(page, 'Review removal of signature').click();
   await button(dialog(page), 'Confirm removal').click();
@@ -186,11 +196,16 @@ async function privateChecks(page, secrets) {
 
 const number = () => '00' + String(randomBytes(4).readUInt32BE()).padStart(10, '0');
 async function bank(page, value) {
+  // The editor moves focus on the next frame. Complete that interaction before typing.
+  await expect(page.locator('#payment-edit')).toBeFocused();
   await page.locator('#holder').fill('Example Owner');
   await page.locator('#bankName').fill('Example Bank');
   await page.locator('#accountNumber').fill(value);
   await page.locator('#confirm').fill(value);
   await page.locator('#ifsc').fill('TEST' + '0' + 'X'.repeat(6));
+  expect(await page.locator('#accountNumber').inputValue() === value).toBe(true);
+  expect(await page.locator('#confirm').inputValue() === value).toBe(true);
+  await expect(save(page)).toBeEnabled();
 }
 function sealed(group) {
   return !!group && group.schema === 1 && group.nonce.length() === 12 &&

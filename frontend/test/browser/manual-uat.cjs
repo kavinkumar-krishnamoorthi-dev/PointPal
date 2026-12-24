@@ -7,6 +7,7 @@ const { createServer } = require('node:net');
 const { setTimeout: delay } = require('node:timers/promises');
 const { request } = require('@playwright/test');
 const { registerViaApi, ORIGIN, API, ACTIVE_HEADERS } = require('./owner.cjs');
+const { webPort, backendPort } = require('./ports.cjs');
 
 async function available(port) {
   const probe = createServer();
@@ -31,13 +32,7 @@ async function seed(regular) {
   }
 }
 
-async function launch() {
-  if (['POINTPAL_024_UAT', 'POINTPAL_016_ISOLATED', 'POINTPAL_020A_ISOLATED'].some(k => process.env[k] !== '1'))
-    throw new Error();
-  await available(4319);
-  await available(3319);
-  require('node:fs').accessSync(join(__dirname, '../../dist/pointpal/browser/index.html'));
-  require('../../../backend/test/020a/fixtures.cjs').root();
+async function prepareSettings() {
   const { fresh, invoke } = require('../../../backend/test/016/helpers.cjs');
   const cleanup = [];
   try {
@@ -48,6 +43,17 @@ async function launch() {
   } finally {
     for (const close of cleanup) await close();
   }
+}
+
+async function launch() {
+  if (['POINTPAL_024_UAT', 'POINTPAL_016_ISOLATED', 'POINTPAL_020A_ISOLATED'].some(k => process.env[k] !== '1'))
+    throw new Error();
+  await available(webPort);
+  await available(backendPort);
+  require('node:fs').accessSync(join(__dirname, '../../dist/pointpal/browser/index.html'));
+  require('../../../backend/test/020a/fixtures.cjs').root();
+  if (process.env.POINTPAL_029_ISOLATED === '1') await require('./customer-fixture.cjs')();
+  else await prepareSettings();
 
   const server = fork(join(__dirname, 'serve.cjs'), { windowsHide: true, stdio: ['ignore','ignore','ignore','ipc'] });
   const stop = () => { if (server.connected) server.send('stop'); };

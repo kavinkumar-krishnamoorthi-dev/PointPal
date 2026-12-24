@@ -37,7 +37,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value, (_, v) => v && typeof v === 'object' && !Array.isArray(v)
     ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
 }
-function signature(spec: Spec) {
+export function signature(spec: Spec) {
   return canonical([spec.options, spec.indexes.map(({background, ...i}) =>
     ({spec:i, keys:Object.entries(i.key)})).sort((a,b) => a.spec.name.localeCompare(b.spec.name))]);
 }
@@ -48,19 +48,20 @@ export type Entry = { _id: string; appliedAt?: Date; runId?: string; dataDigest?
   state?: 'applying' | 'failed'; ordinal?: number; attempt?: number; startedAt?: Date; heartbeat?: Date;
   operation?: string; verifiedAt?: Date; history?: { step: string; completedAt: Date; attempt: number }[] };
 export const book = (db: mongo.Db) => db.collection<Entry>(ledger);
-export function validControl(row: Entry) {
+export function validControl(row: Entry, version = {migrationId,checksum,from:ids[4],labels}) {
+  const {migrationId:target,checksum:digest,from,labels:sequence}=version;
   const n = row.ordinal;
-  return row._id === migrationId && row.checksum === checksum && row.from === ids[4]
+  return row._id === target && row.checksum === digest && row.from === from
     && Object.keys(row).every(k => ['_id','dataDigest','checksum','from','state','runId','attempt','ordinal','startedAt','heartbeat','operation','verifiedAt','history'].includes(k))
     && typeof row.dataDigest === 'string' && /^[0-9a-f]{64}$/.test(row.dataDigest)
     && typeof row.runId === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(row.runId)
     && ['applying','failed'].includes(row.state!) && Number.isSafeInteger(row.attempt) && row.attempt! > 0
     && row.startedAt instanceof Date && row.heartbeat instanceof Date && row.startedAt <= row.heartbeat
-    && typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= steps.length
-    && row.operation === (labels[n] ?? 'verify') && Array.isArray(row.history) && row.history.length === n
+    && typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= sequence.length
+    && row.operation === (sequence[n] ?? 'verify') && Array.isArray(row.history) && row.history.length === n
     && (n === 0 ? row.verifiedAt === undefined : row.verifiedAt instanceof Date
       && row.verifiedAt.getTime() === row.history[n-1]?.completedAt?.getTime())
-    && row.history.every((item,i) => item.step === labels[i] && item.completedAt instanceof Date
+    && row.history.every((item,i) => item.step === sequence[i] && item.completedAt instanceof Date
       && item.completedAt >= (i ? row.history![i-1].completedAt : row.startedAt!)
       && item.completedAt <= row.heartbeat! && (!i || item.attempt >= row.history![i-1].attempt)
       && Number.isSafeInteger(item.attempt) && item.attempt > 0 && item.attempt <= row.attempt! && Object.keys(item).length === 3);

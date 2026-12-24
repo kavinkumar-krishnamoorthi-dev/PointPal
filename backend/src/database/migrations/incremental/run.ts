@@ -1,3 +1,4 @@
+import { runCustomers } from './customers';
 import { randomUUID } from 'node:crypto';
 import { mongo } from 'mongoose';
 import { ensure } from '../../atlas/guards';
@@ -6,10 +7,11 @@ import { book, checksum, Entry, inspect, labels, majority, migrationId, steps } 
 import { checkData } from './preflight';
 import { checkedDatabase, Evidence, parseCommand } from './target';
 
-export type Checkpoint = (phase: 'before' | 'installed' | 'verified' | 'recorded' | 'finalizing' | 'committed', ordinal: number) => Promise<void>;
+export type Checkpoint = (phase: 'batch' | 'before' | 'installed' | 'verified' | 'recorded' | 'finalizing' | 'committed', ordinal: number) => Promise<void>;
 
 export async function runIncremental(client: mongo.MongoClient, argv: string[], env: NodeJS.ProcessEnv,
   evidence?: Evidence, checkpoint?: Checkpoint) {
+  if(argv[0]==='--local-028') return runCustomers(client,argv,env,evidence,checkpoint);
   const command = parseCommand(argv, env);
   ensure(!checkpoint || command.target === 'local', 'no-atlas-hooks');
   const db = await checkedDatabase(client, command);

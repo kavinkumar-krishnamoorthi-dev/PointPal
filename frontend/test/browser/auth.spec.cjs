@@ -435,6 +435,8 @@ test('verified owner completes non-GST setup, edits review and restores business
   await captureSetup(page, 'review');
   await page.getByRole('button', { name: 'Edit business details' }).click();
   await expect(page.getByLabel('PIN code')).toHaveValue('600001');
+  // The wizard focuses the step heading on the next frame. Typing earlier can lose the entry.
+  await expect(page.getByRole('heading', { name: /Step 1 of 4/ })).toBeFocused();
   await page.getByLabel('Business name').fill('Updated synthetic business');
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByLabel('GST registration')).toHaveValue('unregistered');

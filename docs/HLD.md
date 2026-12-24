@@ -1,5 +1,5 @@
-# PointPal | High-Level Design v1.1.1
-Business Settings revision over the 6 December 2026 baseline, which supersedes HLD v0.2.
+# PointPal | High-Level Design v1.2.0
+Customer Management design over Business Settings v1.1.1 and the 6 December 2026 baseline.
 
 ## 1. Scope and decisions
 FRD v1.0 approved subject to pending validations. India, INR, retail/wholesale, B2B/B2C, GST/non-GST, returns, no negative stock, weighted average. Single owner/outlet initially; tenant-ready. Angular/TypeScript, NestJS/Node, Mongoose/MongoDB Atlas, AWS, GitHub. Modular monolith, REST /api/v1. No mobile, offline, subscriptions, full accounting or statutory filing in MVP. DDD v1.0 is authoritative for storage; FRD for behavior.
@@ -68,6 +68,8 @@ Dev only: private GitHub monorepo, proposed main/develop/feature branches, prote
 GST statutory review (composition, cess, reverse charge, HSN, rounding, input credit, e-invoice/e-way bill and credit timing); unsupported transactions blocked. Confirm AWS budget/region, branch policy, opening balances, templates, walk-in settlement, credit allocation, backdating, precision, retention. Local dashboard and competitor research pending. No code, Git push, cloud provisioning or compliance certification. DDD and LLD v1.0 contain technical proposals for review.
 
 ## Revision history
+
+- 2026-12-25 · v1.2.0 finalizes the Customer Management amendment for [PointPal v0.4.0](releases/v0.4.0.md). CM-01 through CM-12 and D01–D08 are unchanged from 1.2.0-draft. See the [release gates](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).
 
 - 2026-12-22 · v1.1.1 aligns the approved Business Settings design with [PointPal v0.3.0](releases/v0.3.0.md). FR-BS-01 through FR-BS-11 and D01–D17 remain unchanged. See the [release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
 
@@ -171,3 +173,20 @@ sequenceDiagram
 ### Prompt 017 backend boundary · 19 December 2026 IST
 
 SettingsModule reuses AuthModule, the default-deny guards and DatabaseModule. The [Prompt 017 implementation](development/BUSINESS-SETTINGS-PROFILE-SECURITY-IMPLEMENTATION.md) separates the query projection, profile and outlet commands, transactional receipts, audit history and Auth-owned password verification. Independent server keys authenticate receipts and cursors. Missing keys or incomplete database infrastructure prevent Settings access. Authentication remains compatible with 005. No automatic migration, additional service, external storage or Atlas connection is required.
+
+## 9. Customer Management
+
+**Revision 23 December 2026 IST · Prompt 027 · 1.1.1 → 1.2.0-draft.** CM D01–D08 approved. [FRD §10](FRD.md#10-customer-management) defines the behavior. The boundary below extends the existing monolith.
+
+| Boundary | Ownership and trust |
+|---|---|
+| Angular business shell | Guarded lazy customer feature. Same-origin typed API client, ephemeral form state and safe projected responses. Session changes clear data. Navigation grants no API authority. |
+| NestJS CustomersModule | Own customer inputs, identity, matching, lifecycle, access to profile history and active selection. Use the existing guard, live actor and business permissions. Controllers delegate to command and query services. |
+| Authentication | Resolve family, current actor, verified user, active tenant, membership, authorized outlet and complete onboarding. Fence writes in the transaction. Customers remain tenant-wide. No outlet or tenant selection from the client. |
+| Settings | Supply a minimal read of the current default tier through a module service using the same scoped session. Keep seller, outlet, verification, financial preferences and payment data outside customer commands. |
+| MongoDB | Customer master, append-only customer events and scoped receipts commit in one transaction. Use versioned readiness per [007 design](development/CUSTOMER-MANAGEMENT-MIGRATION-DESIGN.md). No boot-time DDL or automatic fallback on drift. |
+| Future Sales and Reports | Sales calls active selection and revalidates buyer state at issue. Sales owns immutable party snapshots. Reports and transaction history read authorized posted sources. No bidirectional repository dependency or provisional balance store. |
+
+The directory uses Bearer authority and rejects untrusted supplied Origin. Keep credentials, review proofs, contacts and search terms out of diagnostics and shared caches. Use separate customer receipt, cursor and review key purposes. Feed only projected customer changes to the authorized customer activity view. Personal and Settings history stay isolated. Existing authorization, infrastructure and error boundaries remain in force. No new service, external GST query, media channel or export pipeline is introduced.
+
+[LLD §11](LLD.md#11-customer-management) defines command ordering and failure handling. [DDD §14](DDD.md#14-customer-management) defines storage. The [design register](development/CUSTOMER-MANAGEMENT-DESIGN-v0.4.0.md) covers screens and verification.

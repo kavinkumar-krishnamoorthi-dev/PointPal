@@ -1,3 +1,4 @@
+import { local007 } from './customers';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { parse } from 'dotenv';
@@ -29,7 +30,7 @@ async function main() {
     if (argv[1] === 'apply') env.ATLAS_MIGRATION_URI = file.ATLAS_MIGRATION_URI;
     else env.MONGODB_URI = file.MONGODB_URI;
   }
-  const command = parseCommand(argv,env);
+  const command = argv[0]==='--local-028'?local007(argv,env):parseCommand(argv,env);
   const proof = command.mode === 'apply' ? await confirm(command) : undefined;
   const client = atlas ? atlasClient(command,env) : localClient('pointpal_test_016');
   try {
