@@ -1,6 +1,6 @@
 # PointPal Customer Management implementation tracker
 
-24 December 2026 IST · Prompt 030 · v0.4.0 integrated acceptance
+25 December 2026 IST · Prompt 031 · v0.4.0 development pre-release published
 
 Prompt 027 baseline verified local main, origin/main tracking ref and peeled v0.3.0 at `b84aa3b55a54ec7cc4e62f14e63312c4d1d3552e`. Created local feature/customer-management from main. Both Prompt 026 files retained. Prompt 028 verified isolated local databases only.
 
@@ -13,7 +13,7 @@ Prompt 027 baseline verified local main, origin/main tracking ref and peeled v0.
 | 028 | Owner approved | [Database, backend and regression evidence](CUSTOMER-MANAGEMENT-BACKEND-IMPLEMENTATION.md) |
 | 029 | Owner approved | [Five Angular screens and workflow evidence](CUSTOMER-MANAGEMENT-FRONTEND-IMPLEMENTATION.md) |
 | 030 | Owner UAT approved 25 December 2026 IST | [Integrated evidence](CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md), [manual UAT](CUSTOMER-MANAGEMENT-MANUAL-UAT.md), [open gates](CUSTOMER-MANAGEMENT-RELEASE-READINESS.md) |
-| 031 | Local preparation, commit, branch push and pull request authorized 25 December 2026 IST. Merge, tag and release not authorized | [Release notes](../releases/v0.4.0.md), [release gates](CUSTOMER-MANAGEMENT-RELEASE-READINESS.md) |
+| 031 | Development pre-release published 25 December 2026 IST. Deployment and Atlas not authorized | [Release notes](../releases/v0.4.0.md), [release gates](CUSTOMER-MANAGEMENT-RELEASE-READINESS.md) |
 
 ## Delivery trace
 
@@ -78,6 +78,8 @@ See [Prompt 028 backend validation](CUSTOMER-MANAGEMENT-BACKEND-IMPLEMENTATION.m
 See the [integrated validation matrix](CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md#coverage-and-evidence) for T01–T13. The test harness now checks persisted customer versions and private history and can launch owner UAT from verified 007 metadata. An uninterrupted 24 December repeat passed all 60 browser cases on each engine and all six performance targets with zero errors. Earlier interruptions matched logged host standby periods. The owner approved UAT on 25 December without itemized results. The owner then accepted both security findings for the development pre-release only.
 
 ## Revision history
+
+25 December 2026 IST · Prompt 031 · Published the v0.4.0 pre-release and recorded hosted CI results.
 
 25 December 2026 IST · Prompt 031 · Local release preparation. Version records, release notes and risk acceptance added.
 

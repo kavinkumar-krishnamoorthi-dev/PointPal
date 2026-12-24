@@ -1,6 +1,6 @@
 # Customer Management v0.4.0 · release readiness
 
-25 December 2026 IST · Prompt 031 · **Owner UAT and development pre-release risk acceptance recorded. Pull request authorized. Merge, tag and release not authorized.** See the [release notes](../releases/v0.4.0.md).
+25 December 2026 IST · Prompt 031 · **[v0.4.0 development pre-release](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/releases/tag/v0.4.0) published.** Deployment and Atlas not authorized. See [publication](#publication). See the [release notes](../releases/v0.4.0.md).
 
 [Integration, regression and performance](CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md) · [Manual checklist](CUSTOMER-MANAGEMENT-MANUAL-UAT.md) · [Security reassessment](DEPENDENCY-SECURITY.md) · [Implementation tracker](CUSTOMER-MANAGEMENT-IMPLEMENTATION.md)
 
@@ -29,6 +29,28 @@
 1. **Closed 25 December 2026 IST.** The owner [approved UAT](CUSTOMER-MANAGEMENT-MANUAL-UAT.md#owner-approval) overall. Individual results, browsers and devices were not itemized and no defect was reported. This approval does not cover items 2 to 4.
 2. Accept or resolve the remaining accessibility and environment limitations in the integrated record. The local performance gate is met.
 3. **Closed 25 December 2026 IST for the development pre-release.** The owner accepted both findings. No v0.3.0 exception transfers. Reassess on any dependency or toolchain change, before release and before production.
-4. Prompt 031 local preparation was authorized on 25 December 2026 IST. The owner then authorized one local commit, the feature branch push and a pull request to main, conditional on passing reruns. Merge, tag, release publication and deployment each await explicit owner authorization.
+4. Prompt 031 local preparation was authorized on 25 December 2026 IST. The owner then authorized one local commit, the feature branch push and a pull request to main, conditional on passing reruns. The owner later authorized the merge, tag and pre-release, each conditional on passing CI. Deployment and Atlas changes still await explicit owner authorization.
 
 External migrations require independent approval and guarded execution. Production also requires operational key custody, retention and recovery checks, appropriate tax and accessibility review and authorization for each deferred collection before writes. Local UAT grants none of these permissions.
+
+## Publication
+
+25 December 2026 IST · Prompt 031 · Owner authorized each step.
+
+| Step | Result |
+|---|---|
+| Release commit | `3cbeaed7a03606e5d4dfef5a62b7a8dbae8e6479` |
+| Pull request | [#3](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/3) merged as `5d588a45ad3f50e8d481787fc3d29c19997ad4f4`, with a tree identical to the release commit |
+| Tag | Annotated `v0.4.0` on the merge commit |
+| Release | [Development pre-release](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/releases/tag/v0.4.0), 01:31 IST |
+
+| Hosted CI run | Commit | Result |
+|---|---|---|
+| [Branch push](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51655161584) | `3cbeaed` | Passed |
+| [Pull request](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51655167658) | `3cbeaed` | Passed |
+| [Main](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51656029413) | `5d588a4` | Passed |
+| [Tag](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51656879627) | `5d588a4` | Passed |
+
+Each run passed 131 backend unit tests, 96 integration tests and 26 browser cases on each of three engines. Each skipped the 34 browser cases that need the isolated local fixture, including all customer cases. Those have local evidence only.
+
+This record was added after the tag, so documents inside `v0.4.0` show the earlier authorization state. No deployment and no Atlas access took place.
