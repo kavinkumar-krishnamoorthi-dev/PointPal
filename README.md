@@ -14,7 +14,7 @@ Use independent Settings receipt and cursor keys, a separate payment keyring and
 
 ### Customer Management prerequisites
 
-Customer operations require completed **007-customer-management-expand** and the four independent CUSTOMER_ settings in `backend/.env.example`. The 007 runner accepts isolated local test databases only. See the [backend guide](docs/development/CUSTOMER-MANAGEMENT-BACKEND-IMPLEMENTATION.md#configuration-and-database-safety). Atlas 007 remains deferred.
+Customer operations require completed **007-customer-management-expand** and the four independent CUSTOMER_ settings in `backend/.env.example`. The 007 runner accepts isolated local test databases and, with separate owner approval, the pinned Atlas Sandbox. See the [upgrade runbook](docs/development/ATLAS-UPGRADE-006-007-RUNBOOK.md) and [backend guide](docs/development/CUSTOMER-MANAGEMENT-BACKEND-IMPLEMENTATION.md#configuration-and-database-safety). Atlas 007 remains deferred.
 
 ## Windows setup (PowerShell)
 

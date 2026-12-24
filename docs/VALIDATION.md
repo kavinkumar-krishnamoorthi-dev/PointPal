@@ -1,5 +1,11 @@
 # Validation
 
+## Atlas upgrade preparation
+
+25 December 2026 IST · [Runbook and evidence](development/ATLAS-UPGRADE-006-007-RUNBOOK.md#local-evidence)
+
+- Guarded 007 Atlas target added. Unit 131/131, migration 28/28 and customer 41/41 passed locally, including four new tests. A synthetic backup, restore and 006 to 007 upgrade succeeded. No Atlas change.
+
 ## Prompt 031 v0.4.0 release candidate
 
 25 December 2026 IST · [Results and defect analysis](development/CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md#release-candidate-verification)

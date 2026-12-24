@@ -79,6 +79,8 @@ See the [integrated validation matrix](CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATIO
 
 ## Revision history
 
+25 December 2026 IST · Post-release · Prepared the guarded 007 Atlas target and [upgrade runbook](ATLAS-UPGRADE-006-007-RUNBOOK.md). No Atlas change.
+
 25 December 2026 IST · Prompt 031 · Published the v0.4.0 pre-release and recorded hosted CI results.
 
 25 December 2026 IST · Prompt 031 · Local release preparation. Version records, release notes and risk acceptance added.
