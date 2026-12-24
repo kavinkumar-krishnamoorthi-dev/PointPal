@@ -22,7 +22,7 @@ export const routes: Routes = [
   { path: '', canActivate: [authenticatedRoute, completedOnboarding], canActivateChild: [completedOnboarding],
     loadComponent: () => import('./layouts/business-shell').then(module => module.BusinessShell), children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/page').then(x => x.Page) },
-      { path: 'customers', loadComponent: () => import('./features/customers/page').then(x => x.Page) },
+      { path: 'customers', loadChildren: () => import('./features/customers/customer.routes').then(x => x.customerRoutes) },
       { path: 'suppliers', loadComponent: () => import('./features/suppliers/page').then(x => x.Page) },
       { path: 'products', loadComponent: () => import('./features/products/page').then(x => x.Page) },
       { path: 'sales', loadComponent: () => import('./features/sales/page').then(x => x.Page) },

@@ -1,5 +1,40 @@
 # Validation
 
+## Prompt 031 v0.4.0 release candidate
+
+25 December 2026 IST · [Results and defect analysis](development/CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md#release-candidate-verification)
+
+- Fresh integration 96/96, migration 28/28, Settings 111/111, preflight 7/7, production build and registry audits passed. Hosted CI browser mode passed 26/26 on each engine after one WebKit onboarding test synchronization fix.
+- Hosted CI skips the 34 browser cases that need the isolated local fixture, including all customer cases.
+
+## Prompt 030 Customer Management integrated acceptance
+
+24 December 2026 IST · [Integrated evidence](development/CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md) · [Release gates](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md) · [Manual UAT](development/CUSTOMER-MANAGEMENT-MANUAL-UAT.md)
+
+- 538 distinct non-browser tests passed: 403 backend, 128 Angular and seven CI preflight. All 60 browser cases passed on Chromium, Firefox and WebKit in one uninterrupted run each. Four earlier browser failures and their corrections remain recorded separately.
+- The representative workload completed 7,440 requests with zero errors. All six p95 values fell between 297.9 and 317.6 ms. Three earlier attempts failed during logged Windows standby periods.
+- Migration calls ran only in isolated automated fixtures. No Atlas access. Two older empty-namespace 016 scenarios rely on Prompt 028 evidence.
+- The owner approved UAT on 25 December without itemized results. The owner accepted the development dependency and host npm findings for the v0.4.0 pre-release only. Assistive technology checks remain open.
+
+## Prompt 029 Customer Management Angular
+
+23 December 2026 IST · [Frontend implementation and verification](development/CUSTOMER-MANAGEMENT-FRONTEND-IMPLEMENTATION.md) · [Delivery tracker](development/CUSTOMER-MANAGEMENT-IMPLEMENTATION.md)
+
+- Strict application, browser-test and Jasmine type checks passed. Production and browserTest builds passed. Initial production size 365.82 kB, up 0.42 kB. The lazy customer route is 49.54 kB raw.
+- Karma passed 128/128. All 59 Playwright cases have passing results on each of Chromium, Firefox and WebKit, including ten customer scenarios. The 177 distinct combinations include focused reruns. Chromium originally passed 57/58, then passed both separated scenarios and the full ten-case customer file. Firefox passed 59/59 together. WebKit passed 55/59, then 6/6 in the affected Settings file after a timing interruption. Its cause remains unconfirmed.
+- Corrected cross-tab logout navigation and directory cursor retention. Checked post-commit response loss, deliberate retry, conflicts, expired confirmation, archive and restore review, scoped activity, route protection, 320 px reflow and enlarged text. Nine masked synthetic captures are under the ignored frontend/dist/029/ path.
+- Browser tests used a verified local 007 schema and terminal ledger copied to empty test namespaces. No source business records copied, no migration execution and no Atlas access. Integrated acceptance and owner UAT remain pending.
+
+## Prompt 028 Customer Management backend
+
+23 December 2026 IST · [Implementation, commands, corrections and measurements](development/CUSTOMER-MANAGEMENT-BACKEND-IMPLEMENTATION.md) · [Tracker](development/CUSTOMER-MANAGEMENT-IMPLEMENTATION.md)
+
+- Local evidence totals 405 passing tests excluding reruns. Jest unit 131, Jest integration 96, migration 006 including onboarding 30, Business Settings and boundaries 111, focused customer cases 36 and representative workload 1. Strict TypeScript and production build passed. No Angular changes or browser tests in this backend milestone.
+- Verified isolated 006 → 007 and repeat-apply behavior, interrupted backfill, DDL recovery, malformed writes, rollback and a lost response following commit. Observed 28 application collections and one ledger, 29 automatic and 65 secondary indexes, 13 validators, seven completed migrations and zero pending steps. The synthetic BSON restore rehearsal used a second isolated schema. The distinct Docker archive test was unavailable.
+- OpenAPI 3.0.3 passed with 93 operations, 74 paths, 142 schemas and 153 local references. Verified ten implemented customer operations, 30 CM links, 45 structural cases and unchanged unrelated contracts.
+- The initial late-page explain showed a blocking sort. The corrected workload exercised all six indexes across 13 plans with no collection scan or blocking sort. Preserve earlier timeout and detail/review budget misses. The standalone rerun measured 7,440 responses with zero errors or timeouts. All six p95 values fell between 325.5 and 344.8 ms. Repeat in integrated acceptance.
+- No Atlas access or publication. Owner review precedes Prompt 029. The prior pre-release exceptions below remain historical.
+
 ## Prompt 025A security acceptance
 
 22 December 2026 IST · [Owner decision and limits](development/BUSINESS-SETTINGS-RELEASE-READINESS.md#prompt-025a-decision) · [Advisories and controls](development/DEPENDENCY-SECURITY.md#prompt-025a--v030-development-pre-release)

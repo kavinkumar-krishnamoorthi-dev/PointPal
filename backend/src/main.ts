@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse } from 'yaml';
 import { AppModule } from './app.module';
-import { NextFunction, Request, Response } from 'express';
+import { json, NextFunction, Request, Response } from 'express';
 import { DtoValidationError, requestContext } from './common/http';
 import { readConfig } from './config/config';
 
@@ -37,11 +37,14 @@ export function configureApp(app: INestApplication) {
     response.setHeader('Cache-Control', 'no-store');
     next();
   });
-  app.use('/api/v1/settings', (_request: Request, response: Response, next: NextFunction) => {
+  app.use(['/api/v1/settings','/api/v1/customers'], (_request: Request, response: Response, next: NextFunction) => {
     response.setHeader('Cache-Control', 'private, no-store');
     next();
   });
   app.use(requestContext);
+  // A named jsonParser on a subpath prevents Nest registering its global body parser.
+  const customerJson=json({limit:32768});
+  app.use('/api/v1/customers',(req:Request,res:Response,next:NextFunction)=>customerJson(req,res,next));
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true, forbidNonWhitelisted: true, forbidUnknownValues: true, transform: true,

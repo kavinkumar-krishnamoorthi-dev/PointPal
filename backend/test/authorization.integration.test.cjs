@@ -323,7 +323,8 @@ test('parallel owners retain separate contexts, logout invalidates only that fam
   await onboarding('GET', a).expect(401);
   await onboarding('GET', { jwt: otherDevice.body.accessToken }).expect(200);
   await onboarding('GET', b).expect(200);
-  await http().get('/api/v1/customers').expect(404);
+  await http().get('/api/v1/customers').expect(401);
+  await http().get('/api/v1/unregistered-business-route').expect(404);
   await http().get('/api/v1/health').expect(200);
   await http().get('/api/v1/health/ready').expect(200);
 });

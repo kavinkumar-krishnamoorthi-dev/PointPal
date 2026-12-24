@@ -3,9 +3,11 @@
 export type PaymentKeys = { active:string; keys:ReadonlyMap<string,Buffer> };
 
 export function paymentKeys(env:NodeJS.ProcessEnv, independent:readonly Buffer[]):PaymentKeys|undefined {
-  const active = env.PAYMENT_ACTIVE_KID;
-  const ring = env.PAYMENT_KEYRING;
-  const invalid = () => new Error('Invalid payment key configuration');
+  return readKeyRing('payment',env.PAYMENT_ACTIVE_KID,env.PAYMENT_KEYRING,independent);
+}
+
+export function readKeyRing(purpose:string,active:string|undefined,ring:string|undefined,independent:readonly Buffer[]):PaymentKeys|undefined {
+  const invalid = () => new Error('Invalid '+purpose+' key configuration');
   if (active === undefined && ring === undefined) return;
   if (!active || !ring) throw invalid();
   const keys = new Map<string,Buffer>();

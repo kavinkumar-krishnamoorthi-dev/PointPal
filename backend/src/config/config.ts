@@ -1,7 +1,7 @@
 ﻿import { Buffer } from 'node:buffer';
 import { mongo } from 'mongoose';
 import { approvedMigrationUri } from '../database/local-uri';
-import { paymentKeys } from './payment-keys';
+import { paymentKeys, readKeyRing } from './payment-keys';
 
 function databaseUri(raw: string, environment: string): string {
   try {
@@ -80,6 +80,16 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   if (settings && new Set([settings.receipt, settings.cursor, jwtKey, outboxKey].map(k => k.toString('hex'))).size !== 4) {
     throw new Error('Invalid configuration: independent Settings keys required');
   }
+  const independent=[jwtKey,outboxKey,...(settings ? [settings.receipt,settings.cursor] : [])];
+  const customerReceipts=readKeyRing('customer receipt',env.CUSTOMER_ACTIVE_KID,env.CUSTOMER_RECEIPT_KEYRING,independent);
+  const customers=customerReceipts || env.CUSTOMER_CURSOR_KEY || env.CUSTOMER_REVIEW_KEY ? {
+    receipts:customerReceipts!,cursor:secret('CUSTOMER_CURSOR_KEY'),review:secret('CUSTOMER_REVIEW_KEY'),
+  } : undefined;
+  if(customers) {
+    if(!customerReceipts) throw new Error('Invalid customer receipt configuration');
+    independent.push(...customerReceipts.keys.values(),customers.cursor,customers.review);
+    if(new Set(independent.map(k=>k.toString('hex'))).size!==independent.length) throw new Error('Invalid customer key reuse');
+  }
   const rate = (name: string, limit: number, windowSeconds: number) => ({
     limit: integer(`RATE_${name}_LIMIT`, limit),
     ttl: integer(`RATE_${name}_WINDOW_SECONDS`, windowSeconds, 1, 86400) * 1000,
@@ -102,7 +112,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     environment, host, port: integer('PORT', 3000, 1, 65535), mongoUri, trustedOrigin, frontendUrl, logLevel, local,
     jwt: { key: jwtKey, issuer: required('JWT_ISSUER'), audience: required('JWT_AUDIENCE'), seconds: 600 },
     outboxKey, settings,
-    paymentKeys:paymentKeys(env,[jwtKey,outboxKey,...(settings ? [settings.receipt,settings.cursor] : [])]),
+    customers, paymentKeys:paymentKeys(env,independent),
     mediaRoot: environment === 'production' ? undefined : env.POINTPAL_MEDIA_ROOT,
     lifetimes: { refresh: 14 * 86400, verification: 86400, reset: 900 },
     cookie: { name: 'pointpal_refresh', path: '/api/v1/auth', httpOnly: true, sameSite: 'lax' as const, secure: !local },
@@ -111,6 +121,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     argon: { memoryCost: integer('ARGON_MEMORY_KIB', 19456, 19456, 262144),
       timeCost: integer('ARGON_TIME_COST', 2, 2, 10), parallelism: integer('ARGON_PARALLELISM', 1, 1, 4) },
     rates: {
+      customerRead: {limit:600,ttl:60000},customerWrite:{limit:120,ttl:60000},
       mediaOwner: { limit: 5, ttl: 60000 }, mediaIp: { limit: 10, ttl: 60000 },
       settingsFamily: { limit: 5, ttl: 900000 }, settingsOwner: { limit: 5, ttl: 900000 },
       settingsIp: { limit: 20, ttl: 900000 },

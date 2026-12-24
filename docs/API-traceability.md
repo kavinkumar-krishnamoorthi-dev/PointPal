@@ -1,6 +1,6 @@
 # API traceability
 
-Use OpenAPI implementation markers and dated amendments. The local Business Settings backend supports eleven operations and six PATCH sections as of Prompt 020B. Angular integrates all eleven through 021, 022 and 023A. Combined FRD IDs refer to all listed requirements.
+Use OpenAPI implementation markers and dated amendments. The local Business Settings backend supports eleven operations and six PATCH sections as of Prompt 020B. Angular integrates all eleven through 021, 022 and 023A. Customer Management adds ten directory operations, integrated through 028 and 029. Combined FRD IDs refer to all listed requirements.
 
 | FRD | Method | Path |
 |---|---|---|
@@ -15,11 +15,16 @@ Use OpenAPI implementation markers and dated amendments. The local Business Sett
 | FR-AUTH-04 | POST | /auth/refresh |
 | FR-AUTH-04 | POST | /auth/logout |
 | FR-DASH-01/02 | GET | /dashboard |
-| FR-CUS-02 | GET | /customers |
-| FR-CUS-01 | POST | /customers |
-| FR-CUS-01 | GET | /customers/{id} |
-| FR-CUS-01 | PATCH | /customers/{id} |
-| FR-CUS-02 | POST | /customers/{id}/archive |
+| CM-01/08 | GET | /customers |
+| CM-02/04/05/06/07/10 | POST | /customers |
+| CM-01/08 | POST | /customers/search |
+| CM-10 | POST | /customers/duplicate-check |
+| CM-02/03/09/10 | GET | /customers/receipt |
+| CM-03/04/05/06/07 | GET | /customers/{id} |
+| CM-03/04/05/06/07/10 | PATCH | /customers/{id} |
+| CM-09 | POST | /customers/{id}/archive |
+| CM-09/10 | POST | /customers/{id}/restore |
+| CM-11 | GET | /customers/{id}/activity |
 | FR-CUS-03 | GET | /customers/{id}/transactions |
 | FR-SUP-02 | GET | /suppliers |
 | FR-SUP-01 | POST | /suppliers |
@@ -93,6 +98,8 @@ Use OpenAPI implementation markers and dated amendments. The local Business Sett
 | Infrastructure | GET | /health |
 | Infrastructure | GET | /health/ready |
 ## Revision history
+
+- 2026-12-25 · Application v0.4.0, design documents v1.2.0, API 1.2.0. Owner approved Customer Management UAT. The ten implemented directory operations retain their wire contracts. See [release notes](releases/v0.4.0.md).
 
 - 2026-12-22 · Application v0.3.0, design documents v1.1.1, API 1.1.0. Owner approved Business Settings UAT. The eleven implemented Settings operations and six PATCH sections retain their wire contracts. See [release notes](releases/v0.3.0.md).
 
@@ -192,3 +199,29 @@ T01, T04 and the applicable T13 client checks exercise [SettingsApi](../frontend
 ## Prompt 022 · 20 December 2026 IST
 
 [Fiscal editors](development/BUSINESS-SETTINGS-TAX-FINANCIAL-NUMBERING-FRONTEND.md) use the existing seven operations above. T03 covers registration with both versions, cursor reads, category creation, atomic succession and retirement. T05 covers preference deltas. T06 covers both series, sample parity and unchanged counters. T12 and T13 cover verification, stale drafts and lost-response receipt checks. See [Angular tests](../frontend/src/app/features/settings/fiscal.spec.ts) and [browser persistence checks](../frontend/test/browser/fiscal.spec.cjs). No OpenAPI changes.
+
+## Customer Management design trace
+
+24 December 2026 IST · Prompt 030 · [Integrated acceptance](development/CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md#coverage-and-evidence) covers the ten operations below. Read and search tests include expired or altered cursors, scope and private projections. Four command flows exercise conflict, review, receipt and activity behavior with durable state checks. No wire changes or financial endpoints added. The owner approved [manual acceptance](development/CUSTOMER-MANAGEMENT-MANUAL-UAT.md) on 25 December.
+
+23 December 2026 IST · Prompt 027 · 1.1.0 → 1.2.0-draft · D01–D08 approved with owner safeguards. [FRD §10](FRD.md#10-customer-management), [HLD §9](HLD.md#9-customer-management), [LLD §11](LLD.md#11-customer-management), [DDD §14](DDD.md#14-customer-management) and [tracker](development/CUSTOMER-MANAGEMENT-IMPLEMENTATION.md) govern the ten directory operations. Slash-separated CM numbers inherit the CM prefix. R and W stand for customers:read and customers:write with business policy. R+W requires both. All successes use application/json.
+
+23 December 2026 IST · Prompt 028 · API 1.2.0. The ten directory rows below are implemented in the [Customers controller](../backend/src/modules/customers/customers.controller.ts). They require verified 007 and independent customer keys. [Server evidence](development/CUSTOMER-MANAGEMENT-BACKEND-IMPLEMENTATION.md) covers the backend portions of the test groups below. The Angular stage follows below.
+
+23 December 2026 IST · Prompt 029 · [Typed Angular API](../frontend/src/app/core/customers/customers-api.ts) consumes all ten directory operations. [Route and test evidence](development/CUSTOMER-MANAGEMENT-FRONTEND-IMPLEMENTATION.md#routes-and-operations) covers CM-01–11 including T12 and recovery. The five views have no dependency on getCustomersIdTransactions. The CM-12 financial boundary and OpenAPI 1.2.0 wire contract remain unchanged.
+
+| Operation | Authority | Request and success | Requirement and tests |
+|---|---|---|---|
+| getCustomers | R | status, registrationType, sort, cursor, limit → 200 customersPage | FR-CUS-02 · CM-01/08 · T01, T13 |
+| searchCustomers | R | CustomerSearch → 200 customersPage | FR-CUS-02 · CM-01/08 · T01, T13 |
+| postCustomers | W | customersInput → 201 CustomerReceipt | FR-CUS-01 · CM-02/04/05/06/07/10 · T02–T07 |
+| getCustomersId | R | id → 200 customers | FR-CUS-01 · CM-03/04/05/06/07 · T02–T05 |
+| patchCustomersId | W | id, customersPatch → 200 CustomerReceipt | FR-CUS-01 · CM-03/04/05/06/07/10 · T03–T07 |
+| postCustomersIdArchive | W | id, CustomerVersion → 200 CustomerReceipt | FR-CUS-02 · CM-09 · T05, T07 |
+| postCustomersIdRestore | W | id, CustomerVersion → 200 CustomerReceipt | FR-CUS-02 · CM-09/10 · T05–T07 |
+| checkCustomerDuplicates | R+W | CustomerReviewInput → 200 CustomerReview | FR-CUS-01/02 · CM-10 · T06 |
+| getCustomerReceipt | R+W | Customer-Receipt-Key → 200 CustomerReceipt | FR-CUS-01/02 · CM-02/03/09/10 · T07 |
+| getCustomerActivity | R | id, cursor, limit → 200 CustomerActivityPage | FRD §2 · CM-11 · T09 |
+| getCustomersIdTransactions | Future Sales authorization | Existing TransactionRowPage contract stays planned outside v0.4.0 | FR-CUS-03 · CM-12 boundary only · T10 |
+
+All ten directory operations require authenticated current business scope and T08 isolation, T09 privacy, T11 compatibility and T12 UI coverage as applicable. For four mutations and duplicate-check require Idempotency-Key. Duplicate-check is read-only. Create, edit and restore accept Customer-Duplicate-Confirmation only after explicit review. No receipt key, proof or private search text in URLs. See [OpenAPI](openapi.yaml) for exact branch-specific responses and the shared Error schema. Five revised master operations plus five additions leave the sixth legacy financial operation deferred. No export or new financial route.

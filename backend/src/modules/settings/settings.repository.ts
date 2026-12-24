@@ -7,7 +7,7 @@ import { DatabaseUnavailable } from '../../common/failure-diagnostics';
 import { pointpalConfig } from '../../config/provider';
 import { events } from '../../database/business-settings';
 import { Transactions } from '../../database/database.module';
-import { inspect, book, migrationId } from '../../database/migrations/incremental/manifest';
+import { assertTerminal, readiness } from '../../database/migrations/incremental/customer-manifest';
 import { TenantRepository } from '../../database/tenant-repository';
 import { SessionService } from '../auth/session.service';
 import { fiscalMatch } from './fiscal-use';
@@ -46,8 +46,9 @@ export class SettingsRepository {
     const db = this.connection.db, keys = this.config.settings;
     if (!db || !keys || this.connection.readyState !== 1) throw new DatabaseUnavailable();
     // Maintenance holds writers during DDL. Never infer readiness from a ledger count alone.
+    let schemaVersion:number;
     try {
-      if (!(await inspect(db)).done) throw new DatabaseUnavailable();
+      schemaVersion=await readiness(db);
     } catch { throw new DatabaseUnavailable(); }
     return this.transactions.run(async session => {
       // Start the snapshot at authorization. Future outlet lifecycle writers must
@@ -55,8 +56,8 @@ export class SettingsRepository {
       const principal = write ? await this.sessions.authorizeWrite(actor, session)
         : (await this.sessions.authorizeCurrent(actor, session)).principal;
       if (principal.onboardingStatus !== 'complete') throw new DatabaseUnavailable();
-      const terminal = await book(db).findOne({ _id:migrationId }, { session });
-      if (!(terminal?.appliedAt instanceof Date) || Object.keys(terminal).length !== 2) throw new DatabaseUnavailable();
+      try { await assertTerminal(db,session,schemaVersion); }
+      catch { throw new DatabaseUnavailable(); }
       const tenantId = new Types.ObjectId(actor.tenantId);
       const outlet = await this.outlets.require(actor, actor.outletId, session);
       const seller = await db.collection('settings').aggregate<Seller>([

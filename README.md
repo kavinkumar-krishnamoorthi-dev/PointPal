@@ -1,14 +1,20 @@
-# PointPal — v0.3.0 Business Settings
+# PointPal — v0.4.0 Customer Management
 
-PointPal provides owner authentication, onboarding and Business Settings for Indian retail and wholesale businesses. The [v0.3.0 development pre-release](docs/releases/v0.3.0.md) builds on [v0.2.0 authentication and account management](docs/releases/v0.2.0.md). See [validation](docs/development/BUSINESS-SETTINGS-INTEGRATION-VALIDATION.md), [owner acceptance](docs/development/BUSINESS-SETTINGS-MANUAL-UAT.md) and [release limitations](docs/development/BUSINESS-SETTINGS-RELEASE-READINESS.md). Use synthetic data only.
+PointPal provides owner authentication, onboarding, Business Settings and Customer Management for Indian retail and wholesale businesses. The [v0.4.0 development pre-release](docs/releases/v0.4.0.md) builds on [v0.3.0 Business Settings](docs/releases/v0.3.0.md) and [v0.2.0 authentication and account management](docs/releases/v0.2.0.md). See [validation](docs/development/CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md), [owner acceptance](docs/development/CUSTOMER-MANAGEMENT-MANUAL-UAT.md) and [release limitations](docs/development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md). Use synthetic data only.
 
-Open **Settings** with a verified, onboarded owner to manage the business profile, logo, outlet, registration, tax history, financial defaults, numbering, invoice preferences, signature, payment instructions and business activity. The synthetic preview supports A4 and 80 mm. Invoice posting and physical printing are deferred. The application [version](VERSION) is distinct from the [OpenAPI contract](docs/openapi.yaml) version 1.1.0.
+Open **Settings** with a verified, onboarded owner to manage the business profile, logo, outlet, registration, tax history, financial defaults, numbering, invoice preferences, signature, payment instructions and business activity. The synthetic preview supports A4 and 80 mm. Invoice posting and physical printing are deferred. The application [version](VERSION) is distinct from the [OpenAPI contract](docs/openapi.yaml) version 1.2.0.
+
+Open **Customers** to add, find, edit, archive and restore customers, review possible duplicates and see customer activity.
 
 ### Business Settings prerequisites
 
 The original database setup below covers the foundation through 005. Business Settings requires completed **006-business-settings-expand**. Use the [isolated migration procedure](docs/development/BUSINESS-SETTINGS-DATABASE-IMPLEMENTATION.md) and [test environment instructions](docs/development/BUSINESS-SETTINGS-INTEGRATION-VALIDATION.md#execution-record). The empty Sandbox initializer cannot apply this upgrade. Atlas 006 remains deferred.
 
 Use independent Settings receipt and cursor keys, a separate payment keyring and [private image storage](docs/development/BUSINESS-SETTINGS-MEDIA-IMPLEMENTATION.md) for the corresponding functions. See [security design](docs/development/BUSINESS-SETTINGS-SECURITY-DESIGN.md) and the commented Settings entries in `backend/.env.example`. Onboarding rejects payment details. Configure those through Payment Settings after onboarding.
+
+### Customer Management prerequisites
+
+Customer operations require completed **007-customer-management-expand** and the four independent CUSTOMER_ settings in `backend/.env.example`. The 007 runner accepts isolated local test databases only. See the [backend guide](docs/development/CUSTOMER-MANAGEMENT-BACKEND-IMPLEMENTATION.md#configuration-and-database-safety). Atlas 007 remains deferred.
 
 ## Windows setup (PowerShell)
 

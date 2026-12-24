@@ -1,5 +1,5 @@
 # PointPal | Detailed Database Design (DDD)
-Version 1.1.1 — Business Settings revision over the 6 December 2026 baseline
+Version 1.2.0 — Customer Management amendment over Business Settings v1.1.1
 
 ## 1. Scope and authority
 FRD v1.0 is approved subject to its open validations. This document supersedes the collection sketches in LLD v0.2. India, retail/wholesale, B2B/B2C, returns, no negative stock and weighted average are approved. New collections and technical defaults below are proposals, not separate business approvals. MongoDB Atlas replica set, Mongoose, development only.
@@ -665,6 +665,8 @@ Migration 004 adds optional user passwordRecoveryRequestedAt and passwordChanged
 
 ## Revision history
 
+- 2026-12-25 · v1.2.0 finalizes the Customer Management amendment for [PointPal v0.4.0](releases/v0.4.0.md). CM-01 through CM-12 and D01–D08 are unchanged from 1.2.0-draft. See the [release gates](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).
+
 - 2026-12-22 · v1.1.1 aligns the approved Business Settings design with [PointPal v0.3.0](releases/v0.3.0.md). FR-BS-01 through FR-BS-11 and D01–D17 remain unchanged. See the [release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
 
 - 2026-12-08 ? Approved authentication and onboarding amendment. The original MVP business requirements remain in force.
@@ -728,3 +730,42 @@ Prompt 016 implements the approved expansion through the existing model registry
 ### Prompt 017 persistence usage · 19 December 2026 IST
 
 No schema, index or migration changes. The [Prompt 017 implementation](development/BUSINESS-SETTINGS-PROFILE-SECURITY-IMPLEMENTATION.md) reads existing seller and outlet IDs, increments shared V on meaningful edits and O on changed outlets, and commits auditLogs and idempotencyKeys in one transaction. A no-op records only the safe receipt plus applicable authorization and proof state. Receipts have no expiry. Root-only settingsGrant remains digest-only, capped by family expiry and removed on successful protected consumption. No additional TTL. Onboarding now maps only the standard template and approved optional terms. Legacy fields remain migration blockers.
+
+## 14. Customer Management
+
+**Revision 23 December 2026 IST · Prompt 027 · 1.1.1 → 1.2.0-draft.** CM D01–D08 approved. This additive design extends §§4.5, 4.26, 4.27 and 13 only for the approved successor state. [Migration 007](development/CUSTOMER-MANAGEMENT-MIGRATION-DESIGN.md) is a design, with no changes applied.
+
+### Customer document
+
+Use §2 BSON types. All fields below are required except those marked ?. Omit optional data in storage, never persist null. Strict Mongoose and MongoDB strict/error validation use the [field rules](development/CUSTOMER-MANAGEMENT-DESIGN-v0.4.0.md#2-field-contract). Inputs cannot set derived or service-owned fields.
+
+| Field | BSON structure and invariants |
+|---|---|
+| _id, tenantId | ObjectId. Automatic unique _id. Immutable server identity and tenant ownership. No outletId or mutable customer number. |
+| name, nameKey, customerKind? | Display name s 1–200. Derived search s 1–600. Optional individual/business. |
+| phone?, phoneKey?, email?, emailKey? | Contact strings ≤25 and ≤254 respectively. Associated normalized keys ≤16 and ≤254 respectively present iff source present. Preserve display form per design. |
+| registrationType, gstin?, stateCode? | regular, unregistered or legacy composition. Registered requires uppercase matching GSTIN and supported state. Unregistered forbids GSTIN. Legacy composition read-only. No artificial tax defaults. |
+| billingAddress?, shippingAddress? | Closed §3 Address without nested IDs. Country IN, supported state, optional six-digit PIN. Billing matches stated customer state when both exist. |
+| preferredPriceTier?, creditDays?, notes? | retail or wholesale, integer 0–365, plain text 1–2,000. No inherited tier, due date or monetary balance persisted. |
+| active, archivedAt?, archivedBy? | Boolean. New active. Archive sets UTC date and actor ObjectId together. Restore unsets both. Active forbids both. Historical inactive rows may lack both when provenance is unknown. |
+| version, createdAt, updatedAt, createdBy?, updatedBy? | Positive safe integer starting at 1 and UTC dates ordered by creation then modification. New writes set actor ObjectIds from current authority. Preserve creation metadata. Missing historical actors remain absent. |
+
+Validate bounded integral BSON numeric values (int, long or double with integral value), closed nested shapes, state allowlist, conditional GSTIN prefix, contact/key presence and lifecycle pairs. Validate exact canonical keys on service writes and in preflight. Only a real mutation changes version, updatedBy and updatedAt. Keep the three non-unique §4.5 indexes. Add only the six explicitly named [007 indexes](development/CUSTOMER-MANAGEMENT-MIGRATION-DESIGN.md#2-ordered-operations). No contact, GSTIN or name uniqueness.
+
+### Shared collections
+
+Keep all 006 variants and indexes intact. Add closed, disjoint customer branches in both model and database validators. Exclude reserved customer action, domain, target and revision markers from the generic legacy branch. Never let a malformed customer row fall through as a generic event.
+
+| Collection | New variant |
+|---|---|
+| auditLogs | _id, tenantId, actorId, targetId ObjectIds. domain customers, targetType customer. action from the table below. occurredAt and createdAt UTC, correlationId s 1–128, customerVersion positive safe integer and changedFields array of 1–14 unique allowlisted identifiers. No other fields. Append only. |
+| idempotencyKeys | _id, tenantId, actorId and resultId ObjectIds, operation customers.v1, key base64url 22–64, requestHash 64 lowercase hex, digestKeyId s 1–64, responseCode 200 or 201, customerVersion positive safe integer, changed boolean, createdAt UTC. No other fields. Existing U(tenantId,operation,key) applies. No TTL. |
+
+| Action | Permitted changedFields |
+|---|---|
+| customer.create | Supplied master fields including name and registrationType, plus active. |
+| customer.update | Actual changed or cleared subset of name, customerKind, registrationType, gstin, stateCode, phone, email, billingAddress, shippingAddress, preferredPriceTier, creditDays, notes. |
+| customer.archive / customer.restore | Exactly active. |
+| customer.duplicateOverride | Exactly duplicateOverride. Additional event in the same transaction as create, update or restore. |
+
+Store only field identifiers, never before/after, notes, raw reasons, contact values, proofs or matched party IDs. Every target, receipt and event is scoped to the same tenant and principal. Project customerVersion as version. Creation receipts require changed=true and version 1. Preserve Settings and personal history and their original constraints. No new financial collections or indexes on posted documents.

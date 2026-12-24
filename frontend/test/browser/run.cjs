@@ -2,6 +2,7 @@
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 const { join } = require('node:path');
+const { webPort, backendPort, origin } = require('./ports.cjs');
 const { connect } = require('node:net');
 
 function listening(port) {
@@ -16,11 +17,12 @@ function listening(port) {
 }
 
 async function main() {
-  if ((await Promise.all([listening(3319), listening(4319)])).some(Boolean)) {
+  if ((await Promise.all([listening(backendPort), listening(webPort)])).some(Boolean)) {
     throw new Error('Isolated browser-test ports are already in use');
   }
   delete process.env.POINTPAL_BROWSER_DB;
-  if (process.env.POINTPAL_016_ISOLATED === '1') await prepareSettings();
+  if (process.env.POINTPAL_029_ISOLATED === '1') await require('./customer-fixture.cjs')();
+  else if (process.env.POINTPAL_016_ISOLATED === '1') await prepareSettings();
   return runBrowser();
 }
 
@@ -45,7 +47,7 @@ async function runBrowser() {
     let ready = false;
     for (let i = 0; i < 100 && harness.exitCode === null; i++) {
       try {
-        ready = (await fetch('http://127.0.0.1:4319/ready', { signal: AbortSignal.timeout(1500) })).ok;
+        ready = (await fetch(origin + '/ready', { signal: AbortSignal.timeout(1500) })).ok;
         if (ready) break;
       } catch { /* The isolated backend is still starting. */ }
       await delay(200);

@@ -1,0 +1,116 @@
+<a class="back" routerLink="/customers">‹ Customers</a>
+<header class="cm-title">
+  <div>
+    <h1 tabindex="-1" data-route-heading>{{mode==='create'?'Add customer':mode==='edit' && editing?'Edit customer':row?.name||'Customer details'}}</h1>
+    @if (editing) { <p>Fields marked * are required. Other details are optional.</p> }
+    @else if (row) { <span class="badge" [class.archived]="!row.active">{{row.active?'Active':'Archived'}}</span> }
+  </div>
+  @if (row && !editing) {
+    <div class="actions">
+      <a mat-stroked-button [routerLink]="['/customers',id,'activity']">Activity</a>
+      @if (row.registrationType!=='composition') {
+        @if (row.active) { <a mat-flat-button [routerLink]="['/customers',id,'edit']">Edit customer</a> }
+        <button mat-stroked-button data-command (click)="transition()" [disabled]="locked">{{row.active?'Archive':'Restore'}}</button>
+      }
+    </div>
+  }
+</header>
+@if (success) { <div class="notice success" role="status">{{success}}</div> }
+@if (busy) { <div class="notice" role="status">{{busy}}</div> }
+@if (error || count) {
+  <div class="notice error" tabindex="-1" role="alert">
+    {{error || 'Correct the highlighted fields.'}}
+    @if (count){ <span> {{count}} {{count===1?'field needs':'fields need'}} attention.</span> }
+    @if (failedRead) { <button mat-button (click)="load(conflict)">Retry</button> }
+    @if (pending) {
+      <div class="actions">
+        <button mat-stroked-button (click)="reconcile()" [disabled]="!!busy">Check save result</button>
+        @if (canRetry){ <button mat-stroked-button (click)="reconcile(true)" [disabled]="!!busy">Retry original request</button> }
+      </div>
+    }
+  </div>
+}
+@if (latest) {
+  <section class="cm-panel">
+    <h2>Latest saved details · Revision {{latest.version}}</h2>
+    <dl class="grid">
+      @for (k of fields; track k) { <div><dt>{{labels[k]}}</dt><dd>{{describe(latest)[k]||'Not set'}}</dd></div> }
+    </dl>
+    <p>Reapplying replaces only the fields you edited, including any complete address you changed. Review before saving.</p>
+    <div class="actions"><button mat-stroked-button (click)="resolve(true)">Reapply my changes</button>
+      <button mat-button (click)="resolve(false)">Discard draft and use latest</button></div>
+  </section>
+}
+@if (editing) {
+  <form [formGroup]="form" (ngSubmit)="submit()" autocomplete="off" [attr.aria-busy]="!!busy" novalidate>
+    <fieldset [disabled]="locked">
+      <section class="cm-panel">
+        <h2>{{latest?'Your draft':'Customer information'}}</h2>
+        <div class="grid">
+          <cm-field [group]="form" field="name" label="Customer name" [required]="true" [error]="errors['name']"/>
+          <cm-field [group]="form" field="registrationType" label="GST registration" [choices]="registrations" [required]="true" [error]="errors['registrationType']"/>
+          <cm-field [group]="form" field="customerKind" label="Customer type" [choices]="kinds" [error]="errors['customerKind']"/>
+          <cm-field [group]="form" field="phone" label="Phone" type="tel" [error]="errors['phone']"/>
+          <cm-field [group]="form" field="email" label="Email" type="email" [error]="errors['email']"/>
+          <cm-field [group]="form" field="stateCode" label="Customer state" [choices]="states"
+            [required]="form.controls.registrationType.value==='regular'" [error]="errors['stateCode']"/>
+          @if (form.controls.registrationType.value==='regular'){
+            <cm-field [group]="form" field="gstin" label="GSTIN" [required]="true" [error]="errors['gstin']"/>
+          } @else if (form.controls.gstin.value || row?.gstin) {
+            <p class="notice warning">Saving as unregistered removes the GSTIN. You’ll be asked to confirm.</p>
+          }
+        </div>
+      </section>
+      <section class="cm-panel">
+        <h2>Addresses</h2>
+        @for (block of blocks;track block) {
+          <div class="address">
+            <div class="cm-title"><h3>{{labels[block]}}</h3>
+              <div class="actions">
+                @if (block==='shippingAddress' && enabled.has('billingAddress')){
+                  <button type="button" mat-button (click)="copy()">Copy billing address</button>
+                }
+                <button mat-stroked-button type="button" (click)="toggle(block)" [attr.aria-expanded]="enabled.has(block)"
+                  [attr.aria-label]="(enabled.has(block)?'Remove ':'Add ')+labels[block]">{{enabled.has(block)?'Remove':'Add'}}</button>
+              </div>
+            </div>
+            @if (enabled.has(block)) {
+              <div class="grid" role="group" [attr.aria-label]="labels[block]">
+                @for(part of parts;track part){
+                  <cm-field [group]="form" [field]="block+'.'+part" [label]="addressFields[part]"
+                    [choices]="part==='stateCode'?states:undefined" [numeric]="part==='postalCode'"
+                    [required]="part!=='postalCode' && part!=='line2'" [error]="errors[block+'.'+part]"/>
+                }
+                <div>Country <strong>India</strong></div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+      <section class="cm-panel">
+        <h2>Preferences</h2>
+        <div class="grid">
+          <cm-field [group]="form" field="preferredPriceTier" label="Price tier" [choices]="tiers" [error]="errors['preferredPriceTier']"/>
+          <cm-field [group]="form" field="creditDays" label="Credit days" [numeric]="true" [error]="errors['creditDays']"/>
+          <label class="wide">Notes<textarea formControlName="notes" rows="3" [attr.aria-invalid]="!!errors['notes']" aria-describedby="note-help"></textarea>
+            <small id="note-help" [class.field-error]="errors['notes']">{{errors['notes']||'Up to 2,000 characters on one line.'}}</small></label>
+        </div>
+      </section>
+      <div class="actions save"><button type="submit" data-command mat-flat-button>Save customer</button>
+        <a mat-button [routerLink]="id?['/customers',id]:['/customers']">Cancel</a></div>
+    </fieldset>
+  </form>
+} @else if (row) {
+  @if (row.registrationType==='composition'){ <p class="notice warning">Composition customers are read-only.</p> }
+  @if (!row.active){ <p class="notice warning">Archived customers remain here for reference and cannot be selected for new documents.</p> }
+  @for (heading of ['Customer information','Addresses','Preferences'];track heading;let i=$index) {
+    <section class="cm-panel">
+      <h2>{{heading}}</h2>
+      <dl class="grid">
+        @for (k of groups[i];track k) {
+          <div><dt>{{labels[k]}}</dt><dd>{{describe(row)[k]||'Not set'}}</dd></div>
+        }
+      </dl>
+    </section>
+  }
+}

@@ -1,5 +1,13 @@
 # PointPal changelog
 
+## v0.4.0 — Customer Management · development pre-release
+
+- Added a tenant-scoped customer directory with GST and unregistered customers, independent addresses, price tier inheritance and credit days.
+- Added name, phone and GSTIN search, duplicate review with bound confirmations, optimistic versions, save recovery, archive and restore, and private customer activity.
+- Added ten customer API operations in OpenAPI 1.2.0. Financial history, balances and exports remain deferred.
+- Validated incremental migration 007 on isolated local data. Atlas application is deferred.
+- See [release notes](docs/releases/v0.4.0.md) and [known limitations](docs/development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).
+
 ## v0.3.0 — Business Settings · development pre-release
 
 - Added the owner Business Profile and single-outlet editors, verified GST registration changes, effective tax rate history, financial preferences and guarded invoice and credit note formats.

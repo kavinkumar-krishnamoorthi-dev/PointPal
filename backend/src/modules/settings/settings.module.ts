@@ -1,3 +1,4 @@
+import { CustomerDefaults } from './customer-defaults.service';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../database/database.module';
 import { AuthModule } from '../auth/auth.module';
@@ -25,7 +26,8 @@ import { InvoiceService } from './invoice.service';
 @Module({
   imports:[AuthModule, DatabaseModule],
   controllers:[SettingsController],
-  providers:[SettingsRepository, SettingsQueryService, SettingsMutationService, SettingsVerificationService,
+  exports:[CustomerDefaults],
+  providers:[CustomerDefaults, SettingsRepository, SettingsQueryService, SettingsMutationService, SettingsVerificationService,
     SettingsAuditService, ReceiptService, ProfileService, OutletService, FinancialService, RegistrationService,
     NumberingService, TaxRateService, AssetService, AssetRepository, Decoder,
     PaymentCrypto, PaymentService, InvoiceService,

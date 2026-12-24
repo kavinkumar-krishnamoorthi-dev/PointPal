@@ -1,3 +1,4 @@
+import { customerEvents } from './customer-schema';
 import { Schema, Types } from 'mongoose';
 
 export const percent = /^(?:100(?:\.0{1,6})?|(?:0|[1-9][0-9]?)(?:\.[0-9]{1,6})?)$/;
@@ -125,11 +126,20 @@ export function extendBusinessSchemas(s: Record<string, Schema>) {
     s.attachments.path(field).immutable(true);
   }
   s.auditLogs.add({
-    domain: { type: String, enum: ['settings'] }, outletId: Schema.Types.ObjectId,
+    customerVersion:integer(), domain: { type: String, enum: ['settings','customers'] }, outletId: Schema.Types.ObjectId,
     changedFields: { type: [String], default: undefined }, settingsVersion: integer(),
   });
   s.auditLogs.pre('validate', function () {
     const action = this.get('action') as string;
+    if (this.get('domain')==='customers' || action?.startsWith('customer.') || this.get('targetType')==='customer' || this.get('customerVersion')!==undefined) {
+      const names=this.get('changedFields') as string[]|undefined;
+      if (this.get('domain')!=='customers'||this.get('targetType')!=='customer'||!this.get('customerVersion')||!this.get('actorId')
+        || ['before','after','reason','settingsVersion','outletId'].some(k=>this.get(k)!==undefined)
+        || !names?.length || new Set(names).size!==names.length || !Object.hasOwn(customerEvents,action)
+        || names.some(k=>!customerEvents[action].includes(k))
+        || (action==='customer.create' && ['active','registrationType','name'].some(k=>!names.includes(k)))) this.invalidate('action','Invalid customer event');
+      return;
+    }
     if (!action?.startsWith('settings.') && this.get('domain') == null) return;
     const fields = this.get('changedFields') as string[] | undefined;
     if (this.get('domain') !== 'settings' || !this.get('actorId') || !this.get('settingsVersion')
@@ -139,10 +149,16 @@ export function extendBusinessSchemas(s: Record<string, Schema>) {
   });
   s.idempotencyKeys.add({
     actorId: requiredId, digestKeyId: { type: String, required: true, maxlength: 64 },
-    settingsVersion: { ...integer(), required: true }, changed: { type: Boolean, required: true },
+    settingsVersion: integer(), customerVersion:integer(), changed: { type: Boolean, required: true },
     rateVersion: integer(), outletVersion: integer(),
   });
-  s.idempotencyKeys.path<Schema.Types.String>('operation').enum('settings.v1');
+  s.idempotencyKeys.path('operation').validate((v:string)=>v==='settings.v1'||v==='customers.v1');
+  s.idempotencyKeys.pre('validate',function(){
+    if(this.get('operation')==='customers.v1') {
+      if(!this.get('customerVersion') || ['settingsVersion','rateVersion','outletVersion'].some(k=>this.get(k)!==undefined)
+        || (this.get('responseCode')===201 && (!this.get('changed')||this.get('customerVersion')!==1))) this.invalidate('operation','Invalid customer receipt');
+    } else if(!this.get('settingsVersion')||this.get('customerVersion')!==undefined) this.invalidate('operation','Invalid settings receipt');
+  });
   s.idempotencyKeys.path('requestHash').validate(digest);
   s.idempotencyKeys.path('key').validate(keyPattern);
   s.idempotencyKeys.path('responseCode').validate((n: number) => n === 200 || n === 201);

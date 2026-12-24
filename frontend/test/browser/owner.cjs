@@ -1,6 +1,6 @@
 const { expect } = require('@playwright/test');
 const { randomUUID } = require('node:crypto');
-const ORIGIN = 'http://127.0.0.1:4319';
+const ORIGIN = require('./ports.cjs').origin;
 const API = '/api/v1/auth/';
 const ACTIVE_HEADERS = { Origin: ORIGIN, 'X-PointPal-CSRF': '1' };
 const payload = () => ({

@@ -10,8 +10,7 @@ const backend = resolve(root, '../backend');
 const manual = process.env.POINTPAL_024_UAT === '1';
 if (manual && (!settings || process.env.POINTPAL_020A_ISOLATED !== '1')) throw new Error('Isolated UAT required');
 const serverRoot = join(root, manual ? 'dist/pointpal/browser' : 'dist/pointpal-browser-test/browser');
-const origin = 'http://127.0.0.1:4319';
-const backendPort = 3319;
+const { webPort, backendPort, origin } = require('./ports.cjs');
 
 async function start() {
   if (!settings) {
@@ -81,6 +80,6 @@ async function start() {
   process.on('message', message => { if (message === 'stop') stop(); });
   process.on('disconnect', stop);
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, stop);
-  server.listen(4319, '127.0.0.1');
+  server.listen(webPort, '127.0.0.1');
 }
 start().catch(() => { console.error('PointPal browser test services failed to start'); process.exitCode = 1; });
