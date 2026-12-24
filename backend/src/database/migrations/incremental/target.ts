@@ -4,7 +4,9 @@ import { ledger } from '../../atlas/plan';
 import { migrationId, namespaces, steps } from './manifest';
 
 export type Mode = 'status' | 'preflight' | 'dry-run' | 'apply' | 'verify';
-export type Command = { mode: Mode; resume?: string; target: 'local' | 'atlas' };
+export type Grant = { collection: string; action: string };
+// Atlas apply compares the temporary role with exactly these grants. 006 is the default.
+export type Command = { mode: Mode; resume?: string; target: 'local' | 'atlas'; grants?: Grant[] };
 export type Evidence = { writersStopped: boolean; restoreVerified: boolean; approvedChecksum: string; stoppedRun?: string };
 
 export function parseCommand(args: string[], env: NodeJS.ProcessEnv): Command {
@@ -31,20 +33,20 @@ export function localClient(name: string) {
   });
 }
 
-const read = [ledger,'users','tenants','outlets','memberships','settings','auditLogs','refreshSessions',
+export const read = [ledger,'users','tenants','outlets','memberships','settings','auditLogs','refreshSessions',
   'authTokens','outbox','taxRates','attachments','counters','idempotencyKeys'];
-export const grants = [
+export const grants: Grant[] = [
   { collection:'', action:'listCollections' },
   ...namespaces.map(collection => ({ collection, action:'listIndexes' })),
   ...read.map(collection => ({ collection, action:'find' })),
   ...['insert','update'].map(action => ({ collection: ledger, action })),
   ...steps.map(s => ({ collection:s.collection, action:s.kind === 'index' ? 'createIndex' : 'collMod' })),
 ];
-export function incrementalPermissions(info: mongo.Document) {
+export function incrementalPermissions(info: mongo.Document, required = grants) {
   const {authenticatedUsers: users, authenticatedUserRoles: roles, authenticatedUserPrivileges: privileges} = info;
   ensure(users?.length === 1 && users[0].user === identities.migration && users[0].db === 'admin'
     && roles?.length === 1 && roles[0].role === 'sandbox_migration_role' && roles[0].db === 'admin', 'migration-identity');
-  const needed = new Set(grants.map(g => g.collection + ':' + g.action));
+  const needed = new Set(required.map(g => g.collection + ':' + g.action));
   for (const {resource, actions} of privileges ?? []) {
     ensure(resource.db === database && !resource.cluster && !resource.anyResource
       && typeof resource.collection === 'string', 'migration-grant-scope');
@@ -75,7 +77,7 @@ export async function checkedDatabase(client: mongo.MongoClient, command: Comman
     if (command.mode === 'apply') {
       const hello = await db.command({hello:1});
       ensure(hello.isWritablePrimary && hello.setName && hello.hosts?.length === 3 && hello.logicalSessionTimeoutMinutes, 'topology');
-      incrementalPermissions((await db.command({ connectionStatus:1, showPrivileges:true })).authInfo);
+      incrementalPermissions((await db.command({ connectionStatus:1, showPrivileges:true })).authInfo, command.grants);
     } else await authenticate(client,'runtime');
   }
   return db;

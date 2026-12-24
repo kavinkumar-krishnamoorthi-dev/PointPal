@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mongo } from 'mongoose';
-import { ensure } from '../../atlas/guards';
+import { database, ensure, execution } from '../../atlas/guards';
 import { canonicalProfile } from '../../customer-schema';
-import { checkedDatabase, Evidence, Mode } from './target';
-import { book, Entry, majority, migrationId as from } from './manifest';
+import { checkedDatabase, Command, Evidence, Grant, Mode, read } from './target';
+import { book, Entry, majority, migrationId as from, namespaces } from './manifest';
 import { checksum, inspectCustomer, labels, migrationId, operations } from './customer-manifest';
 import { customerShape, customerValidators } from './customer-validators';
 import { checkData } from './preflight';
@@ -19,6 +19,29 @@ export function local007(argv:string[],env:NodeJS.ProcessEnv) {
     (argv.length===6 && /^--resume=[a-f0-9-]{36}$/.test(recovery))),'confirmation');
   else ensure(argv.length===4,'read-only-arguments');
   return {mode:mode as Mode,target:'local' as const,resume:recovery?.slice(9)};
+}
+const atlasGrants:Grant[]=[
+  {collection:'',action:'listCollections'},
+  ...namespaces.map(collection=>({collection,action:'listIndexes'})),
+  ...[...read,'customers'].map(collection=>({collection,action:'find'})),
+  ...['insert','update'].map(action=>({collection:'_pointpalMigrations',action})),
+  {collection:'customers',action:'update'},
+  ...[...new Set(operations.flatMap(op=>op.kind==='index'?[op.collection]:[]))].map(collection=>({collection,action:'createIndex'})),
+  ...operations.flatMap(op=>op.kind==='validator'?[{collection:op.collection,action:'collMod'}]:[]),
+];
+export const targets007=(argv:string[])=>argv[0]==='--local-028'||(argv[0]==='--atlas-sandbox'&&argv[3]==='--to='+migrationId);
+export function parse007(argv:string[],env:NodeJS.ProcessEnv):Command {
+  if(argv[0]!=='--atlas-sandbox') return local007(argv,env);
+  const [scope,mode,base,target,confirm,recovery]=argv;
+  execution([scope,'status'],env);
+  ensure(['status','preflight','dry-run','verify','apply'].includes(mode)
+    && base==='--from=006' && target==='--to='+migrationId,'mode-version');
+  if(mode==='apply') {
+    ensure(confirm==='--confirm='+database+':'+migrationId,'confirmation');
+    ensure(argv.length===5 || (argv.length===6
+      && /^--resume=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(recovery)),'resume');
+  } else ensure(argv.length===4,'read-only-arguments');
+  return {mode:mode as Mode,target:'atlas',resume:recovery?.slice(9),grants:atlasGrants};
 }
 async function data(db:mongo.Db,full:boolean,done:boolean,highWater?:mongo.ObjectId) {
   const rules={...customerValidators};
@@ -98,7 +121,8 @@ async function fill(client:mongo.MongoClient,db:mongo.Db,owner:Owner,checkpoint?
 
 export async function runCustomers(client:mongo.MongoClient,argv:string[],env:NodeJS.ProcessEnv,
   evidence?:Evidence,checkpoint?:Checkpoint) {
-  const command=local007(argv,env);
+  const command=parse007(argv,env);
+  ensure(!checkpoint || command.target==='local','no-atlas-hooks');
   const db=await checkedDatabase(client,command);
   const initial=await inspectCustomer(db);
   const {done,control,installed,recorded}=initial;
