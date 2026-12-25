@@ -1,5 +1,14 @@
 # PointPal changelog
 
+## v0.5.0 — Product Management · development pre-release
+
+- Added a tenant-scoped catalog of goods and services with unique SKUs, exact prices, wholesale inheritance, categories, barcodes, tax categories and HSN/SAC codes.
+- Added search, filters, barcode review with bound confirmations, optimistic versions, save recovery, archive and restore, and private product activity.
+- Added ten product API operations in OpenAPI 1.3.0. CSV import, stock and invoicing remain deferred.
+- Moved customer screens onto shared record components without changing their behavior.
+- Validated incremental migration 008 on isolated local data. Atlas remains on 007.
+- See [release notes](docs/releases/v0.5.0.md) and [known limitations](docs/development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
+
 ## v0.4.0 — Customer Management · development pre-release
 
 - Added a tenant-scoped customer directory with GST and unregistered customers, independent addresses, price tier inheritance and credit days.

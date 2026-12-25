@@ -1,5 +1,5 @@
 # PointPal | Detailed Database Design (DDD)
-Version 1.3.0-draft — Product Management design over Customer Management v1.2.0
+Version 1.3.0 — Product Management over Customer Management v1.2.0
 
 ## 1. Scope and authority
 FRD v1.0 is approved subject to its open validations. This document supersedes the collection sketches in LLD v0.2. India, retail/wholesale, B2B/B2C, returns, no negative stock and weighted average are approved. New collections and technical defaults below are proposals, not separate business approvals. MongoDB Atlas replica set, Mongoose, development only.
@@ -665,6 +665,7 @@ Migration 004 adds optional user passwordRecoveryRequestedAt and passwordChanged
 
 ## Revision history
 
+- 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
 - 2026-12-25 · v1.3.0-draft adds the approved Product Management design, P01–P08. See the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md). Nothing is implemented by this revision.
 
 - 2026-12-25 · v1.2.0 finalizes the Customer Management amendment for [PointPal v0.4.0](releases/v0.4.0.md). CM-01 through CM-12 and D01–D08 are unchanged from 1.2.0-draft. See the [release gates](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).

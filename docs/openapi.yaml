@@ -1,9 +1,13 @@
 openapi: 3.0.3
 info:
   title: PointPal API
-  version: 1.3.0-draft
-  x-pointpal-version: 0.4.0
+  version: 1.3.0
+  x-pointpal-version: 0.5.0
   x-revision-history:
+  - date: "2026-12-25"
+    version: 1.3.0
+    previous: 1.3.0-draft
+    changes: PointPal v0.5.0 Product Management pre-release. Milestone metadata only. Three import operations remain planned for a later release. No changes to the wire contract.
   - date: "2026-12-25"
     version: 1.3.0-draft
     changes: Prompt 034. Ten product operations implemented locally. They require verified 008 and independent product keys. Three import operations remain planned. No wire shape change.
