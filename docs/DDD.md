@@ -1,5 +1,5 @@
 # PointPal | Detailed Database Design (DDD)
-Version 1.3.0 — Product Management over Customer Management v1.2.0
+Version 1.4.0-draft — Inventory over Product Management v1.3.0
 
 ## 1. Scope and authority
 FRD v1.0 is approved subject to its open validations. This document supersedes the collection sketches in LLD v0.2. India, retail/wholesale, B2B/B2C, returns, no negative stock and weighted average are approved. New collections and technical defaults below are proposals, not separate business approvals. MongoDB Atlas replica set, Mongoose, development only.
@@ -315,7 +315,7 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 
 **Indexes:** U(tenantId,outletId,productId).
 
-**Rules:** Quantity/value nonnegative; zero quantity implies zero value; average derived.
+**Rules:** Quantity/value nonnegative; zero quantity implies zero value; average derived. [§16](#16-inventory) refines this collection for v0.6.0.
 
 ### 4.16 `stockMovements`
 
@@ -340,7 +340,7 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 
 **Indexes:** U(tenantId,outletId,productId,sequence); U(tenantId,sourceType,sourceId,sourceLineId,productId); I(tenantId,outletId,businessDate).
 
-**Rules:** Append only; signed deltas; zero stock resets value; residual captured in delta.
+**Rules:** Append only; signed deltas; zero stock resets value; residual captured in delta. [§16](#16-inventory) refines this collection for v0.6.0.
 
 ### 4.17 `stockAdjustments`
 
@@ -358,7 +358,7 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 
 **Indexes:** I(tenantId,outletId,businessDate).
 
-**Rules:** Opening once before movements; source for adjustment ledger.
+**Rules:** Opening once before movements; source for adjustment ledger. [§16](#16-inventory) refines this collection for v0.6.0.
 
 ### 4.18 `expenses`
 
@@ -665,6 +665,7 @@ Migration 004 adds optional user passwordRecoveryRequestedAt and passwordChanged
 
 ## Revision history
 
+- 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.
 - 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
 - 2026-12-25 · v1.3.0-draft adds the approved Product Management design, P01–P08. See the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md). Nothing is implemented by this revision.
 
@@ -817,3 +818,61 @@ Keep every 007 rule and add closed branches. Exclude product markers from the ea
 | product.duplicateOverride | Exactly duplicateOverride. |
 
 The editable fields are sku, name, type, unit, category, barcode, retailPrice, wholesalePrice, priceMode, indicativePurchaseCost, hsnSac, taxCategoryId and lowStockThreshold. An importId appears only on create, update and duplicateOverride events. Receipts have no TTL.
+
+## 16. Inventory
+
+**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** This extends §§4.7, 4.15–4.17, 4.26, 4.27 and 7. [Migration 009](development/INVENTORY-MIGRATION-DESIGN.md) is designed and not implemented.
+
+Fields are required unless marked ?. Omit absent values and never store null. Decimals are canonical, as in [§15](#15-product-management). Validate with strict Mongoose and MongoDB strict/error rules.
+
+### stockBalances
+
+| Field | BSON structure and rules |
+|---|---|
+| _id, tenantId, outletId, productId | ObjectId, immutable. One row per product and outlet. |
+| quantity | Decimal128, 0 to 999999999.999, at most three decimals. |
+| value | Decimal128, 0 to 999999999999999.999999, at most six decimals. Zero when quantity is zero. |
+| averageCost | Decimal128, at most six decimals. Value divided by quantity, rounded half up. Zero when quantity is zero. |
+| lastMovementDate | d. Always present, because a balance exists only after a movement. |
+| sequence | Positive safe integer. Number of movements, and the version used for concurrency. |
+| createdAt, updatedAt | UTC dates in order. |
+
+The unused `version` path in the runtime schema is removed in 041, because `sequence` already serves that purpose.
+
+### stockMovements
+
+| Field | BSON structure and rules |
+|---|---|
+| _id, tenantId, outletId, productId, actorId, createdAt | ObjectIds and UTC date. |
+| kind | opening or adjustment in 009. Later modules add the other kinds in §4.16 with their own migration. |
+| sourceType, sourceId, sourceLineId | stockAdjustment, the adjustment ID and "1". |
+| sequence | Opening is exactly 1. Adjustments are 2 or more. The unique index then allows one opening per product. |
+| businessDate | d, not before the previous movement. |
+| deltaQty, deltaValue | Signed Decimal128 with three and six decimals. An adjustment quantity is never zero. Value never has the opposite sign to quantity. |
+| unitCost | Entered cost, or the rounded average for a removal. |
+| quantityAfter, valueAfter | Balance after this movement, under the balance rules. |
+| reason? | Reason code. Absent for opening. |
+
+### stockAdjustments
+
+| Field | BSON structure and rules |
+|---|---|
+| _id, tenantId, outletId, productId, actorId, createdAt | ObjectIds and UTC date. |
+| kind | opening, increase or decrease. |
+| quantity | Decimal128, above zero, or zero for opening. |
+| unitCost? | Required for an increase and for an opening above zero. Otherwise absent. |
+| businessDate | d. |
+| reason? | Required code for increase and decrease, matched to kind. Absent for opening. |
+| note? | s 1–200. Required when the reason is other. |
+
+This makes `reason` optional in §§4.16 and 4.17, because an opening needs none. The database cannot check that rows agree with each other. The service guarantees it in the transaction, and reconciliation tests compare every balance with its movements.
+
+### Shared collections
+
+| Collection | Change |
+|---|---|
+| products | Optional `stockFence`, a positive safe integer. Internal. Never returned, and not part of the product version or activity. |
+| auditLogs | domain inventory, targetType stockAdjustment, actions inventory.opening, inventory.increase and inventory.decrease, productId, stockSequence and changedFields exactly ["stock"]. No quantity, cost, reason or note. |
+| idempotencyKeys · inventory.v1 | resultId is the adjustment ID, with productId, stockSequence and responseCode 201. No TTL. |
+
+Exclude inventory markers from the earlier branches so that a malformed record cannot pass as another type.

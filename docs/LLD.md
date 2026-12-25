@@ -1,5 +1,5 @@
-# PointPal | Low-Level Design v1.3.0
-Product Management design over Customer Management v1.2.0 and the 6 December 2026 baseline.
+# PointPal | Low-Level Design v1.4.0-draft
+Inventory design over Product Management v1.3.0 and the 6 December 2026 baseline.
 
 ## 1. Component structure
 Angular standalone lazy feature routes; core auth/session/interceptor/error services, shared forms/tables, feature state and API clients. NestJS modules auth, tenants, users, outlets, customers, suppliers, products, sales, purchases, inventory, expenses, reports, dashboard, settings, plus shared audit/attachments/outbox/numbering/balances/tax. Each module contains controller, DTO, application service, domain rules, repository/schema and tests. Controllers never perform financial calculations. Repositories require tenant context and session for mutations. DDD v1.0 defines all collections and indexes.
@@ -114,6 +114,7 @@ Confirm payment allocation, walk-in refunds, opening balances, backdating, quant
 
 ## Revision history
 
+- 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.
 - 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
 - 2026-12-25 · v1.3.0-draft adds the approved Product Management design, P01–P08. See the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md). Nothing is implemented by this revision.
 
@@ -323,3 +324,37 @@ Allow a 1 MiB JSON body on the two import routes only, with at most 512 KiB of d
 ### Future contracts
 
 An internal `activeProducts(actor, ids, session)` lookup returns scoped active products. Sales, Purchases and Inventory must also touch each selected product in their transaction, so that archive, type and unit changes cannot race the first use.
+
+## 13. Inventory
+
+**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** This section replaces the inventory rows in §3. It applies the ingress, error, cursor, receipt and recovery rules of [§11](#11-customer-management) except where stated. See the [operation trace](API-traceability.md#inventory-design-trace) and [design](development/INVENTORY-DESIGN-v0.6.0.md).
+
+### Reads
+
+- GET /inventory pages active goods in name order, using the product search rules of §12. Join balances on tenant, outlet and product. A missing balance means not recorded, never zero.
+- GET /inventory/alerts returns goods whose recorded quantity is at or below their level. Calculate it on read.
+- GET /inventory/movements orders by business date and ID, newest first, or by sequence when one product is chosen. Archived products stay readable. Join the note from the adjustment in the same tenant.
+- GET /inventory/products/{id} returns current stock, the registration type for the cost hint, the reference cost, and `firstEntry`, which is true while the business has no stock movement.
+- Bind cursors to actor, tenant, outlet, filters, order and limit with a 15-minute expiry. Default 25 and maximum 100.
+
+### Writes
+
+1. Parse a closed body of at most 32 KiB. Require an Idempotency-Key. Verify 009, then authorize inside the transaction using the existing tenant fence.
+2. Resolve a repeated key first. The same request returns its original receipt. A different request or actor returns IDEMPOTENCY_CONFLICT.
+3. Read the active product through the Products lookup. Reject services. Check whole-number units, reason, note and cost rules.
+4. Call `reserveFiscalUse` with `consume:true` and the versions read in this transaction.
+5. Increase `stockFence` on the product, matching tenant, ID, active state and product version. This is a real write, so a simultaneous archive, type change or unit change conflicts and is checked again.
+6. Read the balance. Compare its sequence with the reviewed version, then check the date, the acknowledgements and the available quantity.
+7. Calculate with scaled integers as in the design. Insert or conditionally update the balance on the expected sequence. Insert the adjustment, movement, audit event and receipt.
+
+Preview runs steps 1 and 3, reads the settings and balance, and calculates the result without writing. It returns the acknowledgements that the save will need.
+
+Steps 3 to 7 form one internal posting service that takes the caller's transaction session. A caller with several products posts them in product ID order. An unexpected failure rolls back everything.
+
+New 409 codes are STOCK_INSUFFICIENT, STOCK_ALREADY_OPENED, STOCK_NOT_RECORDED, STOCK_DATE_CONFLICT and STOCK_CONFIRMATION_REQUIRED for inventory, and PRODUCT_HAS_STOCK for archive. STALE_VERSION means stock changed after the review. The error envelope stays unchanged, so the screen reloads the available quantity instead of reading it from the error.
+
+### Changes to Products
+
+- Archive reads the balance in its transaction and returns PRODUCT_HAS_STOCK when the quantity is above zero.
+- List and detail include `stock` for goods when the actor has inventory:read and the database is at 009.
+- The type and unit lock check looks up stock by tenant, outlet and product so that it uses the unique index as history grows.
