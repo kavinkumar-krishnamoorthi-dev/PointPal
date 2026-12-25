@@ -1,6 +1,6 @@
 # PointPal Product Management implementation tracker
 
-25 December 2026 IST · Prompt 038 · Release candidate, owner results pending
+25 December 2026 IST · Prompt 038 · v0.5.0 pre-release published, hands-on results not reported
 
 Baseline `main` at `b005daa`. Local branch `feature/product-management`.
 
@@ -14,7 +14,7 @@ Baseline `main` at `b005daa`. Local branch `feature/product-management`.
 | 035 | Owner approved on 25 December 2026 IST, without itemized results. The local trial database held no products at that time, so hands-on use is not evidenced | [Screens record](PRODUCT-MANAGEMENT-FRONTEND-IMPLEMENTATION.md) |
 | 036 | Deferred to a later release by the owner on 25 December 2026 IST | CSV import (PM-10, T11). Allowed by P01 |
 | 037 | Automated checks passed 25 December 2026 IST. Hands-on owner results pending | [Integration record](PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md), [owner checklist](PRODUCT-MANAGEMENT-MANUAL-UAT.md) |
-| 038 | Merged to main in PR 7. [008 applied to Atlas](ATLAS-UPGRADE-008-RECORD.md). Tag and publication not authorized | [Release readiness](PRODUCT-MANAGEMENT-RELEASE-READINESS.md) |
+| 038 | Merged to main in PR 7. [008 applied to Atlas](ATLAS-UPGRADE-008-RECORD.md). [v0.5.0 pre-release](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/releases/tag/v0.5.0) published 25 December 2026 IST | [Release readiness](PRODUCT-MANAGEMENT-RELEASE-READINESS.md) |
 
 ## Delivery trace
 
