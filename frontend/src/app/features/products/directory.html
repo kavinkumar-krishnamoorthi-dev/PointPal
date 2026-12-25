@@ -1,0 +1,78 @@
+<header class="cm-title">
+  <div><h1 tabindex="-1" data-route-heading>Products</h1>
+    <p>Goods and services you sell, with their prices.</p></div>
+  <a mat-flat-button routerLink="new">Add product</a>
+</header>
+<form class="cm-panel filters" [formGroup]="form" (ngSubmit)="apply()" autocomplete="off">
+  <label>Search by
+    <select formControlName="mode" (change)="issue=''">
+      <option value="name">Name</option><option value="sku">SKU</option><option value="barcode">Barcode</option>
+    </select>
+  </label>
+  <label class="term">Search products
+    <input type="search" formControlName="term" (input)="issue=''" [attr.aria-invalid]="!!issue"
+      [attr.aria-describedby]="issue?'search-error':null" [placeholder]="placeholders[form.controls.mode.value]">
+  </label>
+  <label>Status<select formControlName="status"><option value="active">Active</option><option value="archived">Archived</option></select></label>
+  <label>Type<select formControlName="type">
+    <option value="">All types</option><option value="goods">Goods</option><option value="service">Services</option></select></label>
+  <label>Category<input formControlName="category" list="category-filter" (input)="issue=''" placeholder="Any category"></label>
+  <datalist id="category-filter">@for (c of memory.options?.categories;track c){ <option [value]="c"></option> }</datalist>
+  @if (gst) {
+    <label>Tax<select formControlName="taxStatus">
+      <option value="">Any</option><option value="set">Tax set</option><option value="notSet">Tax not set</option></select></label>
+  }
+  @if (form.controls.mode.value==='name') {
+    <label>Order<select formControlName="sort"><option value="nameAsc">Name A–Z</option><option value="nameDesc">Name Z–A</option></select></label>
+  }
+  <div class="actions"><button mat-flat-button type="submit">Apply</button>
+    <button mat-button type="button" (click)="reset()">Clear filters</button></div>
+  @if (issue) { <div class="notice error wide" role="alert" tabindex="-1" id="search-error">{{issue}}</div> }
+  @if (optionsFailed) {
+    <div class="notice warning wide" role="status">Category suggestions and GST details could not be loaded.
+      <button mat-button type="button" (click)="loadOptions()">Reload details</button></div>
+  }
+</form>
+<section class="cm-panel results" [attr.aria-busy]="pager.busy">
+  <div class="cm-title"><h2>{{memory.query.status==='active'?'Active':'Archived'}} products</h2>
+    <span role="status">{{pager.busy?'Loading products…':pager.error?'':pager.items.length+' on this page'}}</span></div>
+  @if (pager.error) {
+    <div class="notice error" role="alert" tabindex="-1">{{pager.error}}
+      <button mat-button (click)="pager.expired?pager.move(0):pager.load()">{{pager.expired?'First page':'Retry'}}</button></div>
+  } @else if (!pager.busy && !pager.items.length) {
+    <div class="empty">
+      <h3>{{filtered?'No matching products':memory.query.status==='active'?'No active products yet':'No archived products'}}</h3>
+      @if (filtered) { <p>Try another search or clear the filters above.</p> }
+      @else if (memory.query.status==='active') {
+        <p>Add your first product or check the archive.</p>
+        <button mat-stroked-button (click)="reset(true)">View archived</button>
+      } @else { <button mat-button (click)="reset()">View active</button> }
+    </div>
+  } @else if (pager.items.length) {
+    <table aria-label="Product results">
+      <thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col">Category</th><th scope="col">Unit</th>
+        <th scope="col">Retail price</th><th scope="col">Wholesale price</th>
+        @if (gst) { <th scope="col">GST basis</th><th scope="col">Tax</th> }</tr></thead>
+      <tbody>
+      @for (item of pager.items;track item.id) {
+        <tr>
+          <td><a class="buyer" [routerLink]="[item.id]">{{item.name}}</a></td>
+          <td data-label="SKU">{{item.sku}}</td>
+          <td data-label="Category">{{item.category||'Not set'}}</td>
+          <td data-label="Unit">{{units[item.unit]}} @if(item.type==='service'){<small>{{types.service}}</small>}</td>
+          <td data-label="Retail price">{{inr(item.retailPrice)}}</td>
+          <td data-label="Wholesale price">{{inr(item.effectiveWholesalePrice)}} @if(item.wholesalePrice===undefined){<small>Same as retail</small>}</td>
+          @if (gst) {
+            <td data-label="GST basis">{{basisText(item)}}</td>
+            <td data-label="Tax"><span [class.unset]="item.taxCategory?.status!=='active'">{{taxText(item.taxCategory)}}</span></td>
+          }
+        </tr>
+      }
+      </tbody>
+    </table>
+  }
+  @if (!pager.busy && (pager.next || pager.pages.length) && !pager.error) {
+    <div class="actions pager"><button mat-stroked-button [disabled]="!pager.pages.length" (click)="pager.move(-1)">Previous</button>
+      <span>Page {{pager.pages.length+1}}</span><button mat-stroked-button [disabled]="!pager.next" (click)="pager.move(1)">Next</button></div>
+  }
+</section>

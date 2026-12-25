@@ -37,7 +37,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, h1:focus-visible, [t
   outline: 3px solid var(--pp-accent); outline-offset: 3px;
 }
 .route-progress { position: fixed; inset: 0; display: grid; place-items: center; z-index: 10; background: var(--pp-background); color: var(--pp-primary); }
-body:has(:is(pp-settings, pp-customers)):has(mat-dialog-container) .route-progress { display: none; }
+body:has(:is(pp-settings, pp-customers, pp-products)):has(mat-dialog-container) .route-progress { display: none; }
 
 .auth-layout { min-height: 100dvh; display: grid; grid-template-columns: minmax(280px, 38fr) minmax(0, 62fr); }
 .auth-brand {
@@ -107,7 +107,7 @@ body:has(:is(pp-settings, pp-customers)):has(mat-dialog-container) .route-progre
   .auth-stage { align-items: start; }
 }
 @media (max-width: 1120px) {
-  .business-shell:has(:is(pp-settings, pp-customers)) {
+  .business-shell:has(:is(pp-settings, pp-customers, pp-products)) {
     .layout { flex-direction: column; }
     nav[aria-label="Modules"] { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 2px; padding: 6px 12px; }
     nav[aria-label="Modules"] a { font-size: .9rem; padding: 10px 8px; }
@@ -115,7 +115,7 @@ body:has(:is(pp-settings, pp-customers)):has(mat-dialog-container) .route-progre
   }
 }
 @media (max-width: 650px) {
-  .business-shell:has(:is(pp-settings, pp-customers)) {
+  .business-shell:has(:is(pp-settings, pp-customers, pp-products)) {
     .module-toggle {
       display: block; width: 100%; min-height: 44px; background: var(--pp-surface); color: var(--pp-primary);
       border: 0; border-bottom: 1px solid var(--pp-border); text-align: left; padding-inline: 16px; cursor: pointer;

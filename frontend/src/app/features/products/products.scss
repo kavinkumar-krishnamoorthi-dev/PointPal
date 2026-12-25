@@ -1,0 +1,9 @@
+@use '../records/records' as *;
+pp-products {
+  @include records(60rem);
+  .filters .actions {grid-column:1/-1}
+  th:first-child {width:22%}
+  td {overflow-wrap:anywhere}
+  .unset {color:var(--pp-warning-text)}
+  @container (max-width: 60rem) { td small {white-space:nowrap} }
+}

@@ -21,7 +21,8 @@ async function main() {
     throw new Error('Isolated browser-test ports are already in use');
   }
   delete process.env.POINTPAL_BROWSER_DB;
-  if (process.env.POINTPAL_029_ISOLATED === '1') await require('./customer-fixture.cjs')();
+  if (process.env.POINTPAL_035_ISOLATED === '1') await require('./product-fixture.cjs')();
+  else if (process.env.POINTPAL_029_ISOLATED === '1') await require('./customer-fixture.cjs')();
   else if (process.env.POINTPAL_016_ISOLATED === '1') await prepareSettings();
   return runBrowser();
 }

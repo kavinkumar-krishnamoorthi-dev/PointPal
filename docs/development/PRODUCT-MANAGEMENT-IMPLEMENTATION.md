@@ -1,6 +1,6 @@
 # PointPal Product Management implementation tracker
 
-25 December 2026 IST · Prompt 035 · Screens in progress
+25 December 2026 IST · Prompt 035 · Screens ready for owner review
 
 Baseline `main` at `b005daa`. Local branch `feature/product-management`.
 
@@ -11,7 +11,7 @@ Baseline `main` at `b005daa`. Local branch `feature/product-management`.
 | 032 | Owner approved P01–P08 on 25 December 2026 IST | [Analysis and plan](PRODUCT-MANAGEMENT-ANALYSIS-v0.5.0.md) |
 | 033 | Owner approved 25 December 2026 IST | [Design](PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md), [migration 008](PRODUCT-MANAGEMENT-MIGRATION-DESIGN.md), [contract trace](../API-traceability.md#product-management-design-trace) |
 | 034 | Owner approved 25 December 2026 IST | [Backend record](PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md) |
-| 035 | In progress | Screens |
+| 035 | Complete locally, owner trial in progress | [Screens record](PRODUCT-MANAGEMENT-FRONTEND-IMPLEMENTATION.md) |
 | 036 | Not started | CSV import. Can be deferred under P01 |
 | 037 | Not started | Integrated testing and owner UAT |
 | 038 | Not started | Release, separately authorized |

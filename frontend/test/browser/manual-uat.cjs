@@ -52,7 +52,8 @@ async function launch() {
   await available(backendPort);
   require('node:fs').accessSync(join(__dirname, '../../dist/pointpal/browser/index.html'));
   require('../../../backend/test/020a/fixtures.cjs').root();
-  if (process.env.POINTPAL_029_ISOLATED === '1') await require('./customer-fixture.cjs')();
+  if (process.env.POINTPAL_035_ISOLATED === '1') await require('./product-fixture.cjs')();
+  else if (process.env.POINTPAL_029_ISOLATED === '1') await require('./customer-fixture.cjs')();
   else await prepareSettings();
 
   const server = fork(join(__dirname, 'serve.cjs'), { windowsHide: true, stdio: ['ignore','ignore','ignore','ipc'] });

@@ -2,6 +2,7 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { Customer, CustomerAddress, CustomerInput, CustomerPatch } from '../../core/customers/customers-api';
 import { GSTIN, PIN, PriceTier, Registration } from '../../core/auth/onboarding-contract';
 import { INDIAN_STATES } from '../../core/settings/states';
+import type { Errors } from '../records/editor';
 import { labels } from './shared';
 
 const control = <T extends string = string>(value:T) => new FormControl(value,{nonNullable:true});
@@ -17,7 +18,6 @@ export const customerForm = () => new FormGroup({
 export type ProfileForm = ReturnType<typeof customerForm>;
 export type Block = 'billingAddress'|'shippingAddress';
 export const blocks:Block[]=['billingAddress','shippingAddress'];
-export type Errors = Record<string,string>;
 export function populate(form:ProfileForm,c?:Customer) {
   form.reset();
   if (!c || c.registrationType==='composition') return;

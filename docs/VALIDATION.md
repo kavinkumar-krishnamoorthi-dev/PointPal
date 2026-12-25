@@ -1,5 +1,9 @@
 # Validation
 
+## Prompt 035 Product Management screens
+
+25 December 2026 IST · Angular 139/139. Full browser suite 69/69 on each of Chromium, Firefox and WebKit, local migration 008. Type checks and production build passed. No Atlas access. See the [screens record](development/PRODUCT-MANAGEMENT-FRONTEND-IMPLEMENTATION.md).
+
 ## Prompt 034 Product Management backend
 
 25 December 2026 IST · Migration 008 and ten product operations, local only. 451 tests and one benchmark passed excluding reruns, including 43 new product tests. OpenAPI validation, type check and build passed. No Atlas access and no browser tests. See the [backend record](development/PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md).

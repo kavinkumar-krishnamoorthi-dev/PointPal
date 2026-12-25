@@ -3,7 +3,8 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { CustomersApi, Summary } from '../../core/customers/customers-api';
-import { defaults, DirectoryMemory, Pager, tier, types, focusNotice } from './shared';
+import { defaults, DirectoryMemory, Pager, tier, types } from './shared';
+import { focusNotice } from '../records/list';
 import { contactIssue } from './profile';
 
 @Component({
