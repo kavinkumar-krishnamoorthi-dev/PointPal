@@ -775,7 +775,7 @@ Store only field identifiers, never before/after, notes, raw reasons, contact va
 
 ## 15. Product Management
 
-**Revision 25 December 2026 IST · Prompt 033 · 1.2.0 → 1.3.0-draft.** This extends §§4.7, 4.26 and 4.27. [Migration 008](development/PRODUCT-MANAGEMENT-MIGRATION-DESIGN.md) was implemented in Prompt 034 and has run only on isolated local test databases.
+**Revision 25 December 2026 IST · Prompt 033 · 1.2.0 → 1.3.0-draft.** This extends §§4.7, 4.26 and 4.27. [Migration 008](development/PRODUCT-MANAGEMENT-MIGRATION-DESIGN.md) was implemented in Prompt 034 and was [applied to the Atlas Sandbox](development/ATLAS-UPGRADE-008-RECORD.md) on 25 December 2026 IST.
 
 ### Product document
 

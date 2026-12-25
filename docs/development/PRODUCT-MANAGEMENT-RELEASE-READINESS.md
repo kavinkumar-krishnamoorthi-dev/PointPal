@@ -1,6 +1,6 @@
 # Product Management v0.5.0 · release readiness
 
-25 December 2026 IST · Prompt 038 · **Release candidate. Not merged or published.** [Release notes](../releases/v0.5.0.md) · [Integration evidence](PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md) · [Owner checklist](PRODUCT-MANAGEMENT-MANUAL-UAT.md) · [Tracker](PRODUCT-MANAGEMENT-IMPLEMENTATION.md)
+25 December 2026 IST · Prompt 038 · **Merged to main. Not tagged or published.** [Release notes](../releases/v0.5.0.md) · [Integration evidence](PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md) · [Owner checklist](PRODUCT-MANAGEMENT-MANUAL-UAT.md) · [Tracker](PRODUCT-MANAGEMENT-IMPLEMENTATION.md)
 
 ## Gates
 
@@ -10,9 +10,9 @@
 | Owner approval of the screens | "Products approved", 25 December 2026 IST. Hands-on results for checks 01 to 05 are pending |
 | Dependency findings | Accepted by the owner on 25 December 2026 IST for the v0.5.0 development pre-release only. See the [reassessment](DEPENDENCY-SECURITY.md#prompt-038--v050-reassessment) |
 | CSV import | Deferred by the owner to a later release |
-| Branch push and pull request to `main` | Authorized by the owner on 25 December 2026 IST |
-| Merge, tag and pre-release | Each needs owner authorization |
-| Migration 008 on Atlas | Not part of this release. Needs a guarded target, four new keys, a stopped portal and a new decision about backup |
+| Branch push and pull request to `main` | [PR 7](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/7) merged as `ed2584c`. Hosted CI passed on the branch, the pull request and main |
+| Tag and pre-release | Needs owner authorization |
+| Migration 008 on Atlas | [Applied and verified](ATLAS-UPGRADE-008-RECORD.md) on 25 December 2026 IST, without a backup |
 
 ## Risks
 

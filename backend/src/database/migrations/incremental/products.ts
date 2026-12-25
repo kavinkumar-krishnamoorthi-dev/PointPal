@@ -3,15 +3,16 @@ import { mongo } from 'mongoose';
 import { ensure } from '../../atlas/guards';
 import { canonicalProduct } from '../../product-schema';
 import { customerData } from './customers';
-import { migrationId, productManifest } from './product-manifest';
+import { migrationId, operations, productManifest } from './product-manifest';
 import { productValidators } from './product-validators';
 import type { Checkpoint } from './run';
 import { runSuccessor } from './successor';
-import { Command, Evidence, Mode } from './target';
+import { Command, Evidence, Mode, parseAtlasSuccessor, successorGrants } from './target';
 
-export const targets008=(argv:string[])=>argv[0]==='--local-034';
-// Isolated synthetic databases only. An Atlas target needs its own approved change.
+const atlasGrants=successorGrants(operations,['customers','products']);
+export const targets008=(argv:string[])=>argv[0]==='--local-034'||(argv[0]==='--atlas-sandbox'&&argv[3]==='--to='+migrationId);
 export function parse008(argv:string[],env:NodeJS.ProcessEnv):Command {
+  if(argv[0]==='--atlas-sandbox') return parseAtlasSuccessor(argv,env,'007',migrationId,atlasGrants);
   const [scope,mode,base,target,confirm,recovery]=argv;
   ensure(env.NODE_ENV==='test' && scope==='--local-034' && base==='--from=007' && target==='--to='+migrationId
     && ['status','preflight','dry-run','verify','apply'].includes(mode),'local-008-only');

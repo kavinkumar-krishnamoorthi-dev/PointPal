@@ -14,7 +14,7 @@ Baseline `main` at `b005daa`. Local branch `feature/product-management`.
 | 035 | Owner approved on 25 December 2026 IST, without itemized results. The local trial database held no products at that time, so hands-on use is not evidenced | [Screens record](PRODUCT-MANAGEMENT-FRONTEND-IMPLEMENTATION.md) |
 | 036 | Deferred to a later release by the owner on 25 December 2026 IST | CSV import (PM-10, T11). Allowed by P01 |
 | 037 | Automated checks passed 25 December 2026 IST. Hands-on owner results pending | [Integration record](PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md), [owner checklist](PRODUCT-MANAGEMENT-MANUAL-UAT.md) |
-| 038 | Release candidate prepared. Push and pull request authorized. Merge and publication not authorized | [Release readiness](PRODUCT-MANAGEMENT-RELEASE-READINESS.md) |
+| 038 | Merged to main in PR 7. [008 applied to Atlas](ATLAS-UPGRADE-008-RECORD.md). Tag and publication not authorized | [Release readiness](PRODUCT-MANAGEMENT-RELEASE-READINESS.md) |
 
 ## Delivery trace
 
@@ -39,7 +39,6 @@ Screens for every requirement are covered by T12 in stage 035, or stage 036 for 
 ## Open items
 
 - Specialist review of HSN/SAC rules, tax unit codes and MRP duties.
-- Atlas needs a separate 008 approval, new keys and a decision about backup.
 
 ## Prompt 033 checks · 25 December 2026 IST
 
