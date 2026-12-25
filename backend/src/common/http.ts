@@ -44,7 +44,7 @@ export class AvailabilityInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler) {
     // Nest runs origin, bearer and policy guards before dispatching to interceptors.
     const route = template(context.switchToHttp().getRequest<ContextRequest>());
-    if (!this.database.available && /^\/api\/v1\/(auth\/|audit\/?$|(?:customers|settings)(?:\/|$))/.test(route)) throw new DatabaseUnavailable();
+    if (!this.database.available && /^\/api\/v1\/(auth\/|audit\/?$|(?:customers|products|settings)(?:\/|$))/.test(route)) throw new DatabaseUnavailable();
     return next.handle();
   }
 }
@@ -68,7 +68,7 @@ export class TrustedOriginGuard implements CanActivate {
   }
 }
 
-const sensitiveKey = /customer-duplicate|customer-receipt|confirmation|phone|email|address|notes|^name$|^term$|cursor|payment|bank|upi|ifsc|holder|branch|accountnumber|instructions|ciphertext|nonce|keyring|^tag$|^kid$|grant|digest|idempotency|receipt|gstin|password|authorization|cookie|secret|token|credential|mongodb|smtp|sessionid|apikey|privatekey/i;
+const sensitiveKey = /indicativepurchasecost|customer-duplicate|customer-receipt|confirmation|phone|email|address|notes|^name$|^term$|cursor|payment|bank|upi|ifsc|holder|branch|accountnumber|instructions|ciphertext|nonce|keyring|^tag$|^kid$|grant|digest|idempotency|receipt|gstin|password|authorization|cookie|secret|token|credential|mongodb|smtp|sessionid|apikey|privatekey/i;
 export function redact(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redact);
   if (value && typeof value === 'object') return Object.fromEntries(
@@ -116,6 +116,13 @@ export class CustomerConflict extends HttpException {
   }
 }
 
+export class ProductConflict extends HttpException {
+  constructor(readonly code:'STALE_VERSION'|'PRODUCT_STATE_CONFLICT'|'PRODUCT_SKU_EXISTS'|'PRODUCT_IN_USE'
+    |'DUPLICATE_REVIEW_REQUIRED'|'IDEMPOTENCY_CONFLICT') {
+    super('Review this product request',409);
+  }
+}
+
 export class DtoValidationError extends HttpException {
   constructor(readonly fields: { field: string; message: string }[], status = 400) { super('Invalid request', status); }
 }
@@ -125,6 +132,7 @@ export function formatApiError(error: unknown, correlationId: string) {
     && 'status' in error && error.status === 413;
   const status = error instanceof HttpException ? error.getStatus() : parserLimit ? 413 : 500;
   const [code, message] = error instanceof CustomerConflict ? [error.code,'Review this customer request']
+    : error instanceof ProductConflict ? [error.code,'Review this product request']
     : error instanceof SettingsError ? [error.code, settingsErrors[error.code][1]]
     : error instanceof OnboardingRequiredException
     ? ['ONBOARDING_REQUIRED', 'Complete business onboarding to continue']

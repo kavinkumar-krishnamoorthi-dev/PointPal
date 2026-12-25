@@ -12,7 +12,7 @@
 | 007 | Ten steps applied. Separate verify: 94 indexes, 13 validators, 7 applied |
 | Record counts | Unchanged across both. No customers existed |
 | Temporary access | Effective grants matched exactly, 55 for 006 and 53 for 007. User, role and local URI removed afterwards |
-| Application | Restarted with new Settings and Customer keys. Readiness 200. Signed-in Settings and Customer use on Atlas not yet verified |
+| Application | Restarted with new Settings and Customer keys. Readiness 200. The owner later confirmed that Customers works on Atlas when signed in, without itemized results. Settings on Atlas is not yet confirmed |
 
 The first 006 attempt stopped at the prompts with no change. The computer's current address was added to the Atlas access list for 24 hours with owner approval.
 

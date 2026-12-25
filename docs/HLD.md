@@ -1,5 +1,5 @@
-# PointPal | High-Level Design v1.2.0
-Customer Management design over Business Settings v1.1.1 and the 6 December 2026 baseline.
+# PointPal | High-Level Design v1.3.0-draft
+Product Management design over Customer Management v1.2.0 and the 6 December 2026 baseline.
 
 ## 1. Scope and decisions
 FRD v1.0 approved subject to pending validations. India, INR, retail/wholesale, B2B/B2C, GST/non-GST, returns, no negative stock, weighted average. Single owner/outlet initially; tenant-ready. Angular/TypeScript, NestJS/Node, Mongoose/MongoDB Atlas, AWS, GitHub. Modular monolith, REST /api/v1. No mobile, offline, subscriptions, full accounting or statutory filing in MVP. DDD v1.0 is authoritative for storage; FRD for behavior.
@@ -68,6 +68,8 @@ Dev only: private GitHub monorepo, proposed main/develop/feature branches, prote
 GST statutory review (composition, cess, reverse charge, HSN, rounding, input credit, e-invoice/e-way bill and credit timing); unsupported transactions blocked. Confirm AWS budget/region, branch policy, opening balances, templates, walk-in settlement, credit allocation, backdating, precision, retention. Local dashboard and competitor research pending. No code, Git push, cloud provisioning or compliance certification. DDD and LLD v1.0 contain technical proposals for review.
 
 ## Revision history
+
+- 2026-12-25 · v1.3.0-draft adds the approved Product Management design, P01–P08. See the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md). Nothing is implemented by this revision.
 
 - 2026-12-25 · v1.2.0 finalizes the Customer Management amendment for [PointPal v0.4.0](releases/v0.4.0.md). CM-01 through CM-12 and D01–D08 are unchanged from 1.2.0-draft. See the [release gates](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).
 
@@ -190,3 +192,17 @@ SettingsModule reuses AuthModule, the default-deny guards and DatabaseModule. Th
 The directory uses Bearer authority and rejects untrusted supplied Origin. Keep credentials, review proofs, contacts and search terms out of diagnostics and shared caches. Use separate customer receipt, cursor and review key purposes. Feed only projected customer changes to the authorized customer activity view. Personal and Settings history stay isolated. Existing authorization, infrastructure and error boundaries remain in force. No new service, external GST query, media channel or export pipeline is introduced.
 
 [LLD §11](LLD.md#11-customer-management) defines command ordering and failure handling. [DDD §14](DDD.md#14-customer-management) defines storage. The [design register](development/CUSTOMER-MANAGEMENT-DESIGN-v0.4.0.md) covers screens and verification.
+
+## 10. Product Management
+
+**Revision 25 December 2026 IST · Prompt 033 · 1.2.0 → 1.3.0-draft.** [FRD §11](FRD.md#11-product-management) defines the behavior.
+
+| Boundary | Ownership and trust |
+|---|---|
+| Angular business shell | Lazy product feature using a typed API client and in-memory form state. Clear on session loss. Navigation grants no API authority. |
+| ProductsModule | Owns product fields, SKU and barcode checks, lifecycle, activity and CSV import. Uses products:read and products:write. |
+| Settings | Supplies registration state, the default price basis and current tax categories through a narrow service in the same transaction. Its fiscal guard serializes tax links with registration changes. Products never write Settings data other than through that guard. |
+| MongoDB | Product, activity and receipt commit together. Availability requires exact [migration 008](development/PRODUCT-MANAGEMENT-MIGRATION-DESIGN.md). |
+| Future Inventory, Sales and Purchases | Select active products through ProductsModule and keep their own snapshots. Inventory alone owns quantity and value. |
+
+CSV files are untrusted input. Process them in memory within strict limits and never store or log their content. Use separate product keys for receipts, cursors and confirmations. No new service, storage bucket or external lookup is introduced.

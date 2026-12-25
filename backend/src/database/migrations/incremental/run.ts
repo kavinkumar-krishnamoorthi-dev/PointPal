@@ -1,4 +1,5 @@
 import { runCustomers, targets007 } from './customers';
+import { runProducts, targets008 } from './products';
 import { randomUUID } from 'node:crypto';
 import { mongo } from 'mongoose';
 import { ensure } from '../../atlas/guards';
@@ -11,6 +12,7 @@ export type Checkpoint = (phase: 'batch' | 'before' | 'installed' | 'verified' |
 
 export async function runIncremental(client: mongo.MongoClient, argv: string[], env: NodeJS.ProcessEnv,
   evidence?: Evidence, checkpoint?: Checkpoint) {
+  if(targets008(argv)) return runProducts(client,argv,env,evidence,checkpoint);
   if(targets007(argv)) return runCustomers(client,argv,env,evidence,checkpoint);
   const command = parseCommand(argv, env);
   ensure(!checkpoint || command.target === 'local', 'no-atlas-hooks');

@@ -34,9 +34,14 @@ Use OpenAPI implementation markers and dated amendments. The local Business Sett
 | FR-SUP-03 | GET | /suppliers/{id}/transactions |
 | FR-PRD-03 | GET | /products |
 | FR-PRD-01 | POST | /products |
+| FR-PRD-01/03 | GET | /products/options |
+| FR-PRD-01 | POST | /products/duplicate-check |
+| FR-PRD-01/02/03 | GET | /products/receipt |
 | FR-PRD-01 | GET | /products/{id} |
 | FR-PRD-01 | PATCH | /products/{id} |
 | FR-PRD-03 | POST | /products/{id}/archive |
+| FR-PRD-03 | POST | /products/{id}/restore |
+| FR-PRD-01/03 | GET | /products/{id}/activity |
 | FR-PRD-02 | GET | /products/import-template |
 | FR-PRD-02 | POST | /products/import-preview |
 | FR-PRD-02 | POST | /products/bulk-import |
@@ -225,3 +230,25 @@ T01, T04 and the applicable T13 client checks exercise [SettingsApi](../frontend
 | getCustomersIdTransactions | Future Sales authorization | Existing TransactionRowPage contract stays planned outside v0.4.0 | FR-CUS-03 · CM-12 boundary only · T10 |
 
 All ten directory operations require authenticated current business scope and T08 isolation, T09 privacy, T11 compatibility and T12 UI coverage as applicable. For four mutations and duplicate-check require Idempotency-Key. Duplicate-check is read-only. Create, edit and restore accept Customer-Duplicate-Confirmation only after explicit review. No receipt key, proof or private search text in URLs. See [OpenAPI](openapi.yaml) for exact branch-specific responses and the shared Error schema. Five revised master operations plus five additions leave the sixth legacy financial operation deferred. No export or new financial route.
+
+## Product Management design trace
+
+25 December 2026 IST · Prompt 033 · 1.2.0 → 1.3.0-draft · P01–P08 approved. Prompt 034 implemented ten operations locally. The three import operations are planned. [FRD §11](FRD.md#11-product-management), [HLD §10](HLD.md#10-product-management), [LLD §12](LLD.md#12-product-management) and [DDD §15](DDD.md#15-product-management) govern them. R and W mean products:read and products:write with business policy. Test groups are in the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md#6-verification-plan).
+
+| Operation | Authority | Request and success | Requirement and tests |
+|---|---|---|---|
+| getProducts | R | filters, mode, term, sort, cursor, limit → 200 productsPage | PM-01 · T01, T13 |
+| getProductOptions | R | none → 200 ProductOptions | PM-01/04/06 · T04, T06 |
+| postProducts | W | productsInput → 201 ProductReceipt | PM-02/03/04/05/06/07 · T02–T07 |
+| getProductsId | R | id → 200 products | PM-02/04/05 · T02, T04 |
+| patchProductsId | W | id, productsPatch → 200 ProductReceipt | PM-02/03/04/05/06/07 · T02–T07 |
+| postProductsIdArchive | W | id, ProductVersion → 200 ProductReceipt | PM-08 · T07 |
+| postProductsIdRestore | W | id, ProductVersion → 200 ProductReceipt | PM-07/08 · T07 |
+| checkProductDuplicates | R+W | ProductReviewInput → 200 ProductReview | PM-07 · T07 |
+| getProductReceipt | R+W | Product-Receipt-Key → 200 ProductReceipt or ProductImportReceipt | PM-02/08/10 · T09 |
+| getProductActivity | R | id, cursor, limit → 200 ProductActivityPage | PM-09 · T09 |
+| getProductsImportTemplate | R | none → 200 text/csv | PM-10 · T11 |
+| postProductsImportPreview | R+W | ProductImportInput → 200 ProductImportPreview | PM-10 · T11 |
+| postProductsBulkImport | W | ProductImportInput with confirmation → 201 ProductImportReceipt | PM-10 · T11 |
+
+T08 isolation applies to every operation, T10 to readiness and T12 to screens. The three import operations belong to stage 036.

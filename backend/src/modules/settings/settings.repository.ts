@@ -7,7 +7,7 @@ import { DatabaseUnavailable } from '../../common/failure-diagnostics';
 import { pointpalConfig } from '../../config/provider';
 import { events } from '../../database/business-settings';
 import { Transactions } from '../../database/database.module';
-import { assertTerminal, readiness } from '../../database/migrations/incremental/customer-manifest';
+import { assertTerminal, readiness } from '../../database/migrations/incremental/schema-version';
 import { TenantRepository } from '../../database/tenant-repository';
 import { SessionService } from '../auth/session.service';
 import { fiscalMatch } from './fiscal-use';

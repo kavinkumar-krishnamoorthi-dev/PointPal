@@ -1,5 +1,5 @@
 # PointPal | Functional Requirements Document
-Version 1.2.0 • Customer Management amendment over v1.1.1
+Version 1.3.0-draft • Product Management design over v1.2.0
 
 ## 1. Scope and governance
 Approved: India, retail and wholesale, B2B and B2C, GST and non-GST businesses, credit notes and purchase returns, no negative stock, weighted average costing, Angular/NestJS/MongoDB Atlas/AWS/GitHub. Development environment first. Single owner and outlet initially; tenant isolation from day one. All numbered requirements below are MVP unless explicitly marked pending. Detailed rules introduced here are proposed defaults, not additional user approvals.
@@ -100,6 +100,8 @@ Maintain vendors and payable history.
 
 ### 3.5 Products
 Maintain goods and service catalog.
+
+[§11](#11-product-management) governs v0.5.0 where it differs from the items below.
 
 #### FR-PRD-01 — Create/edit
 - Fields: Name R; SKU R; type goods/service R; unit R; category O; barcode O; retail price R; wholesale price O; purchase cost O; HSN/SAC C; tax category C; low-stock threshold O.
@@ -321,6 +323,8 @@ Basis: Thought.txt; PointPal planning v0.2 Scope.md and LLD.md; user-approved te
 
 ## Revision history
 
+- 2026-12-25 · v1.3.0-draft adds the approved Product Management design, P01–P08. See the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md). Nothing is implemented by this revision.
+
 - 2026-12-25 · v1.2.0 finalizes the Customer Management amendment for [PointPal v0.4.0](releases/v0.4.0.md). CM-01 through CM-12 and D01–D08 are unchanged from 1.2.0-draft. See the [release gates](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).
 
 - 2026-12-22 · v1.1.1 aligns the approved Business Settings design with [PointPal v0.3.0](releases/v0.3.0.md). FR-BS-01 through FR-BS-11 and D01–D17 remain unchanged. See the [release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
@@ -429,3 +433,23 @@ FR-BS-01 and FR-BS-04 owner profile and single-outlet APIs, FR-BS-09 business hi
 Use the [field contract](development/CUSTOMER-MANAGEMENT-DESIGN-v0.4.0.md#2-field-contract). Name is the personal or legal buyer name. Optional fields include kind, phone, email, notes, tier, credit days and each address. State is conditional for registered buyers. A supplied billing state agrees with the recorded state when both exist. Validate supplied contact and address formats. A change to unregistered explicitly clears a previous GSTIN. Seller onboarding PIN rules remain unchanged. No external verification, place-of-supply inference or statutory certification. Future invoice issue checks its own required fields and tax rules.
 
 No disposable customer is created for an eligible anonymous walk-in. Keep a different legal buyer on a separate profile. Correcting a master never reassigns posted documents. Defer CSV and Excel export under D06 despite the general §2 list convention. No opening balances, limits, payment allocations, collections or posting. The active lookup and synthetic snapshot cover only the customer side of AC-CUS-01/02. Leave actual invoice issue, AC-CUS-03 reconciliation and historical reports open for their owning modules.
+
+## 11. Product Management
+
+**Revision 25 December 2026 IST · Prompt 033 · 1.2.0 → 1.3.0-draft.** The owner approved P01–P08. This section governs products over §§2 and 3.5. See the [decision register, fields and screens](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md) and [tracker](development/PRODUCT-MANAGEMENT-IMPLEMENTATION.md). No functionality is delivered by this revision.
+
+| ID | Behavior | Acceptance |
+|---|---|---|
+| PM-01 · FR-PRD-03 | List the business's products by active or archived state. Search by name, SKU or exact barcode. Filter by type, category and tax status. Show no stock figure. | AC-PM-01 · With two businesses and equal names, each page shows only the owner's products, once each. No stock value or zero appears. |
+| PM-02 · FR-PRD-01 | Require name, SKU, type, unit and retail price. Keep exact decimals up to six places. Tax category and HSN/SAC stay optional. | AC-PM-02 · Values survive save and reload exactly. Of two conflicting edits, one commits and the other can be reviewed. A GST seller sees "Tax not set" where it applies. |
+| PM-03 · FR-PRD-01 | Keep SKU unique in a business, ignoring letter case and including archived products. | AC-PM-03 · Two simultaneous creates with one SKU produce one product and one clear error. |
+| PM-04 · FR-PRD-01, FR-BS-05 | An absent wholesale price inherits retail. GST sellers record on each product whether prices include GST. | AC-PM-04 · Changing the Settings preference changes no existing product. Changing retail changes the inherited wholesale price only where none is set. |
+| PM-05 · FR-PRD-01 | Goods can hold a low-stock threshold. Services cannot. Lock type and unit once a stock record or document uses the product. | AC-PM-05 · A service with a threshold is rejected. A used product refuses a type or unit change but accepts a price change. |
+| PM-06 · FR-PRD-01, FR-BS-03 | Link a current tax category of the same business. Only GST sellers can. Warn before the first assignment that it locks GST registration changes. | AC-PM-06 · Foreign and retired categories are rejected. A simultaneous registration change and first assignment cannot both commit. |
+| PM-07 · FR-PRD-01 | Warn when a barcode is already used by an active or archived product. Allow a deliberate override. | AC-PM-07 · A changed request or stale review cannot authorize the save. |
+| PM-08 · FR-PRD-03 | Archive and restore with confirmation. Never delete. Exclude archived products from new selection. | AC-PM-08 · Restore keeps the ID and history and rechecks the barcode. Archived products cannot be edited. |
+| PM-09 · FRD §2 | Record action, time, actor and changed field names. Show purchase cost on detail only. | AC-PM-09 · Activity and lists contain no cost. A repeated request adds no event. |
+| PM-10 · FR-PRD-02 | Import up to 500 rows with a template, preview, row errors and a create or update mode. Commit all rows or none. | AC-PM-10 · One invalid row, a stock column or a changed preview stops the import. A retry creates no duplicate. |
+| PM-11 · NFR-01 | Scope every operation to the current business and its permissions. | AC-PM-11 · Another business cannot read, change, link or infer a product by ID, cursor, key or confirmation. |
+
+**Amendments to §3.5.** Current stock leaves the product list until Inventory is delivered. Activity stores changed field names in place of the before and after values described in §2. Purchase cost is indicative and never values stock. MRP, photos, exports and unit conversions are excluded. Sales keeps the draft price-override audit and will require tax details when issuing an invoice.

@@ -37,14 +37,14 @@ export function configureApp(app: INestApplication) {
     response.setHeader('Cache-Control', 'no-store');
     next();
   });
-  app.use(['/api/v1/settings','/api/v1/customers'], (_request: Request, response: Response, next: NextFunction) => {
+  app.use(['/api/v1/settings','/api/v1/customers','/api/v1/products'], (_request: Request, response: Response, next: NextFunction) => {
     response.setHeader('Cache-Control', 'private, no-store');
     next();
   });
   app.use(requestContext);
   // A named jsonParser on a subpath prevents Nest registering its global body parser.
-  const customerJson=json({limit:32768});
-  app.use('/api/v1/customers',(req:Request,res:Response,next:NextFunction)=>customerJson(req,res,next));
+  const recordJson=json({limit:32768});
+  app.use(['/api/v1/customers','/api/v1/products'],(req:Request,res:Response,next:NextFunction)=>recordJson(req,res,next));
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true, forbidNonWhitelisted: true, forbidUnknownValues: true, transform: true,

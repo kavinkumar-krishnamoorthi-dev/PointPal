@@ -23,7 +23,7 @@ export async function assertExpansionReady(connection: Connection) {
     if(extra) throw new DatabaseUnavailable();
     return;
   }
-  const {readiness}=await import('./migrations/incremental/customer-manifest');
+  const {readiness}=await import('./migrations/incremental/schema-version');
   try { await readiness(connection.db); } catch { throw new DatabaseUnavailable(); }
 }
 

@@ -1,7 +1,9 @@
 import { BadRequestException, UnprocessableEntityException } from '@nestjs/common';
 import { isEmail } from 'class-validator';
 import { GSTIN, INDIAN_STATES, PIN } from '../auth/onboarding-rules';
-import { DtoValidationError } from '../../common/http';
+import { check, closed, nameKey, oid, text, valid } from '../../common/record-input';
+
+export { closed, nameKey, oid, text, valid };
 
 export const fields = ['name','customerKind','registrationType','gstin','stateCode','phone','email',
   'billingAddress','shippingAddress','preferredPriceTier','creditDays','notes'] as const;
@@ -17,27 +19,6 @@ export type Operation = 'create'|'update'|'archive'|'restore';
 export type Command = { operation:Operation; id?:string; version?:number; changes:Changes };
 export const comparisons = { gstin:'gstin', phone:'phoneKey', email:'emailKey', name:'nameKey' } as const;
 
-export function valid(ok:unknown):asserts ok {
-  if (!ok) throw new BadRequestException();
-}
-function check(ok:unknown, field:string, status=400):asserts ok {
-  if (!ok) throw new DtoValidationError([{field,message:'Invalid or missing value'}],status);
-}
-export function closed(raw:unknown, keys:readonly string[]):asserts raw is Record<string,unknown> {
-  valid(raw && typeof raw==='object' && [Object.prototype,null].includes(Object.getPrototypeOf(raw))
-    && Object.keys(raw).every(k=>keys.includes(k)));
-}
-export function oid(id:unknown) {
-  valid(typeof id==='string' && /^[a-f0-9]{24}$/i.test(id));
-  return id.toLowerCase();
-}
-export function text(value:unknown,max:number,field:string) {
-  check(typeof value==='string' && !/[\p{Cc}\p{Cs}]/u.test(value),field);
-  const result=value.normalize('NFC').trim();
-  check(result && Array.from(result).length<=max,field);
-  return result;
-}
-export const nameKey=(s:string)=>s.replace(/\s+/gu,' ').toLowerCase().normalize('NFC');
 export function phoneKey(phone:string) {
   const number=phone.replace(/[ ().-]/g,'');
   check(/^\+?[0-9]{7,15}$/.test(number),'phone');

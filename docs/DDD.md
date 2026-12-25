@@ -1,5 +1,5 @@
 # PointPal | Detailed Database Design (DDD)
-Version 1.2.0 — Customer Management amendment over Business Settings v1.1.1
+Version 1.3.0-draft — Product Management design over Customer Management v1.2.0
 
 ## 1. Scope and authority
 FRD v1.0 is approved subject to its open validations. This document supersedes the collection sketches in LLD v0.2. India, retail/wholesale, B2B/B2C, returns, no negative stock and weighted average are approved. New collections and technical defaults below are proposals, not separate business approvals. MongoDB Atlas replica set, Mongoose, development only.
@@ -140,7 +140,7 @@ FRD v1.0 is approved subject to its open validations. This document supersedes t
 
 **Indexes:** U(tenantId,skuNormalized); I(tenantId,active,name); I(tenantId,barcode).
 
-**Rules:** No stock fields writable through catalog; service has no stock.
+**Rules:** No stock fields writable through catalog; service has no stock. [§15](#15-product-management) refines this collection for v0.5.0.
 
 ### 4.8 `invoices`
 
@@ -665,6 +665,8 @@ Migration 004 adds optional user passwordRecoveryRequestedAt and passwordChanged
 
 ## Revision history
 
+- 2026-12-25 · v1.3.0-draft adds the approved Product Management design, P01–P08. See the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md). Nothing is implemented by this revision.
+
 - 2026-12-25 · v1.2.0 finalizes the Customer Management amendment for [PointPal v0.4.0](releases/v0.4.0.md). CM-01 through CM-12 and D01–D08 are unchanged from 1.2.0-draft. See the [release gates](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).
 
 - 2026-12-22 · v1.1.1 aligns the approved Business Settings design with [PointPal v0.3.0](releases/v0.3.0.md). FR-BS-01 through FR-BS-11 and D01–D17 remain unchanged. See the [release gates](development/BUSINESS-SETTINGS-RELEASE-READINESS.md).
@@ -769,3 +771,48 @@ Keep all 006 variants and indexes intact. Add closed, disjoint customer branches
 | customer.duplicateOverride | Exactly duplicateOverride. Additional event in the same transaction as create, update or restore. |
 
 Store only field identifiers, never before/after, notes, raw reasons, contact values, proofs or matched party IDs. Every target, receipt and event is scoped to the same tenant and principal. Project customerVersion as version. Creation receipts require changed=true and version 1. Preserve Settings and personal history and their original constraints. No new financial collections or indexes on posted documents.
+
+## 15. Product Management
+
+**Revision 25 December 2026 IST · Prompt 033 · 1.2.0 → 1.3.0-draft.** This extends §§4.7, 4.26 and 4.27. [Migration 008](development/PRODUCT-MANAGEMENT-MIGRATION-DESIGN.md) was implemented in Prompt 034 and has run only on isolated local test databases.
+
+### Product document
+
+Fields are required unless marked ?. Omit absent values and never store null. Validate with strict Mongoose and MongoDB strict/error rules.
+
+| Field | BSON structure and rules |
+|---|---|
+| _id, tenantId | ObjectId, immutable. No outletId. |
+| name, nameKey | s 1–200 and derived s 1–600. |
+| sku, skuNormalized | s 1–64 each. Unique by tenantId and skuNormalized. |
+| type, unit | goods or service, and one of the fifteen unit codes. Goods exclude hour and service. |
+| category?, categoryKey? | s 1–100 and derived s 1–300. Present together. |
+| barcode? | s 1–64. Not unique. |
+| retailPrice, wholesalePrice?, indicativePurchaseCost? | Decimal128, 0 to 9999999999.999999, at most six decimals. |
+| priceMode? | inclusive or exclusive. Absent means undecided or not applicable. |
+| hsnSac? | Digits only, matched to type. |
+| taxCategoryId? | ObjectId of a tax category in the same business. Never null. |
+| lowStockThreshold? | Decimal128, 0 to 999999999.999, at most three decimals. Goods only. |
+| active, archivedAt?, archivedBy? | Archive sets the pair. Restore removes it. Active forbids it. |
+| version, createdAt, updatedAt, createdBy, updatedBy | Positive safe integer, UTC dates in order and ObjectId actors. |
+
+The database cannot check that a tax category belongs to the same business. The service checks it inside the transaction, and migration verification rejects a foreign link. The 008 validator requires canonical decimals. It rejects excess decimals, trailing zeros, negative values, NaN and infinity. (Corrected in Prompt 034. The design said the database could not check scale.)
+
+### Shared collections
+
+Keep every 007 rule and add closed branches. Exclude product markers from the earlier branches so that a malformed product record cannot pass as another type.
+
+| Collection | New variants |
+|---|---|
+| auditLogs | domain products, targetType product, productVersion, changedFields and optional importId, plus the existing scoped actor, target, time and correlation fields. Append only. |
+| idempotencyKeys · products.v1 | Customer receipt shape with productVersion in place of customerVersion. |
+| idempotencyKeys · products.import.v1 | resultId is the import ID. created, updated and unchanged are integers 0–500 totaling 1–500. responseCode 201. No file content. |
+
+| Action | Permitted changedFields |
+|---|---|
+| product.create | Supplied fields including sku, name, type, unit and retailPrice, plus active. |
+| product.update | Changed subset of the thirteen editable product fields. |
+| product.archive / product.restore | Exactly active. |
+| product.duplicateOverride | Exactly duplicateOverride. |
+
+The editable fields are sku, name, type, unit, category, barcode, retailPrice, wholesalePrice, priceMode, indicativePurchaseCost, hsnSac, taxCategoryId and lowStockThreshold. An importId appears only on create, update and duplicateOverride events. Receipts have no TTL.
