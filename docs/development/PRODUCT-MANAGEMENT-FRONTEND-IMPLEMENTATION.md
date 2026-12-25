@@ -58,4 +58,4 @@ The owner replied "Products approved" on 25 December 2026 IST. The local trial d
 
 ## Reproduction
 
-Build the backend and the `browserTest` frontend. From `frontend/`, set NODE_ENV=test and set POINTPAL_016_ISOLATED, POINTPAL_017_ISOLATED, POINTPAL_020A_ISOLATED, POINTPAL_029_ISOLATED and POINTPAL_035_ISOLATED to 1. Set POINTPAL_020A_TEST_ROOT to a private folder outside the repository. Select the engine with POINTPAL_BROWSER_ENGINE, then run `node test/browser/run.cjs`. This mode builds a new empty 008 database and uses ports 3339 and 4339.
+Build the backend and the `browserTest` frontend. From `frontend/`, set NODE_ENV=test and set POINTPAL_016_ISOLATED, POINTPAL_017_ISOLATED, POINTPAL_020A_ISOLATED, POINTPAL_029_ISOLATED and POINTPAL_035_ISOLATED to 1. Set POINTPAL_020A_TEST_ROOT to a private folder outside the repository. Select the engine with POINTPAL_BROWSER_ENGINE, then run `node test/browser/run.cjs`. This mode builds a new empty 008 database and uses ports 3349 and 4349. The owner trial portal uses 3339 and 4339.

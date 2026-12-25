@@ -1,6 +1,6 @@
 # PointPal Product Management implementation tracker
 
-25 December 2026 IST · Prompt 037 · Integrated testing in progress
+25 December 2026 IST · Prompt 037 · Integrated testing passed, owner results pending
 
 Baseline `main` at `b005daa`. Local branch `feature/product-management`.
 
@@ -13,7 +13,7 @@ Baseline `main` at `b005daa`. Local branch `feature/product-management`.
 | 034 | Owner approved 25 December 2026 IST | [Backend record](PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md) |
 | 035 | Owner approved on 25 December 2026 IST, without itemized results. The local trial database held no products at that time, so hands-on use is not evidenced | [Screens record](PRODUCT-MANAGEMENT-FRONTEND-IMPLEMENTATION.md) |
 | 036 | Deferred to a later release by the owner on 25 December 2026 IST | CSV import (PM-10, T11). Allowed by P01 |
-| 037 | In progress | Integrated testing and owner UAT |
+| 037 | Automated checks passed 25 December 2026 IST. Hands-on owner results pending | [Integration record](PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md), [owner checklist](PRODUCT-MANAGEMENT-MANUAL-UAT.md) |
 | 038 | Not started | Release, separately authorized |
 
 ## Delivery trace

@@ -40,7 +40,7 @@ async function open(page,{path='/products',gst=false}={}) {
   const headers={Authorization:(await loaded).headers().authorization};
   await expect(page.locator('pp-products h1')).toBeVisible();
   const call=async(method,url,data)=>{
-    const response=await page.request[method](url,{data,headers:{...headers,'Idempotency-Key':randomUUID()}});
+    const response=await page.request[method](url,{data,headers:{...headers,...(method==='get'?{}:{'Idempotency-Key':randomUUID()})}});
     expect(response.ok(),url+' '+response.status()).toBe(true);
     return response.json();
   };
@@ -343,4 +343,50 @@ test('failed reads recover, other tenants stay hidden and session loss clears dr
   await expect(page).toHaveURL(/auth\/login/);
   await expect(page.locator('body')).not.toContainText('Discarded draft');
   expect(await page.evaluate(()=>[localStorage,sessionStorage].every(s=>!JSON.stringify(s).includes('Discarded draft')))).toBe(true);
+});
+
+test('registration, tax categories, products and customers stay consistent across modules',async({page})=>{
+  // One address may confirm a password 20 times in 15 minutes, and the full suite uses that allowance.
+  // Run this case alone so that it gets a new server. Keep the limit unchanged.
+  test.skip(process.env.POINTPAL_037_JOURNEY!=='1','Run alone with POINTPAL_037_JOURNEY=1');
+  const {user,call,add}=await open(page,{gst:true});
+  await addTax(call);
+  const options=await call('get',base+'/options');
+  const {resultId}=await add('LOCK',{taxCategoryId:options.taxCategories[0].id,hsnSac:'0902'});
+  const customer=await call('post','/api/v1/customers',{name:'Regular buyer',registrationType:'unregistered'});
+  // An archived product still holds the lock.
+  await page.goto('/products/'+resultId);
+  await btn(page,'Archive').click();
+  await btn(dialog(page),'Archive product').click();
+  await expect(btn(page,'Restore')).toBeVisible();
+  await page.goto('/settings/tax');
+  await expect(page.getByText('If a product has a tax category')).toBeVisible();
+  await expect(btn(page,'Edit registration')).toHaveCount(0);
+  // Follow the guidance: restore, clear the category, then leave GST.
+  await page.goto('/products/'+resultId);
+  await btn(page,'Restore').click();
+  await btn(dialog(page),'Restore product').click();
+  await expect(btn(page,'Archive')).toBeVisible();
+  await link(page,'Edit product').click();
+  await field(page,'taxCategoryId').selectOption('');
+  await submit(page);
+  await expect(value(page,'Tax category')).toHaveText('Tax not set');
+  await page.goto('/settings/tax');
+  await btn(page,'Edit registration').click();
+  await field(page,'registration').selectOption('unregistered');
+  await btn(page,'Save changes').click();
+  await field(page,'verify-current').fill(user.password);
+  await btn(dialog(page),'Verify and save').click();
+  await expect(page.getByText('Changes saved.',{exact:true})).toBeVisible();
+  // GST details disappear from the screens but stay stored. Ordinary edits still work.
+  await page.goto('/products/'+resultId+'/edit');
+  await expect(field(page,'retailPrice')).toBeVisible();
+  for(const id of ['priceMode','taxCategoryId','hsnSac']) await expect(field(page,id)).toHaveCount(0);
+  await field(page,'retailPrice').fill('190');
+  await submit(page);
+  await expect(value(page,'Retail price')).toHaveText('₹190.00');
+  await expect(page.locator('dl')).toHaveCount(3);
+  await persisted(user,([r])=>expect(r.priceMode==='inclusive' && r.hsnSac==='0902' && !('taxCategoryId' in r) && r.version===5).toBe(true));
+  await page.goto('/customers/'+customer.resultId);
+  await expect(heading(page,'Regular buyer')).toBeVisible();
 });
