@@ -20,7 +20,7 @@ Customer operations require completed **007-customer-management-expand** and the
 
 ### Product Management prerequisites
 
-Product operations require completed **008-product-management-expand** and the four independent PRODUCT_ settings in `backend/.env.example`. The 008 runner accepts isolated local test databases only. On 006 or 007, or without the keys, product operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md).
+Product operations require completed **008-product-management-expand** and the four independent PRODUCT_ settings in `backend/.env.example`. The 008 runner accepts isolated local test databases and, with owner approval, the pinned Atlas Sandbox, where it was [applied on 25 December 2026](docs/development/ATLAS-UPGRADE-008-RECORD.md). On 006 or 007, or without the keys, product operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md).
 
 ## Windows setup (PowerShell)
 

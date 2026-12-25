@@ -6,7 +6,7 @@
 - Added search, filters, barcode review with bound confirmations, optimistic versions, save recovery, archive and restore, and private product activity.
 - Added ten product API operations in OpenAPI 1.3.0. CSV import, stock and invoicing remain deferred.
 - Moved customer screens onto shared record components without changing their behavior.
-- Validated incremental migration 008 on isolated local data. Atlas remains on 007.
+- Validated incremental migration 008 locally, then applied it to the Atlas Sandbox.
 - See [release notes](docs/releases/v0.5.0.md) and [known limitations](docs/development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
 
 ## v0.4.0 — Customer Management · development pre-release

@@ -2,7 +2,7 @@
 
 25 December 2026 IST · Prompt 033 · Identifier `008-product-management-expand` · [DDD §15](../DDD.md#15-product-management)
 
-**Implemented in Prompt 034, local only.** It has run only on isolated synthetic databases. See the [backend record](PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md) for results and differences from this design. Atlas needs a separate guarded target and approval.
+**Implemented in Prompt 034 and applied to the Atlas Sandbox on 25 December 2026 IST.** See the [backend record](PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md) for results and differences from this design, and the [Atlas record](ATLAS-UPGRADE-008-RECORD.md).
 
 ## 1. Entry and compatibility
 

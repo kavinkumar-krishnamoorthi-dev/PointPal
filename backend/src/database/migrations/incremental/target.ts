@@ -2,6 +2,7 @@ import { mongo } from 'mongoose';
 import { authenticate, clientFor, database, ensure, execution, identities, pinned } from '../../atlas/guards';
 import { ledger } from '../../atlas/plan';
 import { migrationId, namespaces, steps } from './manifest';
+import type { Operation } from './successor';
 
 export type Mode = 'status' | 'preflight' | 'dry-run' | 'apply' | 'verify';
 export type Grant = { collection: string; action: string };
@@ -47,6 +48,32 @@ export const grants: Grant[] = [
   ...['insert','update'].map(action => ({ collection: ledger, action })),
   ...steps.map(s => ({ collection:s.collection, action:s.kind === 'index' ? 'createIndex' : 'collMod' })),
 ];
+// Migrations after 006 share the ledger, inventory and read access. Each adds only its own operations.
+export function successorGrants(operations: readonly Operation[], reads: string[], updates: string[] = []): Grant[] {
+  return [
+    { collection:'', action:'listCollections' },
+    ...namespaces.map(collection => ({ collection, action:'listIndexes' })),
+    ...[...read, ...reads].map(collection => ({ collection, action:'find' })),
+    ...['insert','update'].map(action => ({ collection: ledger, action })),
+    ...updates.map(collection => ({ collection, action:'update' })),
+    ...[...new Set(operations.flatMap(op => op.kind === 'index' ? [op.collection] : []))]
+      .map(collection => ({ collection, action:'createIndex' })),
+    ...operations.flatMap(op => op.kind === 'validator' ? [{ collection:op.collection, action:'collMod' }] : []),
+  ];
+}
+export function parseAtlasSuccessor(argv: string[], env: NodeJS.ProcessEnv, from: string, id: string, required: Grant[]): Command {
+  const [scope, mode, base, target, confirm, recovery] = argv;
+  ensure(scope === '--atlas-sandbox', 'scope');
+  execution([scope, 'status'], env);
+  ensure(['status','preflight','dry-run','verify','apply'].includes(mode)
+    && base === '--from=' + from && target === '--to=' + id, 'mode-version');
+  if (mode === 'apply') {
+    ensure(confirm === '--confirm=' + database + ':' + id, 'confirmation');
+    ensure(argv.length === 5 || (argv.length === 6
+      && /^--resume=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(recovery)), 'resume');
+  } else ensure(argv.length === 4, 'read-only-arguments');
+  return { mode: mode as Mode, target: 'atlas', resume: recovery?.slice(9), grants: required };
+}
 export function incrementalPermissions(info: mongo.Document, required = grants) {
   const {authenticatedUsers: users, authenticatedUserRoles: roles, authenticatedUserPrivileges: privileges} = info;
   ensure(users?.length === 1 && users[0].user === identities.migration && users[0].db === 'admin'
