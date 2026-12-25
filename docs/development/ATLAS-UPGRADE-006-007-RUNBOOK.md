@@ -1,6 +1,22 @@
 # Atlas Sandbox upgrade runbook · migrations 006 and 007
 
-25 December 2026 IST · **Prepared and rehearsed locally. On hold.** The owner chose not to take a backup for now, so stages 3 to 7 have not started and no Atlas change is authorized. Do not apply without a verified restore. Each write step needs the owner's explicit approval at the time.
+25 December 2026 IST · **Applied to the Atlas Sandbox and verified.** The owner waived the backup. Any further Atlas change needs separate approval.
+
+## Execution record
+
+25 December 2026 IST. The owner approved the upgrade without a backup and typed each confirmation, including the `NO BACKUP` waiver added to the runner for this decision. Stages 3 and 4 were skipped, so **no recovery point exists for the state before the upgrade**.
+
+| Step | Result |
+|---|---|
+| 006 | Nine steps applied. Separate verify: 88 indexes, 12 validators, 6 applied |
+| 007 | Ten steps applied. Separate verify: 94 indexes, 13 validators, 7 applied |
+| Record counts | Unchanged across both. No customers existed |
+| Temporary access | Effective grants matched exactly, 55 for 006 and 53 for 007. User, role and local URI removed afterwards |
+| Application | Restarted with new Settings and Customer keys. Readiness 200. Signed-in Settings and Customer use on Atlas not yet verified |
+
+The first 006 attempt stopped at the prompts with no change. The computer's current address was added to the Atlas access list for 24 hours with owner approval.
+
+The sections below keep the procedure as prepared before this run.
 
 Use this for the small development Sandbox only. The [017A assessment](ATLAS-MIGRATION-006-READINESS.md) holds the detailed gates and remains in force.
 
@@ -119,4 +135,4 @@ Delete the temporary user, its role and `ATLAS_MIGRATION_URI`. Set the SETTINGS_
 - Type check passed. Backend unit 131/131, migration 006 selection 28/28 and customer suite 41/41 passed.
 - The backup and restore commands ran against a synthetic 005 database, using a local address in place of the Atlas URI. The restored copy matched the source fingerprint, including data, options and indexes. It then upgraded to 006 and 007 with the expected inventory. The rehearsal called the runner directly and did not exercise the interactive prompts.
 
-Not tested: mongodump against Atlas, Atlas enforcement of the custom role, and 007 on Atlas.
+Not tested: mongodump against Atlas, Atlas enforcement of the custom role, and 007 on Atlas. The execution record above now covers the last two.

@@ -7,7 +7,12 @@ export type Mode = 'status' | 'preflight' | 'dry-run' | 'apply' | 'verify';
 export type Grant = { collection: string; action: string };
 // Atlas apply compares the temporary role with exactly these grants. 006 is the default.
 export type Command = { mode: Mode; resume?: string; target: 'local' | 'atlas'; grants?: Grant[] };
-export type Evidence = { writersStopped: boolean; restoreVerified: boolean; approvedChecksum: string; stoppedRun?: string };
+export type Evidence = { writersStopped: boolean; restoreVerified: boolean; backupWaived?: boolean; approvedChecksum: string; stoppedRun?: string };
+// A waiver is a separate, explicit owner decision. Never report it as a verified restore.
+export function applyPrerequisites(evidence: Evidence | undefined, checksum: string): asserts evidence is Evidence {
+  ensure(evidence?.writersStopped === true && (evidence.restoreVerified === true) !== (evidence.backupWaived === true)
+    && evidence.approvedChecksum === checksum, 'apply-prerequisites');
+}
 
 export function parseCommand(args: string[], env: NodeJS.ProcessEnv): Command {
   const [scope, mode, from, to, confirm, resume] = args;
