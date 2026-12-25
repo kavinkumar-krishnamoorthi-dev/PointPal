@@ -42,6 +42,11 @@ export function describe(row:Product) {
     lowStockThreshold:row.lowStockThreshold && row.lowStockThreshold+' '+unitNames[row.unit].toLowerCase()
   };
 }
+// A missing list means that this server has no product service, not that one product is missing.
+export function listMessage(error:unknown) {
+  const {status,reference}=apiProblem(error);
+  return status===404?'Products are not available on this server yet.'+(reference?' Support reference '+reference:''):message(error);
+}
 export function message(error:unknown) {
   const {status,code,reference}=apiProblem(error);
   const text = status===404 ? 'This product is unavailable.' :
@@ -65,5 +70,7 @@ export class ProductMemory extends RecordMemory<ProductQuery> {
   override clear() { super.clear(); this.options=undefined; }
 }
 export class Pager<T> extends RecordPager<T> {
-  constructor(pages:string[],read:(cursor?:string)=>Observable<Page<T>>) { super(inject(ProductMemory),pages,read,message); }
+  constructor(pages:string[],read:(cursor?:string)=>Observable<Page<T>>,describeError=message) {
+    super(inject(ProductMemory),pages,read,describeError);
+  }
 }

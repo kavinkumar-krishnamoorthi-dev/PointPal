@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { ProductsApi, ProductSummary } from '../../core/products/products-api';
 import { focusNotice } from '../records/list';
 import { searchIssue } from './profile';
-import { basisText, defaults, inr, Pager, ProductMemory, taxText, typeNames, unitNames } from './shared';
+import { basisText, defaults, inr, listMessage, Pager, ProductMemory, taxText, typeNames, unitNames } from './shared';
 
 @Component({
   standalone:true,imports:[RouterLink,ReactiveFormsModule,MatButtonModule],
@@ -16,7 +16,7 @@ export class Directory implements OnDestroy {
   private readonly api=inject(ProductsApi);
   private readonly destroy=inject(DestroyRef);
   readonly form=inject(FormBuilder).nonNullable.group(this.memory.query);
-  readonly pager=new Pager<ProductSummary>(this.memory.pages,cursor=>this.api.list(this.memory.query,cursor));
+  readonly pager=new Pager<ProductSummary>(this.memory.pages,cursor=>this.api.list(this.memory.query,cursor),listMessage);
   readonly placeholders={name:'Starts with…',sku:'SKU starts with…',barcode:'Full barcode'};
   readonly inr=inr;
   readonly units=unitNames;

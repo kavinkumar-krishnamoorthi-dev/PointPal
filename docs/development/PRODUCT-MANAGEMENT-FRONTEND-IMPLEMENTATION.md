@@ -42,7 +42,12 @@ The 69 browser cases are 60 existing and 9 new. All ran on migration 008 with th
 
 - The first Product browser run passed 5 of 8. Two failures were test selectors. The third expected a real sign-out after a simulated 401. The tests were corrected and the signed-out check became its own case.
 - A Chromium path override stopped the unit test runner from starting. It passed with the default installed Chrome.
+- During the owner trial, a portal whose server has no product service showed "This product is unavailable" for the whole list. The list now says that products are not available on this server yet.
 - The filter buttons were moved to their own row after a visual review.
+
+## Approval
+
+The owner replied "Products approved" on 25 December 2026 IST. The local trial database held no products or product events when checked afterwards. Hands-on testing by the owner is therefore not evidenced and should be completed in stage 037.
 
 ## Limits
 

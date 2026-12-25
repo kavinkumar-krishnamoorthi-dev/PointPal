@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Product, ProductOptions, ProductsApi } from '../../core/products/products-api';
 import { commandKey } from '../../core/records/records-api';
 import { changes, populate, productForm, searchIssue, serialize, validate } from './profile';
-import { defaults, inr, message, taxText } from './shared';
+import { defaults, inr, listMessage, message, taxText } from './shared';
 
 const tax='b'.repeat(24);
 const tea:Product={id:'a'.repeat(24),name:'Tea',sku:'TEA-250',type:'goods',unit:'pack',retailPrice:'180.5',effectiveWholesalePrice:'180.5',
@@ -74,6 +74,8 @@ describe('Product forms',()=>{
   });
   it('never shows server echoes in error messages',()=>{
     expect(message(new HttpErrorResponse({status:409,error:{code:'PRODUCT_SKU_EXISTS',message:'private'}}))).toContain('archived');
+    expect(message(new HttpErrorResponse({status:404}))).toBe('This product is unavailable.');
+    expect(listMessage(new HttpErrorResponse({status:404}))).toBe('Products are not available on this server yet.');
     expect(message(new HttpErrorResponse({status:400,error:{message:'private'}}))).not.toContain('private');
   });
 });
