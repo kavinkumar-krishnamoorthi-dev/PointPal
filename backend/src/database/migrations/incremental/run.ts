@@ -5,7 +5,7 @@ import { ensure } from '../../atlas/guards';
 import { ids } from '../../atlas/plan';
 import { book, checksum, Entry, inspect, labels, majority, migrationId, steps } from './manifest';
 import { checkData } from './preflight';
-import { checkedDatabase, Evidence, parseCommand } from './target';
+import { applyPrerequisites, checkedDatabase, Evidence, parseCommand } from './target';
 
 export type Checkpoint = (phase: 'batch' | 'before' | 'installed' | 'verified' | 'recorded' | 'finalizing' | 'committed', ordinal: number) => Promise<void>;
 
@@ -27,8 +27,7 @@ export async function runIncremental(client: mongo.MongoClient, argv: string[], 
   if (command.mode === 'verify') ensure(done, 'incomplete');
   if (command.mode !== 'apply' || done) return summary;
 
-  ensure(evidence?.writersStopped === true && evidence.restoreVerified === true
-    && evidence.approvedChecksum === checksum, 'apply-prerequisites');
+  applyPrerequisites(evidence, checksum);
   const ledger = book(db);
   const runId = randomUUID(), startedAt = new Date();
   const attempt = (control?.attempt ?? 0) + 1;

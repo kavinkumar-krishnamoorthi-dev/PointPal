@@ -12,9 +12,10 @@ async function confirm(command: Command): Promise<Evidence> {
   try {
     const approvedChecksum = await rl.question('Reviewed dry-run SHA-256: ');
     const writersStopped = await rl.question('Writers stopped and held? Type YES: ') === 'YES';
-    const restoreVerified = await rl.question('Current backup and isolated restore verified? Type YES: ') === 'YES';
+    const recovery = await rl.question('Current backup and isolated restore verified? Type YES.\nIf the owner accepts the risk of having no backup, type NO BACKUP: ');
+    const restoreVerified = recovery === 'YES', backupWaived = recovery === 'NO BACKUP';
     const stoppedRun = command.resume && await rl.question('After verifying prior process and DDL stopped, repeat its run ID: ');
-    return {approvedChecksum,writersStopped,restoreVerified,stoppedRun};
+    return {approvedChecksum,writersStopped,restoreVerified,backupWaived,stoppedRun};
   } finally { rl.close(); }
 }
 
@@ -35,7 +36,7 @@ async function main() {
   const client = atlas ? atlasClient(command,env) : localClient('pointpal_test_016');
   try {
     const result = await runIncremental(client, argv, env, proof);
-    console.log(JSON.stringify({ ...result, requiredPrivileges: atlas ? command.grants ?? grants : undefined }));
+    console.log(JSON.stringify({ ...result, recovery: proof && (proof.backupWaived ? 'backup-waived' : 'restore-verified'), requiredPrivileges: atlas ? command.grants ?? grants : undefined }));
   } finally { await client.close(); }
 }
 

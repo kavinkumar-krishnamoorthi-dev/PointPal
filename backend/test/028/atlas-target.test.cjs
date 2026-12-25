@@ -86,3 +86,16 @@ test('declared grants equal the operations that 006 and 007 perform',async t=>{
   assert.deepEqual([...seen].sort(),names(required()));
   assert.deepEqual([...unknown],[]);
 });
+test('backup waiver is explicit, exclusive and never replaces the other apply prerequisites',async t=>{
+  const {db,client}=await fresh(t);
+  await businesses(db);
+  const six=require('../../dist/database/migrations/incremental/manifest');
+  const seven=require('../../dist/database/migrations/incremental/customer-manifest');
+  const {args:args006}=require('../016/helpers.cjs');
+  for(const [argv,checksum] of [[args006('apply'),six.checksum],[args('apply'),seven.checksum]]) {
+    const waived={writersStopped:true,restoreVerified:false,backupWaived:true,approvedChecksum:checksum};
+    for(const change of [{backupWaived:false},{backupWaived:'NO BACKUP'},{restoreVerified:true},{writersStopped:false},{approvedChecksum:'other'}])
+      await assert.rejects(runIncremental(client,argv,{NODE_ENV:'test'},{...waived,...change}),/apply-prerequisites/);
+    assert.equal((await runIncremental(client,argv,{NODE_ENV:'test'},waived)).completed,true);
+  }
+});

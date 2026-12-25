@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mongo } from 'mongoose';
 import { database, ensure, execution } from '../../atlas/guards';
 import { canonicalProfile } from '../../customer-schema';
-import { checkedDatabase, Command, Evidence, Grant, Mode, read } from './target';
+import { applyPrerequisites, checkedDatabase, Command, Evidence, Grant, Mode, read } from './target';
 import { book, Entry, majority, migrationId as from, namespaces } from './manifest';
 import { checksum, inspectCustomer, labels, migrationId, operations } from './customer-manifest';
 import { customerShape, customerValidators } from './customer-validators';
@@ -132,7 +132,7 @@ export async function runCustomers(client:mongo.MongoClient,argv:string[],env:No
     state:done?'completed':control?.state??'pending',pending:labels.slice(installed),runId:control?.runId,installed,recorded};
   if(command.mode==='verify') ensure(done,'incomplete');
   if(command.mode!=='apply'||done) return summary;
-  ensure(evidence?.writersStopped===true && evidence.restoreVerified===true && evidence.approvedChecksum===checksum,'apply-prerequisites');
+  applyPrerequisites(evidence,checksum);
   const ledger=book(db),now=new Date();
   ensure(now.getTime()>=initial.last,'clock');
   const owner:Owner={_id:migrationId,runId:randomUUID(),state:'applying',attempt:(control?.attempt??0)+1,checksum};

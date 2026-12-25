@@ -1,5 +1,9 @@
 # Validation
 
+## Atlas Sandbox upgrade
+
+25 December 2026 IST · Migrations 006 and 007 applied and verified. The migration and customer suites passed 70/70 locally with the explicit backup waiver. See the [execution record](development/ATLAS-UPGRADE-006-007-RUNBOOK.md#execution-record).
+
 ## Atlas upgrade preparation
 
 25 December 2026 IST · [Runbook and evidence](development/ATLAS-UPGRADE-006-007-RUNBOOK.md#local-evidence)
