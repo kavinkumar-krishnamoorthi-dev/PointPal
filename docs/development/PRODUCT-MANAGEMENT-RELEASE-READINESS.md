@@ -1,17 +1,17 @@
 # Product Management v0.5.0 · release readiness
 
-25 December 2026 IST · Prompt 038 · **Merged to main. Not tagged or published.** [Release notes](../releases/v0.5.0.md) · [Integration evidence](PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md) · [Owner checklist](PRODUCT-MANAGEMENT-MANUAL-UAT.md) · [Tracker](PRODUCT-MANAGEMENT-IMPLEMENTATION.md)
+25 December 2026 IST · Prompt 038 · **[v0.5.0 development pre-release](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/releases/tag/v0.5.0) published.** See [publication](#publication). [Release notes](../releases/v0.5.0.md) · [Integration evidence](PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md) · [Owner checklist](PRODUCT-MANAGEMENT-MANUAL-UAT.md) · [Tracker](PRODUCT-MANAGEMENT-IMPLEMENTATION.md)
 
 ## Gates
 
 | Gate | State |
 |---|---|
 | Automated regression | Passed locally |
-| Owner approval of the screens | "Products approved", 25 December 2026 IST. Hands-on results for checks 01 to 05 are pending |
+| Owner approval of the screens | "Products approved", 25 December 2026 IST. No hands-on results were reported before publication, locally or on Atlas |
 | Dependency findings | Accepted by the owner on 25 December 2026 IST for the v0.5.0 development pre-release only. See the [reassessment](DEPENDENCY-SECURITY.md#prompt-038--v050-reassessment) |
 | CSV import | Deferred by the owner to a later release |
 | Branch push and pull request to `main` | [PR 7](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/7) merged as `ed2584c`. Hosted CI passed on the branch, the pull request and main |
-| Tag and pre-release | Needs owner authorization |
+| Tag and pre-release | Published with owner authorization |
 | Migration 008 on Atlas | [Applied and verified](ATLAS-UPGRADE-008-RECORD.md) on 25 December 2026 IST, without a backup |
 
 ## Risks
@@ -39,3 +39,26 @@
 | Hosted CI browser mode | 26 passed and 44 skipped on each of Chromium, Firefox and WebKit |
 
 The 44 skipped cases need the isolated local fixture and include every product case. They passed locally in stage 037. A green hosted run is not product browser coverage.
+
+## Publication
+
+25 December 2026 IST · Prompt 038 · Owner authorized each step.
+
+| Step | Result |
+|---|---|
+| Release candidate | [PR 7](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/7), `b31dc96` merged as `ed2584c` |
+| Atlas target and 008 record | [PR 8](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/8), `02955f4` merged as `0fc1fc2260889106cfdf45df87ddb5279168d185` |
+| Tag | Annotated `v0.5.0` on `0fc1fc2` |
+| Release | [Development pre-release](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/releases/tag/v0.5.0) |
+
+| Hosted CI run | Commit | Result |
+|---|---|---|
+| [PR 7 branch](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51802522502) | `b31dc96` | Passed |
+| [PR 7](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51802530043) | `b31dc96` | Passed |
+| [Main](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51806340621) | `ed2584c` | Passed |
+| [PR 8 branch](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51818590538) | `02955f4` | Passed |
+| [PR 8](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51818597064) | `02955f4` | Passed |
+| [Main](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51819284737) | `0fc1fc2` | Passed |
+| [Tag](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/51819961151) | `0fc1fc2` | Passed |
+
+This section was added after the tag, so documents inside `v0.5.0` show the earlier authorization state. No AWS deployment took place.
