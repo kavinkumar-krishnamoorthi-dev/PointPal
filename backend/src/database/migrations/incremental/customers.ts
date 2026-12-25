@@ -1,16 +1,15 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mongo } from 'mongoose';
 import { database, ensure, execution } from '../../atlas/guards';
 import { canonicalProfile } from '../../customer-schema';
-import { applyPrerequisites, checkedDatabase, Command, Evidence, Grant, Mode, read } from './target';
-import { book, Entry, majority, migrationId as from, namespaces } from './manifest';
-import { checksum, inspectCustomer, labels, migrationId, operations } from './customer-manifest';
+import { Command, Evidence, Grant, Mode, read } from './target';
+import { majority, namespaces } from './manifest';
+import { customerManifest, migrationId, operations } from './customer-manifest';
 import { customerShape, customerValidators } from './customer-validators';
 import { checkData } from './preflight';
 import type { Checkpoint } from './run';
+import { Control, Owner, runSuccessor } from './successor';
 
-type Control=Entry & {highWater?:mongo.ObjectId};
-type Owner={_id:string;runId:string;state:'applying';attempt:number;checksum:string};
 export function local007(argv:string[],env:NodeJS.ProcessEnv) {
   const [scope,mode,base,target,confirm,recovery]=argv;
   ensure(env.NODE_ENV==='test' && scope==='--local-028' && base==='--from=006' && target==='--to='+migrationId
@@ -43,8 +42,9 @@ export function parse007(argv:string[],env:NodeJS.ProcessEnv):Command {
   } else ensure(argv.length===4,'read-only-arguments');
   return {mode:mode as Mode,target:'atlas',resume:recovery?.slice(9),grants:atlasGrants};
 }
-async function data(db:mongo.Db,full:boolean,done:boolean,highWater?:mongo.ObjectId) {
-  const rules={...customerValidators};
+// A later migration passes its own shared-collection rules.
+export async function customerData(db:mongo.Db,full:boolean,done:boolean,highWater?:mongo.ObjectId,later:Record<string,mongo.Document>={}) {
+  const rules={...customerValidators,...later};
   if(!full) rules.customers={$jsonSchema:{...customerShape,required:customerShape.required.filter(k=>k!=='nameKey')}};
   const {fingerprint,counts}=await checkData(db,false,rules);
   if(!done) {
@@ -121,70 +121,9 @@ async function fill(client:mongo.MongoClient,db:mongo.Db,owner:Owner,checkpoint?
 
 export async function runCustomers(client:mongo.MongoClient,argv:string[],env:NodeJS.ProcessEnv,
   evidence?:Evidence,checkpoint?:Checkpoint) {
-  const command=parse007(argv,env);
-  ensure(!checkpoint || command.target==='local','no-atlas-hooks');
-  const db=await checkedDatabase(client,command);
-  const initial=await inspectCustomer(db);
-  const {done,control,installed,recorded}=initial;
-  const start=await data(db,recorded>0,done,control?.highWater);
-  if(control) ensure(control.dataDigest===start.digest,'data-changed');
-  const summary={migrationId,checksum,counts:start.counts,inventory:initial.inventory,completed:done,
-    state:done?'completed':control?.state??'pending',pending:labels.slice(installed),runId:control?.runId,installed,recorded};
-  if(command.mode==='verify') ensure(done,'incomplete');
-  if(command.mode!=='apply'||done) return summary;
-  applyPrerequisites(evidence,checksum);
-  const ledger=book(db),now=new Date();
-  ensure(now.getTime()>=initial.last,'clock');
-  const owner:Owner={_id:migrationId,runId:randomUUID(),state:'applying',attempt:(control?.attempt??0)+1,checksum};
-  if(control) {
-    ensure(command.resume===control.runId && evidence.stoppedRun===control.runId,'recovery-review-required');
-    const lock=await ledger.replaceOne(control,{...control,...owner,heartbeat:now},{writeConcern:majority});
-    ensure(lock.matchedCount===1,'takeover-race');
-  } else {
-    ensure(!command.resume,'no-interrupted-run');
-    await ledger.insertOne({...owner,from,ordinal:0,operation:labels[0],startedAt:now,heartbeat:now,
-      history:[],dataDigest:start.digest},{writeConcern:majority});
-  }
-  try {
-    ensure((await data(db,recorded>0,false,control?.highWater)).digest===start.digest,'source-change');
-    for(let i=recorded;i<operations.length;i++) {
-      await checkedDatabase(client,command);
-      const step=operations[i],prior=await inspectCustomer(db);
-      ensure(prior.control?.runId===owner.runId && prior.recorded===i,'ownership-lost');
-      if(prior.installed===i) {
-        await checkpoint?.('before',i);
-        const lock=await ledger.updateOne({...owner,ordinal:i},{$set:{heartbeat:new Date()}},{writeConcern:majority});
-        ensure(lock.matchedCount===1,'ownership-lost');
-        if(step.kind==='data') {
-          await fill(client,db,owner,checkpoint);
-          ensure((await data(db,true,false)).digest===start.digest,'source-change');
-        } else if(step.kind==='index') await db.command({createIndexes:step.collection,indexes:[step.index],writeConcern:majority});
-        else await db.command({collMod:step.collection,...step.options,writeConcern:majority});
-        await checkpoint?.('installed',i);
-      }
-      const after=await inspectCustomer(db);
-      ensure(after.installed===(i===0?0:i+1) && after.control?.runId===owner.runId,'operation-verification');
-      await checkpoint?.('verified',i);
-      const completedAt=new Date();
-      const ack=await ledger.updateOne({...owner,ordinal:i},{$set:{ordinal:i+1,operation:labels[i+1]??'verify',
-        heartbeat:completedAt,verifiedAt:completedAt},$push:{history:{step:step.label,completedAt,attempt:owner.attempt}}},{writeConcern:majority});
-      ensure(ack.matchedCount===1,'ownership-lost');
-      await checkpoint?.('recorded',i);
-    }
-    await checkpoint?.('finalizing',operations.length);
-    await checkedDatabase(client,command);
-    const final=await inspectCustomer(db);
-    ensure(final.control?.runId===owner.runId && final.inventory.indexes===94 && final.inventory.validators===13
-      && (await data(db,true,false)).digest===start.digest,'verification');
-    const commit=await ledger.replaceOne({...owner,ordinal:operations.length},{appliedAt:new Date()},{writeConcern:majority});
-    ensure(commit.matchedCount===1,'ownership-lost');
-    await checkpoint?.('committed',operations.length);
-    const verified=await inspectCustomer(db);
-    ensure(verified.done,'completion');
-    return {...summary,state:'completed',completed:true,runId:undefined,pending:[],inventory:verified.inventory,
-      installed:operations.length,recorded:operations.length};
-  } catch(error) {
-    await ledger.updateOne(owner,{$set:{state:'failed',heartbeat:new Date()}},{writeConcern:majority}).catch(()=>undefined);
-    throw error;
-  }
+  return runSuccessor(client,parse007(argv,env),{
+    manifest:customerManifest,indexes:94,validators:13,
+    data:(db,{full,done,control})=>customerData(db,full,done,control?.highWater),
+    prepare:(db,owner,hook)=>fill(client,db,owner,hook),
+  },evidence,checkpoint);
 }

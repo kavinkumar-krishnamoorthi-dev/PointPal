@@ -1,5 +1,13 @@
 # Validation
 
+## Prompt 035 Product Management screens
+
+25 December 2026 IST · Angular 139/139. Full browser suite 69/69 on each of Chromium, Firefox and WebKit, local migration 008. Type checks and production build passed. No Atlas access. See the [screens record](development/PRODUCT-MANAGEMENT-FRONTEND-IMPLEMENTATION.md).
+
+## Prompt 034 Product Management backend
+
+25 December 2026 IST · Migration 008 and ten product operations, local only. 451 tests and one benchmark passed excluding reruns, including 43 new product tests. OpenAPI validation, type check and build passed. No Atlas access and no browser tests. See the [backend record](development/PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md).
+
 ## Atlas Sandbox upgrade
 
 25 December 2026 IST · Migrations 006 and 007 applied and verified. The migration and customer suites passed 70/70 locally with the explicit backup waiver. See the [execution record](development/ATLAS-UPGRADE-006-007-RUNBOOK.md#execution-record).
@@ -600,3 +608,7 @@ Run from backend on the isolated loopback rs0 test environment described in 020A
 The final focused runs took 3.5, 34.6, 33.9 and 17.0 seconds respectively. They include the correction that prevents onboarding from accepting public terms the invoice projection would subsequently reject. Prompt 017 settings.unit and compatibility passed again after this change. The strict type check and production build passed. OpenAPI 3.0.3 validates with 88 operations, 69 paths, 131 schemas and 131 distinct resolved local references.
 
 No dependency change, migration edit, Atlas connection, browser test, printer test or backup exercise. Synthetic key tests cover continuity and authentication failure. Operational key custody, fleet-wide usage accounting, recovery exercises and rendering validation remain separate.
+
+## Prompt 037 Product Management integration
+
+25 December 2026 IST · All selected local suites passed after two environment interruptions. See the [integration record](development/PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md) for counts, failed runs and limits.

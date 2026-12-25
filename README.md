@@ -1,20 +1,26 @@
-# PointPal — v0.4.0 Customer Management
+# PointPal — v0.5.0 Product Management
 
-PointPal provides owner authentication, onboarding, Business Settings and Customer Management for Indian retail and wholesale businesses. The [v0.4.0 development pre-release](docs/releases/v0.4.0.md) builds on [v0.3.0 Business Settings](docs/releases/v0.3.0.md) and [v0.2.0 authentication and account management](docs/releases/v0.2.0.md). See [validation](docs/development/CUSTOMER-MANAGEMENT-INTEGRATION-VALIDATION.md), [owner acceptance](docs/development/CUSTOMER-MANAGEMENT-MANUAL-UAT.md) and [release limitations](docs/development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md). Use synthetic data only.
+PointPal provides owner authentication, onboarding, Business Settings, Customer Management and Product Management for Indian retail and wholesale businesses. The [v0.5.0 development pre-release](docs/releases/v0.5.0.md) builds on [v0.4.0 Customer Management](docs/releases/v0.4.0.md), [v0.3.0 Business Settings](docs/releases/v0.3.0.md) and [v0.2.0 authentication and account management](docs/releases/v0.2.0.md). See [validation](docs/development/PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md), [owner acceptance](docs/development/PRODUCT-MANAGEMENT-MANUAL-UAT.md) and [release limitations](docs/development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md). Use synthetic data only.
 
-Open **Settings** with a verified, onboarded owner to manage the business profile, logo, outlet, registration, tax history, financial defaults, numbering, invoice preferences, signature, payment instructions and business activity. The synthetic preview supports A4 and 80 mm. Invoice posting and physical printing are deferred. The application [version](VERSION) is distinct from the [OpenAPI contract](docs/openapi.yaml) version 1.2.0.
+Open **Settings** with a verified, onboarded owner to manage the business profile, logo, outlet, registration, tax history, financial defaults, numbering, invoice preferences, signature, payment instructions and business activity. The synthetic preview supports A4 and 80 mm. Invoice posting and physical printing are deferred. The application [version](VERSION) is distinct from the [OpenAPI contract](docs/openapi.yaml) version 1.3.0.
 
 Open **Customers** to add, find, edit, archive and restore customers, review possible duplicates and see customer activity.
 
+Open **Products** to add, find, edit, archive and restore goods and services, and see product activity. Stock and CSV import are not available yet.
+
 ### Business Settings prerequisites
 
-The original database setup below covers the foundation through 005. Business Settings requires completed **006-business-settings-expand**. Use the [isolated migration procedure](docs/development/BUSINESS-SETTINGS-DATABASE-IMPLEMENTATION.md) and [test environment instructions](docs/development/BUSINESS-SETTINGS-INTEGRATION-VALIDATION.md#execution-record). The empty Sandbox initializer cannot apply this upgrade. Atlas 006 remains deferred.
+The original database setup below covers the foundation through 005. Business Settings requires completed **006-business-settings-expand**. Use the [isolated migration procedure](docs/development/BUSINESS-SETTINGS-DATABASE-IMPLEMENTATION.md) and [test environment instructions](docs/development/BUSINESS-SETTINGS-INTEGRATION-VALIDATION.md#execution-record). The empty Sandbox initializer cannot apply this upgrade. Migrations 006 and 007 were applied to the Atlas Sandbox on 25 December 2026.
 
 Use independent Settings receipt and cursor keys, a separate payment keyring and [private image storage](docs/development/BUSINESS-SETTINGS-MEDIA-IMPLEMENTATION.md) for the corresponding functions. See [security design](docs/development/BUSINESS-SETTINGS-SECURITY-DESIGN.md) and the commented Settings entries in `backend/.env.example`. Onboarding rejects payment details. Configure those through Payment Settings after onboarding.
 
 ### Customer Management prerequisites
 
 Customer operations require completed **007-customer-management-expand** and the four independent CUSTOMER_ settings in `backend/.env.example`. The 007 runner accepts isolated local test databases and, with separate owner approval, the pinned Atlas Sandbox. See the [upgrade runbook](docs/development/ATLAS-UPGRADE-006-007-RUNBOOK.md) and [backend guide](docs/development/CUSTOMER-MANAGEMENT-BACKEND-IMPLEMENTATION.md#configuration-and-database-safety). The owner approved both upgrades for the Atlas Sandbox, applied on 25 December 2026.
+
+### Product Management prerequisites
+
+Product operations require completed **008-product-management-expand** and the four independent PRODUCT_ settings in `backend/.env.example`. The 008 runner accepts isolated local test databases only. On 006 or 007, or without the keys, product operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md).
 
 ## Windows setup (PowerShell)
 

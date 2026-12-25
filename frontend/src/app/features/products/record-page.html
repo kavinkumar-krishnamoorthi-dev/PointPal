@@ -1,0 +1,116 @@
+<a class="back" routerLink="/products">‹ Products</a>
+<header class="cm-title">
+  <div>
+    <h1 tabindex="-1" data-route-heading>{{mode==='create'?'Add product':mode==='edit' && editing?'Edit product':row?.name||'Product details'}}</h1>
+    @if (editing) { <p>Fields marked * are required. Other details are optional.</p> }
+    @else if (row) { <span class="badge" [class.archived]="!row.active">{{row.active?'Active':'Archived'}}</span> }
+  </div>
+  @if (row && !editing) {
+    <div class="actions">
+      <a mat-stroked-button [routerLink]="['/products',id,'activity']">Activity</a>
+      @if (row.active) { <a mat-flat-button [routerLink]="['/products',id,'edit']">Edit product</a> }
+      <button mat-stroked-button data-command (click)="transition()" [disabled]="locked">{{row.active?'Archive':'Restore'}}</button>
+    </div>
+  }
+</header>
+@if (success) { <div class="notice success" role="status">{{success}}</div> }
+@if (busy) { <div class="notice" role="status">{{busy}}</div> }
+@if (error || count) {
+  <div class="notice error" tabindex="-1" role="alert">
+    {{error || 'Correct the highlighted fields.'}}
+    @if (count){ <span> {{count}} {{count===1?'field needs':'fields need'}} attention.</span> }
+    @if (failedRead) { <button mat-button (click)="retry()">Retry</button> }
+    @if (pending) {
+      <div class="actions">
+        <button mat-stroked-button (click)="reconcile()" [disabled]="!!busy">Check save result</button>
+        @if (canRetry){ <button mat-stroked-button (click)="reconcile(true)" [disabled]="!!busy">Retry original request</button> }
+      </div>
+    }
+  </div>
+}
+@if (latest) {
+  <section class="cm-panel">
+    <h2>Latest saved details · Revision {{latest.version}}</h2>
+    <dl class="grid">
+      @for (k of fields; track k) { <div><dt>{{labels[k]}}</dt><dd>{{describe(latest)[k]||'Not set'}}</dd></div> }
+    </dl>
+    <p>Reapplying replaces only the fields you edited. Review before saving.</p>
+    <div class="actions"><button mat-stroked-button (click)="resolve(true)">Reapply my changes</button>
+      <button mat-button (click)="resolve(false)">Discard draft and use latest</button></div>
+  </section>
+}
+@if (editing) {
+  <form [formGroup]="form" (ngSubmit)="submit()" autocomplete="off" [attr.aria-busy]="!!busy" novalidate>
+    <fieldset [disabled]="locked">
+      <section class="cm-panel">
+        <h2>{{latest?'Your draft':'Item'}}</h2>
+        <div class="grid">
+          <cm-field [group]="form" field="name" label="Product name" [required]="true" [error]="errors['name']"/>
+          <cm-field [group]="form" field="sku" label="SKU" [required]="true" [error]="errors['sku']"
+            hint="Your own unique code for this product."/>
+          <cm-field [group]="form" field="type" label="Type" [choices]="types" [required]="true" [error]="errors['type']"/>
+          <cm-field [group]="form" field="unit" label="Unit" [choices]="units" [required]="true" [error]="errors['unit']"/>
+          <cm-field [group]="form" field="category" label="Category" [suggestions]="options!.categories" [error]="errors['category']"/>
+          <cm-field [group]="form" field="barcode" label="Barcode" [error]="errors['barcode']"/>
+          @if (row?.used) { <p class="notice wide">Type and unit are locked because this product has been used.</p> }
+        </div>
+      </section>
+      <section class="cm-panel">
+        <h2>Prices</h2>
+        <div class="grid">
+          <cm-field [group]="form" field="retailPrice" label="Retail price (₹)" inputmode="decimal" [required]="true" [error]="errors['retailPrice']"/>
+          <cm-field [group]="form" field="wholesalePrice" label="Wholesale price (₹)" inputmode="decimal" [error]="errors['wholesalePrice']"
+            hint="Leave empty to use the retail price."/>
+          @if (gst) {
+            <cm-field [group]="form" field="priceMode" label="GST in selling prices" [choices]="bases" [required]="true" [error]="errors['priceMode']"
+              hint="Applies to both selling prices."/>
+          }
+          <cm-field [group]="form" field="indicativePurchaseCost" label="Purchase cost (₹)" inputmode="decimal" [error]="errors['indicativePurchaseCost']"
+            hint="For your reference, excluding GST. Not used to value stock."/>
+        </div>
+      </section>
+      @if (gst) {
+        <section class="cm-panel">
+          <h2>Tax</h2>
+          <div class="grid">
+            <cm-field [group]="form" field="taxCategoryId" label="Tax category" [choices]="taxes" [error]="errors['taxCategoryId']"
+              [hint]="options!.moreTaxCategories?'Only the first 100 tax categories are listed.':''"/>
+            <cm-field [group]="form" field="hsnSac" [label]="form.controls.type.value==='goods'?'HSN code':'SAC code'" inputmode="numeric" [error]="errors['hsnSac']"/>
+            @if (!options!.taxCategories.length) {
+              <p class="wide">You have no tax categories yet. Add them in <a routerLink="/settings/tax">Tax settings</a>. You can save without one.</p>
+            }
+            @if (locksRegistration) {
+              <p class="notice warning wide">Using a tax category prevents changes to your GST registration. You’ll be asked to confirm.</p>
+            }
+          </div>
+        </section>
+      }
+      @if (form.controls.type.value==='goods') {
+        <section class="cm-panel">
+          <h2>Stock alert</h2>
+          <div class="grid">
+            <cm-field [group]="form" field="lowStockThreshold" label="Low-stock alert level" inputmode="decimal" [error]="errors['lowStockThreshold']"
+              hint="Saved for later. Alerts start when Inventory is available."/>
+          </div>
+        </section>
+      } @else if (form.controls.lowStockThreshold.value) {
+        <p class="notice warning">Services have no stock. Saving removes the low-stock alert level.</p>
+      }
+      <div class="actions save"><button type="submit" data-command mat-flat-button>Save product</button>
+        <a mat-button [routerLink]="id?['/products',id]:['/products']">Cancel</a></div>
+    </fieldset>
+  </form>
+} @else if (row) {
+  @if (!row.active){ <p class="notice warning">Archived products remain here for reference and cannot be selected for new documents. The SKU stays reserved.</p> }
+  @for (group of groups;track group.title) {
+    <section class="cm-panel">
+      <h2>{{group.title}}</h2>
+      <dl class="grid">
+        @for (k of group.fields;track k) {
+          <div><dt>{{labels[k]}}</dt><dd>{{describe(row)[k]||'Not set'}}
+            @if (row.used && (k==='type'||k==='unit')) { <small>Locked after first use</small> }</dd></div>
+        }
+      </dl>
+    </section>
+  }
+}

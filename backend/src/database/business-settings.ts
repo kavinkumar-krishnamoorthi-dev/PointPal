@@ -1,4 +1,5 @@
 import { customerEvents } from './customer-schema';
+import { createdFields, importEvents, productEvents } from './product-schema';
 import { Schema, Types } from 'mongoose';
 
 export const percent = /^(?:100(?:\.0{1,6})?|(?:0|[1-9][0-9]?)(?:\.[0-9]{1,6})?)$/;
@@ -126,11 +127,22 @@ export function extendBusinessSchemas(s: Record<string, Schema>) {
     s.attachments.path(field).immutable(true);
   }
   s.auditLogs.add({
-    customerVersion:integer(), domain: { type: String, enum: ['settings','customers'] }, outletId: Schema.Types.ObjectId,
+    customerVersion:integer(), productVersion:integer(), importId: Schema.Types.ObjectId, domain: { type: String, enum: ['settings','customers','products'] }, outletId: Schema.Types.ObjectId,
     changedFields: { type: [String], default: undefined }, settingsVersion: integer(),
   });
   s.auditLogs.pre('validate', function () {
     const action = this.get('action') as string;
+    if (this.get('domain')==='products' || action?.startsWith('product.') || this.get('targetType')==='product'
+      || this.get('productVersion')!==undefined || this.get('importId')!==undefined) {
+      const names=this.get('changedFields') as string[]|undefined;
+      if (this.get('domain')!=='products'||this.get('targetType')!=='product'||!this.get('productVersion')||!this.get('actorId')
+        || ['before','after','reason','settingsVersion','customerVersion','outletId'].some(k=>this.get(k)!==undefined)
+        || !names?.length || new Set(names).size!==names.length || !Object.hasOwn(productEvents,action)
+        || names.some(k=>!productEvents[action].includes(k))
+        || (this.get('importId')!==undefined && !importEvents.includes(action))
+        || (action==='product.create' && createdFields.some(k=>!names.includes(k)))) this.invalidate('action','Invalid product event');
+      return;
+    }
     if (this.get('domain')==='customers' || action?.startsWith('customer.') || this.get('targetType')==='customer' || this.get('customerVersion')!==undefined) {
       const names=this.get('changedFields') as string[]|undefined;
       if (this.get('domain')!=='customers'||this.get('targetType')!=='customer'||!this.get('customerVersion')||!this.get('actorId')
@@ -149,11 +161,27 @@ export function extendBusinessSchemas(s: Record<string, Schema>) {
   });
   s.idempotencyKeys.add({
     actorId: requiredId, digestKeyId: { type: String, required: true, maxlength: 64 },
-    settingsVersion: integer(), customerVersion:integer(), changed: { type: Boolean, required: true },
+    settingsVersion: integer(), customerVersion:integer(), productVersion:integer(),
+    changed: { type: Boolean, required: function (this: { operation?: string }) { return this.operation!=='products.import.v1'; } },
+    created: integer(0,500), updated: integer(0,500), unchanged: integer(0,500),
     rateVersion: integer(), outletVersion: integer(),
   });
-  s.idempotencyKeys.path('operation').validate((v:string)=>v==='settings.v1'||v==='customers.v1');
+  s.idempotencyKeys.path('operation').validate((v:string)=>['settings.v1','customers.v1','products.v1','products.import.v1'].includes(v));
   s.idempotencyKeys.pre('validate',function(){
+    const operation=this.get('operation') as string, counts=['created','updated','unchanged'].map(k=>this.get(k) as number|undefined);
+    const other=(...names:string[])=>names.some(k=>this.get(k)!==undefined);
+    if(operation==='products.import.v1') {
+      const total=counts.reduce((sum:number,n)=>sum+(n??NaN),0);
+      if(!(total>=1 && total<=500) || this.get('responseCode')!==201
+        || other('productVersion','changed','customerVersion','settingsVersion','rateVersion','outletVersion')) this.invalidate('operation','Invalid import receipt');
+      return;
+    }
+    if(operation==='products.v1') {
+      if(!this.get('productVersion') || other('customerVersion','settingsVersion','rateVersion','outletVersion','created','updated','unchanged')
+        || (this.get('responseCode')===201 && (!this.get('changed')||this.get('productVersion')!==1))) this.invalidate('operation','Invalid product receipt');
+      return;
+    }
+    if(other('productVersion','created','updated','unchanged')) this.invalidate('operation','Invalid receipt');
     if(this.get('operation')==='customers.v1') {
       if(!this.get('customerVersion') || ['settingsVersion','rateVersion','outletVersion'].some(k=>this.get(k)!==undefined)
         || (this.get('responseCode')===201 && (!this.get('changed')||this.get('customerVersion')!==1))) this.invalidate('operation','Invalid customer receipt');

@@ -1,7 +1,8 @@
-import { Controller, ForbiddenException, Get, HttpCode, Inject, Patch, Post, Req, UnsupportedMediaTypeException } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Patch, Post, Req } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
 import { BusinessPermissions, CurrentAuth, Permission } from '../../common/authorization-policy';
 import { ContextRequest } from '../../common/http';
+import { ingress } from '../../common/record-input';
 import { RequestThrottling } from '../../common/throttling';
 import { pointpalConfig } from '../../config/provider';
 import { receiptKey } from '../settings/settings.dto';
@@ -18,13 +19,7 @@ export class CustomersController {
     private readonly commands:CustomerCommandService) {}
 
   private async check(actor:Actor,r:ContextRequest,kind:'browse'|'get'|'search'|'review'|'receipt'|Operation) {
-    if(r.headers.origin!==undefined && r.headers.origin!==this.config.trustedOrigin) throw new ForbiddenException();
-    valid(!Object.keys(r.headers).some(k=>/^(?:x-)?(?:pointpal-)?(?:tenant|outlet|actor|user|membership|role)(?:-?id)?$/i.test(k)));
-    if(kind!=='browse') valid(!Object.keys(r.query).length);
-    if(r.method==='POST'||r.method==='PATCH') {
-      if(!r.is('application/json')) throw new UnsupportedMediaTypeException();
-    } else valid(!r.headers['transfer-encoding'] && !Number(r.headers['content-length']) &&
-      (r.body===undefined || (r.body && !Object.keys(r.body).length)));
+    ingress(r,this.config.trustedOrigin,kind==='browse');
     const proof=r.headers['customer-duplicate-confirmation'];
     valid(proof===undefined || (['create','update','restore'].includes(kind) &&
       typeof proof==='string' && /^[A-Za-z0-9_-]{22,1024}$/.test(proof)));

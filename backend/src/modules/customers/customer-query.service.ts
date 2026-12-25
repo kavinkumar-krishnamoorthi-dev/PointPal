@@ -1,26 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { mongo, Types } from 'mongoose';
+import { pageSize, prefixEnd } from '../../common/record-input';
 import { customerEvents } from '../../database/customer-schema';
 import { closed, comparisonValue, nameKey, phoneKey, valid } from './customer.dto';
 import { Actor, CustomerRepository, hints, identity, profileOf, Row, Scope } from './customer.repository';
 import { decodeCursor, encodeCursor } from './customer-security';
-
-function pageSize(value:unknown,query:boolean) {
-  if(value===undefined) return 25;
-  if(query) valid(typeof value==='string' && /^[1-9]\d{0,2}$/.test(value));
-  else valid(typeof value==='number');
-  const n=Number(value);
-  valid(Number.isInteger(n)&&n>=1&&n<=100);
-  return n;
-}
-function prefixEnd(prefix:string) {
-  const chars=Array.from(prefix);
-  while(chars.length) {
-    const cp=chars.pop()!.codePointAt(0)!;
-    if(cp<0x10ffff) return chars.join('')+String.fromCodePoint(cp===0xd7ff?0xe000:cp+1);
-  }
-  return undefined;
-}
 
 export function directory(raw:unknown,search:boolean) {
   closed(raw,['status','registrationType','sort','limit','cursor',...(search?['mode','term']:[])]);

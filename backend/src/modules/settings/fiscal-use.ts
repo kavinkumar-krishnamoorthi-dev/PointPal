@@ -1,7 +1,9 @@
 import { ConflictException } from '@nestjs/common';
-import type { Scope } from './settings.repository';
+import type { Scope, Seller } from './settings.repository';
 
-type FiscalScope = Pick<Scope, 'db' | 'tenantId' | 'session' | 'seller'>;
+export type FiscalScope = Pick<Scope, 'db' | 'tenantId' | 'session'> & {
+  seller: Pick<Seller, '_id' | 'version' | 'registrationRevision' | 'fiscalFence' | 'firstFiscalUseAt'>;
+};
 
 function tenantExists({ db, tenantId, session }: FiscalScope) {
   return async (name: string, filter = {}) =>

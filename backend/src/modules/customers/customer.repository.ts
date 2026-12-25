@@ -6,7 +6,7 @@ import { AuthenticatedContext, authenticatedContext, Permission, requirePermissi
 import { DatabaseUnavailable } from '../../common/failure-diagnostics';
 import { pointpalConfig } from '../../config/provider';
 import { Transactions } from '../../database/database.module';
-import { assertTerminal, readiness } from '../../database/migrations/incremental/customer-manifest';
+import { assertTerminal, readiness } from '../../database/migrations/incremental/schema-version';
 import { SessionService } from '../auth/session.service';
 import { CustomerDefaults } from '../settings/customer-defaults.service';
 import { fields, oid, Profile, writable } from './customer.dto';
@@ -38,12 +38,13 @@ export class CustomerRepository {
   private async ready() {
     const db=this.connection.db, keys=this.config.customers;
     if(!db || !keys || this.connection.readyState!==1) throw new DatabaseUnavailable();
-    try { if(await readiness(db)!==7) throw new DatabaseUnavailable(); }
-    catch { throw new DatabaseUnavailable(); }
-    return {db,keys};
+    let version:number;
+    try { version=await readiness(db); } catch { throw new DatabaseUnavailable(); }
+    if(version<7) throw new DatabaseUnavailable();
+    return {db,keys,version};
   }
 
-  private async authorize(actor:Actor,access:'write'|'read'|'both',session:mongo.ClientSession,db:mongo.Db) {
+  private async authorize(actor:Actor,access:'write'|'read'|'both',session:mongo.ClientSession,db:mongo.Db,version:number) {
     const required=access==='write'?[Permission.CustomersWrite]:access==='read'?[Permission.CustomersRead]
       :[Permission.CustomersRead,Permission.CustomersWrite];
     requirePermissions(actor,{scope:'business',required});
@@ -53,14 +54,14 @@ export class CustomerRepository {
     const current=authenticatedContext(principal,actor.correlationId);
     requirePermissions(current,{scope:'business',required});
     requireBusinessOnboarding(current);
-    try { await assertTerminal(db,session,7); } catch { throw new DatabaseUnavailable(); }
+    try { await assertTerminal(db,session,version); } catch { throw new DatabaseUnavailable(); }
     return current;
   }
 
   async run<T>(actor:Actor,access:'write'|'read'|'both',work:(scope:Scope)=>Promise<T>,existing?:mongo.ClientSession) {
-    const {db,keys}=await this.ready();
+    const {db,keys,version}=await this.ready();
     const run=async(session:mongo.ClientSession)=>{
-      const current=await this.authorize(actor,access,session,db);
+      const current=await this.authorize(actor,access,session,db,version);
       return work({actor:current,db,keys,session,tenantId:new Types.ObjectId(current.tenantId),actorId:new Types.ObjectId(current.userId)});
     };
     return existing?run(existing):this.transactions.run(run);

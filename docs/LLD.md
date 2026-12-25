@@ -1,5 +1,5 @@
-# PointPal | Low-Level Design v1.2.0
-Customer Management design over Business Settings v1.1.1 and the 6 December 2026 baseline.
+# PointPal | Low-Level Design v1.3.0
+Product Management design over Customer Management v1.2.0 and the 6 December 2026 baseline.
 
 ## 1. Component structure
 Angular standalone lazy feature routes; core auth/session/interceptor/error services, shared forms/tables, feature state and API clients. NestJS modules auth, tenants, users, outlets, customers, suppliers, products, sales, purchases, inventory, expenses, reports, dashboard, settings, plus shared audit/attachments/outbox/numbering/balances/tax. Each module contains controller, DTO, application service, domain rules, repository/schema and tests. Controllers never perform financial calculations. Repositories require tenant context and session for mutations. DDD v1.0 defines all collections and indexes.
@@ -113,6 +113,9 @@ Unit tests decimal rounding, tax split, discount residual, return cap, weighted 
 Confirm payment allocation, walk-in refunds, opening balances, backdating, quantity/cost precision, template layouts, tax treatment and rounding, retention, region/budget, rate-limit thresholds and API limits. GST accountant review is a release gate. DDD v1.0 supersedes v0.2 collection sketch; The current auth amendment is reflected in OpenAPI. Runtime changes and UI implementation are tracked separately.
 
 ## Revision history
+
+- 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
+- 2026-12-25 · v1.3.0-draft adds the approved Product Management design, P01–P08. See the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md). Nothing is implemented by this revision.
 
 - 2026-12-25 · v1.2.0 finalizes the Customer Management amendment for [PointPal v0.4.0](releases/v0.4.0.md). CM-01 through CM-12 and D01–D08 are unchanged from 1.2.0-draft. See the [release gates](development/CUSTOMER-MANAGEMENT-RELEASE-READINESS.md).
 
@@ -286,3 +289,37 @@ Resolve current authority in a scoped snapshot. Allowlist tenant-first equality 
 ### Future contracts
 
 An internal activeBuyer(actor, id, session) lookup returns only an eligible scoped buyer projection and version. Future issue must revalidate eligibility and serialize with customer edits, then snapshot the approved invoice inputs. Retain separate scope checks for joins to posted activity. Never update historical invoice content, reassign an existing buyer or calculate money here. No exposure of system metadata through client change sets.
+
+## 12. Product Management
+
+**Revision 25 December 2026 IST · Prompt 033 · 1.2.0 → 1.3.0-draft.** This section replaces the product rows in §3. It applies the ingress, error, cursor, receipt and recovery rules of [§11](#11-customer-management) except where stated. See the [operation trace](API-traceability.md#product-management-design-trace) and [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md).
+
+### Reads
+
+- GET /products selects one lifecycle state with optional type, category and tax status filters. Search uses `mode` with `term`. Name and SKU match a literal prefix. Barcode matches exactly. Sort by name in either direction, by SKU for SKU search and by ID for barcode search. Product terms are not personal data, so they may appear in the API query. Exclude them from logs.
+- Bind cursors to actor, tenant, filters, order and limit with a 15-minute expiry. Fetch limit plus one, default 25 and maximum 100.
+- Project the tax category name, its status and the rate in effect on the current India date. Never store them on the product. Return `effectiveWholesalePrice` without persisting it.
+- GET /products/options returns the registration type, default price basis, units, up to 200 category suggestions, up to 100 assignable tax categories and `taxCategoryAssigned`. That flag covers active and archived products.
+
+### Writes
+
+1. Parse a closed body of at most 32 KiB. Require an Idempotency-Key. Verify 008, then authorize inside the transaction using the existing tenant fence.
+2. Resolve a repeated key before checking the version. The same request returns its original receipt. A different request or actor returns IDEMPOTENCY_CONFLICT.
+3. Read the scoped product and current Settings. Check state, version and the merged result. Apply seller-dependent rules to the current registration state, never to a client claim.
+4. When a type or unit changes, look for the product in stock balances, movements, adjustments, invoice lines and purchase lines in the same business. Any match returns PRODUCT_IN_USE. Return lines refer to an original document line, so invoices and purchases cover them.
+5. When a tax category or price basis is set, changed or cleared, call `reserveFiscalUse` with `consume:false` and the versions read in this transaction. A competing Settings change then forces a retry with fresh rules. Clear a category by removing the field. A stored null would still hold the registration lock.
+6. Check the SKU across both lifecycle states and return PRODUCT_SKU_EXISTS on a match. The unique index settles races.
+7. For create, restore or a changed barcode, look for matches in both states and require a bound five-minute confirmation, as for customers.
+8. Write the product conditionally on tenant, ID, state and version. Add its event or events and the receipt in the same transaction.
+
+**Duplicate-key errors.** Inspect which unique index failed. A `skuNormalized` failure is PRODUCT_SKU_EXISTS. Only an idempotency-key failure is resolved as a repeated request. The customer handler treats every duplicate key as a repeated request and must not be copied unchanged.
+
+New 409 codes are PRODUCT_SKU_EXISTS, PRODUCT_IN_USE, PRODUCT_STATE_CONFLICT and IMPORT_REVIEW_REQUIRED, alongside STALE_VERSION, DUPLICATE_REVIEW_REQUIRED and IDEMPOTENCY_CONFLICT.
+
+### Import
+
+Allow a 1 MiB JSON body on the two import routes only, with at most 512 KiB of decoded CSV and 500 rows. Limit each owner to ten import requests a minute. Preview writes nothing. Commit repeats every check, writes sorted by normalized SKU and stores one import receipt. Each changed product gets its own event with the shared import ID. Unchanged rows write nothing. An unexpected failure rolls back the whole file.
+
+### Future contracts
+
+An internal `activeProducts(actor, ids, session)` lookup returns scoped active products. Sales, Purchases and Inventory must also touch each selected product in their transaction, so that archive, type and unit changes cannot race the first use.

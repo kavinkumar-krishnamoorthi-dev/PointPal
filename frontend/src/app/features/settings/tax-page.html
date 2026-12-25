@@ -19,7 +19,7 @@
             {{ data.profile.address.city }} {{ data.profile.address.postalCode }}, India</dd></div>
         </dl>
         @if (data.registrationLocked) {
-          <p class="notice warning">Registration is locked by fiscal history, drafts, consumed numbers or product dependencies. Effective-dated registration changes are unavailable.</p>
+          <p class="notice warning">Registration is locked by fiscal history, drafts, consumed numbers or product tax categories. Effective-dated registration changes are unavailable. If a product has a tax category, clear it from every product, including archived ones, before trying again. Other records can also keep the lock.</p>
         } @else {
           <p class="note">Registration changes require password verification and a final history check. Changes take effect today in India.</p>
         }

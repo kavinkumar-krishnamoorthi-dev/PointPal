@@ -1,9 +1,20 @@
 openapi: 3.0.3
 info:
   title: PointPal API
-  version: 1.2.0
-  x-pointpal-version: 0.4.0
+  version: 1.3.0
+  x-pointpal-version: 0.5.0
   x-revision-history:
+  - date: "2026-12-25"
+    version: 1.3.0
+    previous: 1.3.0-draft
+    changes: PointPal v0.5.0 Product Management pre-release. Milestone metadata only. Three import operations remain planned for a later release. No changes to the wire contract.
+  - date: "2026-12-25"
+    version: 1.3.0-draft
+    changes: Prompt 034. Ten product operations implemented locally. They require verified 008 and independent product keys. Three import operations remain planned. No wire shape change.
+  - date: "2026-12-25"
+    version: 1.3.0-draft
+    previous: 1.2.0
+    changes: Prompt 033. Owner-approved Product Management P01-P08. Thirteen product operations planned. No runtime change.
   - date: "2026-12-25"
     version: 1.2.0
     changes: PointPal v0.4.0 Customer Management pre-release. Milestone metadata only. No changes to the wire contract.
@@ -1866,597 +1877,416 @@ paths:
   /products:
     get:
       operationId: getProducts
-      tags:
-      - Products
-      summary: GET /products
-      x-frd: FR-PRD-03
-      x-implementation-status: planned
+      tags: [Products]
+      summary: "List one lifecycle state. mode and term are supplied together. sort applies to browsing and name search only. SKU search orders by SKU and barcode search by ID. No stock values."
+      x-frd: PM-01
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "Read only."
       parameters:
-      - name: cursor
-        in: query
-        schema:
-          type: string
-      - name: limit
-        in: query
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 25
-      - name: search
-        in: query
-        schema:
-          type: string
-      - name: status
-        in: query
-        schema:
-          type: string
-      - name: from
-        in: query
-        schema: *id001
-      - name: to
-        in: query
-        schema: *id001
-      - name: asOf
-        in: query
-        schema: *id001
-      - name: productId
-        in: query
-        schema: *id002
-      - name: categoryId
-        in: query
-        schema: *id002
+        - {"name":"status","in":"query","required":false,"schema":{"type":"string","enum":["active","archived"],"default":"active"}}
+        - {"name":"type","in":"query","required":false,"schema":{"type":"string","enum":["goods","service"]}}
+        - {"name":"category","in":"query","required":false,"schema":{"type":"string","minLength":1,"maxLength":100}}
+        - {"name":"taxStatus","in":"query","required":false,"schema":{"type":"string","enum":["set","notSet"]}}
+        - {"name":"mode","in":"query","required":false,"schema":{"type":"string","enum":["name","sku","barcode"]}}
+        - {"name":"term","in":"query","required":false,"schema":{"type":"string","minLength":1,"maxLength":200}}
+        - {"name":"sort","in":"query","required":false,"schema":{"type":"string","enum":["nameAsc","nameDesc"],"default":"nameAsc"}}
+        - {"name":"limit","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":100,"default":25}}
+        - {"name":"cursor","in":"query","required":false,"schema":{"type":"string","minLength":1,"maxLength":2048,"pattern":"^[A-Za-z0-9_-]+$"}}
       responses:
         '200':
-          description: Success
+          description: Authorized projection.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
           content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/productsPage'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Not found or foreign tenant
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Conflict (stock/version/idempotency)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Business validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limit
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Unexpected error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+            application/json: {"schema":{"$ref":"#/components/schemas/productsPage"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
     post:
       operationId: postProducts
-      tags:
-      - Products
-      summary: POST /products
-      x-frd: FR-PRD-01
-      x-implementation-status: planned
-      parameters: []
+      tags: [Products]
+      summary: "Create an active product. A used SKU is rejected. A repeated barcode requires explicit review."
+      x-frd: PM-02/03/04/05/06/07
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
+      parameters:
+        - {"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9_-]{22,64}$"}}
+        - {"name":"Product-Duplicate-Confirmation","in":"header","required":false,"schema":{"type":"string","minLength":22,"maxLength":1024,"pattern":"^[A-Za-z0-9_-]+$"},"description":"Send only after deliberate confirmation. Bound to this exact command and reviewed matches."}
+      requestBody:
+        required: true
+        content:
+          application/json: {"schema":{"$ref":"#/components/schemas/productsInput"}}
       responses:
         '201':
-          description: Success
+          description: Committed receipt.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
           content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/products'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Not found or foreign tenant
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Conflict (stock/version/idempotency)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Business validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limit
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Unexpected error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/productsInput'
-  /products/{id}:
+            application/json: {"schema":{"$ref":"#/components/schemas/ProductReceipt"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '409': {"$ref":"#/components/responses/Product409"}
+        '413': {"$ref":"#/components/responses/Product413"}
+        '415': {"$ref":"#/components/responses/Product415"}
+        '422': {"$ref":"#/components/responses/Product422"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
+  /products/options:
     get:
-      operationId: getProductsId
-      tags:
-      - Products
-      summary: GET /products/{id}
-      x-frd: FR-PRD-01
-      x-implementation-status: planned
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema: *id002
+      operationId: getProductOptions
+      tags: [Products]
+      summary: "Form choices for the current business, including assignable tax categories."
+      x-frd: PM-01/04/06
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "Read only."
+      parameters: []
       responses:
         '200':
-          description: Success
+          description: Authorized projection.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
           content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/products'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Not found or foreign tenant
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Conflict (stock/version/idempotency)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Business validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limit
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Unexpected error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-    patch:
-      operationId: patchProductsId
-      tags:
-      - Products
-      summary: PATCH /products/{id}
-      x-frd: FR-PRD-01
-      x-implementation-status: planned
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema: *id002
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/products'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Not found or foreign tenant
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Conflict (stock/version/idempotency)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Business validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limit
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Unexpected error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/productsPatch'
-  /products/{id}/archive:
+            application/json: {"schema":{"$ref":"#/components/schemas/ProductOptions"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
+  /products/duplicate-check:
     post:
-      operationId: postProductsIdArchive
-      tags:
-      - Products
-      summary: POST /products/{id}/archive
-      x-frd: FR-PRD-03
-      x-implementation-status: planned
+      operationId: checkProductDuplicates
+      tags: [Products]
+      summary: "Read-only barcode review for the exact intended command and key. Includes archived matches. No receipt written."
+      x-frd: PM-07
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:read and products:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "Read only. Key binds the intended write."
       parameters:
-      - name: id
-        in: path
-        required: true
-        schema: *id002
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/products'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Not found or foreign tenant
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Conflict (stock/version/idempotency)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Business validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limit
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Unexpected error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        - {"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9_-]{22,64}$"}}
       requestBody:
         required: true
         content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Version'
+          application/json: {"schema":{"$ref":"#/components/schemas/ProductReviewInput"}}
+      responses:
+        '200':
+          description: Authorized projection.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+          content:
+            application/json: {"schema":{"$ref":"#/components/schemas/ProductReview"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '404': {"$ref":"#/components/responses/Product404"}
+        '409': {"$ref":"#/components/responses/Product409"}
+        '413': {"$ref":"#/components/responses/Product413"}
+        '415': {"$ref":"#/components/responses/Product415"}
+        '422': {"$ref":"#/components/responses/Product422"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
+  /products/receipt:
+    get:
+      operationId: getProductReceipt
+      tags: [Products]
+      summary: "Resolve a prior command or import for this actor and tenant. 404 is unconfirmed and never authorizes a fresh create."
+      x-frd: PM-02/08/10
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:read and products:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "Read only."
+      parameters:
+        - {"name":"Product-Receipt-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9_-]{22,64}$"}}
+      responses:
+        '200':
+          description: Authorized projection.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+          content:
+            application/json: {"schema":{"oneOf":[{"$ref":"#/components/schemas/ProductReceipt"},{"$ref":"#/components/schemas/ProductImportReceipt"}]}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '404': {"$ref":"#/components/responses/Product404"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
   /products/import-template:
     get:
       operationId: getProductsImportTemplate
-      tags:
-      - Products
-      summary: GET /products/import-template
-      x-frd: FR-PRD-02
+      tags: [Products]
+      summary: "Download the CSV header row."
+      x-frd: PM-10
       x-implementation-status: planned
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "Read only."
       parameters: []
       responses:
         '200':
-          description: Success
+          description: Authorized projection.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+            Content-Disposition: {"schema":{"type":"string"}}
           content:
-            text/csv:
-              schema:
-                type: string
-                format: binary
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Not found or foreign tenant
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Conflict (stock/version/idempotency)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Business validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limit
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Unexpected error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+            text/csv: {"schema":{"type":"string"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
   /products/import-preview:
     post:
       operationId: postProductsImportPreview
-      tags:
-      - Products
-      summary: POST /products/import-preview
-      x-frd: FR-PRD-02
+      tags: [Products]
+      summary: "Validate a CSV file without writing. Row errors return 200 without a confirmation."
+      x-frd: PM-10
       x-implementation-status: planned
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:read and products:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "Read only."
       parameters: []
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ImportPreview'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Not found or foreign tenant
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Conflict (stock/version/idempotency)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Business validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limit
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Unexpected error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
       requestBody:
         required: true
         content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ImportInput'
+          application/json: {"schema":{"$ref":"#/components/schemas/ProductImportInput"}}
+      responses:
+        '200':
+          description: Authorized projection.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+          content:
+            application/json: {"schema":{"$ref":"#/components/schemas/ProductImportPreview"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '413': {"$ref":"#/components/responses/Product413"}
+        '415': {"$ref":"#/components/responses/Product415"}
+        '422': {"$ref":"#/components/responses/Product422"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
   /products/bulk-import:
     post:
       operationId: postProductsBulkImport
-      tags:
-      - Products
-      summary: POST /products/bulk-import
-      x-frd: FR-PRD-02
+      tags: [Products]
+      summary: "Revalidate and commit every row or none."
+      x-frd: PM-10
       x-implementation-status: planned
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
       parameters:
-      - name: Idempotency-Key
-        in: header
-        required: true
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 128
-      responses:
-        '201':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ImportPreview'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Not found or foreign tenant
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Conflict (stock/version/idempotency)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Business validation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limit
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '500':
-          description: Unexpected error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        - {"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9_-]{22,64}$"}}
+        - {"name":"Product-Import-Confirmation","in":"header","required":true,"schema":{"type":"string","minLength":22,"maxLength":1024,"pattern":"^[A-Za-z0-9_-]+$"},"description":"From a clean preview of the same file and mode."}
       requestBody:
         required: true
         content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ImportInput'
+          application/json: {"schema":{"$ref":"#/components/schemas/ProductImportInput"}}
+      responses:
+        '201':
+          description: Committed receipt.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+          content:
+            application/json: {"schema":{"$ref":"#/components/schemas/ProductImportReceipt"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '409': {"$ref":"#/components/responses/Product409"}
+        '413': {"$ref":"#/components/responses/Product413"}
+        '415': {"$ref":"#/components/responses/Product415"}
+        '422': {"$ref":"#/components/responses/Product422"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
+  /products/{id}:
+    get:
+      operationId: getProductsId
+      tags: [Products]
+      summary: "Read an active or archived product with its current version."
+      x-frd: PM-02/04/05
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "Read only."
+      parameters:
+        - {"name":"id","in":"path","required":true,"schema":{"$ref":"#/components/schemas/Id"}}
+      responses:
+        '200':
+          description: Authorized projection.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+          content:
+            application/json: {"schema":{"$ref":"#/components/schemas/products"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '404': {"$ref":"#/components/responses/Product404"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
+    patch:
+      operationId: patchProductsId
+      tags: [Products]
+      summary: "Edit an active product for future use. Type and unit are locked after first use."
+      x-frd: PM-02/03/04/05/06/07
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
+      parameters:
+        - {"name":"id","in":"path","required":true,"schema":{"$ref":"#/components/schemas/Id"}}
+        - {"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9_-]{22,64}$"}}
+        - {"name":"Product-Duplicate-Confirmation","in":"header","required":false,"schema":{"type":"string","minLength":22,"maxLength":1024,"pattern":"^[A-Za-z0-9_-]+$"},"description":"Send only after deliberate confirmation. Bound to this exact command and reviewed matches."}
+      requestBody:
+        required: true
+        content:
+          application/json: {"schema":{"$ref":"#/components/schemas/productsPatch"}}
+      responses:
+        '200':
+          description: Committed receipt.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+          content:
+            application/json: {"schema":{"$ref":"#/components/schemas/ProductReceipt"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '404': {"$ref":"#/components/responses/Product404"}
+        '409': {"$ref":"#/components/responses/Product409"}
+        '413': {"$ref":"#/components/responses/Product413"}
+        '415': {"$ref":"#/components/responses/Product415"}
+        '422': {"$ref":"#/components/responses/Product422"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
+  /products/{id}/archive:
+    post:
+      operationId: postProductsIdArchive
+      tags: [Products]
+      summary: "Archive an active product. Keep history."
+      x-frd: PM-08
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
+      parameters:
+        - {"name":"id","in":"path","required":true,"schema":{"$ref":"#/components/schemas/Id"}}
+        - {"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9_-]{22,64}$"}}
+      requestBody:
+        required: true
+        content:
+          application/json: {"schema":{"$ref":"#/components/schemas/ProductVersion"}}
+      responses:
+        '200':
+          description: Committed receipt.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+          content:
+            application/json: {"schema":{"$ref":"#/components/schemas/ProductReceipt"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '404': {"$ref":"#/components/responses/Product404"}
+        '409': {"$ref":"#/components/responses/Product409"}
+        '413': {"$ref":"#/components/responses/Product413"}
+        '415': {"$ref":"#/components/responses/Product415"}
+        '422': {"$ref":"#/components/responses/Product422"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
+  /products/{id}/restore:
+    post:
+      operationId: postProductsIdRestore
+      tags: [Products]
+      summary: "Restore an archived product after barcode review when applicable."
+      x-frd: PM-07/08
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
+      parameters:
+        - {"name":"id","in":"path","required":true,"schema":{"$ref":"#/components/schemas/Id"}}
+        - {"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9_-]{22,64}$"}}
+        - {"name":"Product-Duplicate-Confirmation","in":"header","required":false,"schema":{"type":"string","minLength":22,"maxLength":1024,"pattern":"^[A-Za-z0-9_-]+$"},"description":"Send only after deliberate confirmation. Bound to this exact command and reviewed matches."}
+      requestBody:
+        required: true
+        content:
+          application/json: {"schema":{"$ref":"#/components/schemas/ProductVersion"}}
+      responses:
+        '200':
+          description: Committed receipt.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+          content:
+            application/json: {"schema":{"$ref":"#/components/schemas/ProductReceipt"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '404': {"$ref":"#/components/responses/Product404"}
+        '409': {"$ref":"#/components/responses/Product409"}
+        '413': {"$ref":"#/components/responses/Product413"}
+        '415': {"$ref":"#/components/responses/Product415"}
+        '422': {"$ref":"#/components/responses/Product422"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
+  /products/{id}/activity:
+    get:
+      operationId: getProductActivity
+      tags: [Products]
+      summary: "Product changes, newest first. Field names only."
+      x-frd: PM-09
+      x-implementation-status: implemented
+      security: [{"bearerAuth":[]}]
+      x-policy: "products:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
+      x-idempotency: "Read only."
+      parameters:
+        - {"name":"id","in":"path","required":true,"schema":{"$ref":"#/components/schemas/Id"}}
+        - {"name":"limit","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":100,"default":25}}
+        - {"name":"cursor","in":"query","required":false,"schema":{"type":"string","minLength":1,"maxLength":2048,"pattern":"^[A-Za-z0-9_-]+$"}}
+      responses:
+        '200':
+          description: Authorized projection.
+          headers:
+            Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+            X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+          content:
+            application/json: {"schema":{"$ref":"#/components/schemas/ProductActivityPage"}}
+        '400': {"$ref":"#/components/responses/Product400"}
+        '401': {"$ref":"#/components/responses/Product401"}
+        '403': {"$ref":"#/components/responses/Product403"}
+        '404': {"$ref":"#/components/responses/Product404"}
+        '429': {"$ref":"#/components/responses/Product429"}
+        '500': {"$ref":"#/components/responses/Product500"}
+        '503': {"$ref":"#/components/responses/Product503"}
   /invoices:
     get:
       operationId: getInvoices
@@ -6617,6 +6447,83 @@ components:
         X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
       content:
         application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product400:
+      description: "VALIDATION_ERROR. Invalid field, scope, cursor or malformed request."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product401:
+      description: "UNAUTHORIZED. Current verified session required."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product403:
+      description: "FORBIDDEN or ONBOARDING_REQUIRED. Check Origin and current business authority."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product404:
+      description: "NOT_FOUND. Missing, foreign or undisclosable resource."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product409:
+      description: "STALE_VERSION, PRODUCT_SKU_EXISTS, PRODUCT_IN_USE, PRODUCT_STATE_CONFLICT, DUPLICATE_REVIEW_REQUIRED, IMPORT_REVIEW_REQUIRED or IDEMPOTENCY_CONFLICT. Review before resubmitting."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product413:
+      description: "PAYLOAD_TOO_LARGE. Maximum 32 KiB of JSON, or 1 MiB for import."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product415:
+      description: "UNSUPPORTED_MEDIA_TYPE. JSON required."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product422:
+      description: "BUSINESS_VALIDATION. Inconsistent product or a field the current GST registration does not allow."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product429:
+      description: "RATE_LIMITED. Retry later."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product500:
+      description: "INTERNAL_ERROR. Use the correlation ID."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
+    Product503:
+      description: "DATABASE_NOT_READY. Required infrastructure unavailable or outcome uncertain. Reconcile writes."
+      headers:
+        Cache-Control: {"schema":{"type":"string","enum":["private, no-store"]}}
+        X-Correlation-Id: {"schema":{"type":"string","format":"uuid"}}
+      content:
+        application/json: {"schema":{"$ref":"#/components/schemas/Error"}}
     Settings400:
       description: "VALIDATION_ERROR. Invalid, missing, unknown or conflicting fields or invalid cursor."
       headers:
@@ -7209,47 +7116,210 @@ components:
       - active
       - id
       additionalProperties: false
-    products:
-      type: object
-      properties:
-        sku: &id026
-          type: string
-        name: &id027
-          type: string
-        type: &id028
-          type: string
-          enum:
-          - goods
-          - service
-        unit: &id029
-          type: string
-        category: &id030
-          type: string
-        barcode: &id031
-          type: string
-        retailPrice: *id004
-        wholesalePrice: *id004
-        indicativePurchaseCost: *id004
-        hsnSac: &id032
-          type: string
-        taxCategoryId: *id002
-        lowStockThreshold: *id005
-        active: *id008
-        id: *id002
-        version: *id007
-        createdAt:
-          $ref: '#/components/schemas/Timestamp'
-        updatedAt:
-          $ref: '#/components/schemas/Timestamp'
-      required:
-      - sku
-      - name
-      - type
-      - unit
-      - retailPrice
-      - active
-      - id
+    ProductPrice:
+      type: "string"
+      pattern: "^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,6})?$"
+      description: "INR, exact decimal string."
+    ProductThreshold:
+      type: "string"
+      pattern: "^(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,3})?$"
+      description: "Exact quantity in the product unit."
+    ProductTax:
+      type: "object"
       additionalProperties: false
+      properties:
+        id: {"$ref":"#/components/schemas/Id"}
+        name: {"type":"string","minLength":1,"maxLength":100,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
+        status: {"type":"string","enum":["active","scheduled","retired"]}
+        treatment: {"type":"string","enum":["taxable","exempt","nil","nonGST"]}
+        rate: {"$ref":"#/components/schemas/TaxPercent"}
+      required: ["id","name","status"]
+      description: "treatment and rate appear only while a rate is in effect on the current India date."
+    products:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"$ref":"#/components/schemas/Id"}
+        sku: {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9](?:[A-Za-z0-9 ._/-]*[A-Za-z0-9])?$"}
+        name: {"type":"string","minLength":1,"maxLength":200,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
+        type: {"type":"string","enum":["goods","service"]}
+        unit: {"type":"string","enum":["piece","pair","dozen","box","pack","bag","bottle","kilogram","gram","litre","millilitre","metre","squareMetre","hour","service"]}
+        category: {"type":"string","minLength":1,"maxLength":100,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
+        barcode: {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9][A-Za-z0-9._/+-]*$"}
+        retailPrice: {"$ref":"#/components/schemas/ProductPrice"}
+        wholesalePrice: {"$ref":"#/components/schemas/ProductPrice"}
+        priceMode: {"type":"string","enum":["inclusive","exclusive"]}
+        hsnSac: {"type":"string","pattern":"^(?:[0-9]{4}|[0-9]{6}|[0-9]{8})$"}
+        lowStockThreshold: {"$ref":"#/components/schemas/ProductThreshold"}
+        indicativePurchaseCost: {"$ref":"#/components/schemas/ProductPrice"}
+        effectiveWholesalePrice: {"$ref":"#/components/schemas/ProductPrice"}
+        taxCategory: {"$ref":"#/components/schemas/ProductTax"}
+        active: {"type":"boolean"}
+        used: {"type":"boolean","description":"True when type and unit are locked."}
+        version: {"type":"integer","minimum":1,"maximum":9007199254740991}
+        createdAt: {"$ref":"#/components/schemas/Timestamp"}
+        updatedAt: {"$ref":"#/components/schemas/Timestamp"}
+        archivedAt: {"$ref":"#/components/schemas/Timestamp"}
+      required: ["id","sku","name","type","unit","retailPrice","effectiveWholesalePrice","active","used","version","createdAt","updatedAt"]
+      description: "Current authorized product. Omit absent fields. No stock values."
+    ProductSummary:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"$ref":"#/components/schemas/Id"}
+        sku: {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9](?:[A-Za-z0-9 ._/-]*[A-Za-z0-9])?$"}
+        name: {"type":"string","minLength":1,"maxLength":200,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
+        type: {"type":"string","enum":["goods","service"]}
+        unit: {"type":"string","enum":["piece","pair","dozen","box","pack","bag","bottle","kilogram","gram","litre","millilitre","metre","squareMetre","hour","service"]}
+        category: {"type":"string","minLength":1,"maxLength":100,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
+        retailPrice: {"$ref":"#/components/schemas/ProductPrice"}
+        wholesalePrice: {"$ref":"#/components/schemas/ProductPrice"}
+        priceMode: {"type":"string","enum":["inclusive","exclusive"]}
+        effectiveWholesalePrice: {"$ref":"#/components/schemas/ProductPrice"}
+        taxCategory: {"$ref":"#/components/schemas/ProductTax"}
+        active: {"type":"boolean"}
+        version: {"type":"integer","minimum":1,"maximum":9007199254740991}
+      required: ["id","sku","name","type","unit","retailPrice","effectiveWholesalePrice","active","version"]
+    productsPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/ProductSummary"},"minItems":0,"maxItems":100}
+        nextCursor: {"type":"string","minLength":1,"maxLength":2048,"pattern":"^[A-Za-z0-9_-]+$"}
+      required: ["items"]
+    productsInput:
+      type: "object"
+      additionalProperties: false
+      properties:
+        sku: {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9](?:[A-Za-z0-9 ._/-]*[A-Za-z0-9])?$"}
+        name: {"type":"string","minLength":1,"maxLength":200,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
+        type: {"type":"string","enum":["goods","service"]}
+        unit: {"type":"string","enum":["piece","pair","dozen","box","pack","bag","bottle","kilogram","gram","litre","millilitre","metre","squareMetre","hour","service"]}
+        category: {"type":"string","minLength":1,"maxLength":100,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
+        barcode: {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9][A-Za-z0-9._/+-]*$"}
+        retailPrice: {"$ref":"#/components/schemas/ProductPrice"}
+        wholesalePrice: {"$ref":"#/components/schemas/ProductPrice"}
+        priceMode: {"type":"string","enum":["inclusive","exclusive"]}
+        indicativePurchaseCost: {"$ref":"#/components/schemas/ProductPrice"}
+        hsnSac: {"type":"string","pattern":"^(?:[0-9]{4}|[0-9]{6}|[0-9]{8})$"}
+        taxCategoryId: {"$ref":"#/components/schemas/Id"}
+        lowStockThreshold: {"$ref":"#/components/schemas/ProductThreshold"}
+      required: ["sku","name","type","unit","retailPrice"]
+      description: "priceMode is required for GST sellers. priceMode and taxCategoryId are rejected for non-GST sellers. lowStockThreshold is for goods only."
+    productsPatch:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":9007199254740991}
+        sku: {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9](?:[A-Za-z0-9 ._/-]*[A-Za-z0-9])?$"}
+        name: {"type":"string","minLength":1,"maxLength":200,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
+        type: {"type":"string","enum":["goods","service"]}
+        unit: {"type":"string","enum":["piece","pair","dozen","box","pack","bag","bottle","kilogram","gram","litre","millilitre","metre","squareMetre","hour","service"]}
+        category: {"type":"string","minLength":1,"maxLength":100,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$","nullable":true}
+        barcode: {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9][A-Za-z0-9._/+-]*$","nullable":true}
+        retailPrice: {"$ref":"#/components/schemas/ProductPrice"}
+        wholesalePrice: {"type":"string","pattern":"^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,6})?$","nullable":true}
+        priceMode: {"type":"string","enum":["inclusive","exclusive",null],"nullable":true}
+        indicativePurchaseCost: {"type":"string","pattern":"^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,6})?$","nullable":true}
+        hsnSac: {"type":"string","pattern":"^(?:[0-9]{4}|[0-9]{6}|[0-9]{8})$","nullable":true}
+        taxCategoryId: {"type":"string","pattern":"^[a-fA-F0-9]{24}$","nullable":true}
+        lowStockThreshold: {"type":"string","pattern":"^(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,3})?$","nullable":true}
+      required: ["version"]
+      minProperties: 2
+      description: "At least one edit. Omission preserves. Null clears optional fields. Create rules apply to the merged product."
+    ProductVersion:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version: {"type":"integer","minimum":1,"maximum":9007199254740991}
+      required: ["version"]
+    ProductReceipt:
+      type: "object"
+      additionalProperties: false
+      properties:
+        kind: {"type":"string","enum":["product"]}
+        resultId: {"$ref":"#/components/schemas/Id"}
+        version: {"type":"integer","minimum":1,"maximum":9007199254740991}
+        changed: {"type":"boolean"}
+      required: ["kind","resultId","version","changed"]
+    ProductReviewInput:
+      oneOf: [{"type":"object","additionalProperties":false,"properties":{"operation":{"type":"string","enum":["create"]},"input":{"$ref":"#/components/schemas/productsInput"}},"required":["operation","input"]},{"type":"object","additionalProperties":false,"properties":{"operation":{"type":"string","enum":["update"]},"id":{"$ref":"#/components/schemas/Id"},"input":{"$ref":"#/components/schemas/productsPatch"}},"required":["operation","id","input"]},{"type":"object","additionalProperties":false,"properties":{"operation":{"type":"string","enum":["restore"]},"id":{"$ref":"#/components/schemas/Id"},"input":{"$ref":"#/components/schemas/ProductVersion"}},"required":["operation","id","input"]}]
+    ProductMatch:
+      type: "object"
+      additionalProperties: false
+      properties:
+        id: {"$ref":"#/components/schemas/Id"}
+        name: {"type":"string","minLength":1,"maxLength":200,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
+        sku: {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9](?:[A-Za-z0-9 ._/-]*[A-Za-z0-9])?$"}
+        active: {"type":"boolean"}
+      required: ["id","name","sku","active"]
+    ProductReview:
+      oneOf: [{"type":"object","additionalProperties":false,"properties":{"level":{"type":"string","enum":["none"]},"matches":{"type":"array","items":{"$ref":"#/components/schemas/ProductMatch"},"minItems":0,"maxItems":0},"more":{"type":"boolean","enum":[false]}},"required":["level","matches","more"]},{"type":"object","additionalProperties":false,"properties":{"level":{"type":"string","enum":["warning"]},"matches":{"type":"array","items":{"$ref":"#/components/schemas/ProductMatch"},"minItems":1,"maxItems":10},"more":{"type":"boolean"},"confirmation":{"type":"string","minLength":22,"maxLength":1024,"pattern":"^[A-Za-z0-9_-]+$"},"expiresAt":{"$ref":"#/components/schemas/Timestamp"}},"required":["level","matches","more","confirmation","expiresAt"]}]
+      description: "Confirmation is valid for five minutes and only for this actor, tenant, key, command, version and reviewed matches."
+    ProductOptions:
+      type: "object"
+      additionalProperties: false
+      properties:
+        registrationType: {"type":"string","enum":["regular","unregistered"]}
+        defaultPriceMode: {"type":"string","enum":["inclusive","exclusive"]}
+        taxCategoryAssigned: {"type":"boolean","description":"True when any active or archived product has a tax category."}
+        units: {"type":"array","items":{"type":"string","enum":["piece","pair","dozen","box","pack","bag","bottle","kilogram","gram","litre","millilitre","metre","squareMetre","hour","service"]},"minItems":1,"maxItems":15,"uniqueItems":true}
+        categories: {"type":"array","items":{"type":"string","minLength":1,"maxLength":100,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"},"minItems":0,"maxItems":200}
+        moreCategories: {"type":"boolean"}
+        taxCategories: {"type":"array","items":{"$ref":"#/components/schemas/ProductTax"},"minItems":0,"maxItems":100}
+        moreTaxCategories: {"type":"boolean"}
+      required: ["registrationType","taxCategoryAssigned","units","categories","moreCategories","taxCategories","moreTaxCategories"]
+    ProductEvent:
+      type: "object"
+      additionalProperties: false
+      properties:
+        action: {"type":"string","enum":["product.create","product.update","product.archive","product.restore","product.duplicateOverride"]}
+        actorId: {"$ref":"#/components/schemas/Id"}
+        occurredAt: {"$ref":"#/components/schemas/Timestamp"}
+        version: {"type":"integer","minimum":1,"maximum":9007199254740991}
+        importId: {"$ref":"#/components/schemas/Id"}
+        changedFields: {"type":"array","items":{"type":"string","enum":["sku","name","type","unit","category","barcode","retailPrice","wholesalePrice","priceMode","indicativePurchaseCost","hsnSac","taxCategoryId","lowStockThreshold","active","duplicateOverride"]},"minItems":1,"maxItems":14,"uniqueItems":true}
+      required: ["action","actorId","occurredAt","version","changedFields"]
+    ProductActivityPage:
+      type: "object"
+      additionalProperties: false
+      properties:
+        items: {"type":"array","items":{"$ref":"#/components/schemas/ProductEvent"},"minItems":0,"maxItems":100}
+        nextCursor: {"type":"string","minLength":1,"maxLength":2048,"pattern":"^[A-Za-z0-9_-]+$"}
+      required: ["items"]
+    ProductImportInput:
+      type: "object"
+      additionalProperties: false
+      properties:
+        csv: {"type":"string","minLength":1,"maxLength":524288,"description":"At most 512 KiB as UTF-8 and 500 data rows."}
+        mode: {"type":"string","enum":["create","upsert"]}
+      required: ["csv","mode"]
+    ProductImportPreview:
+      type: "object"
+      additionalProperties: false
+      properties:
+        totalRows: {"type":"integer","minimum":0,"maximum":500}
+        created: {"type":"integer","minimum":0,"maximum":500}
+        updated: {"type":"integer","minimum":0,"maximum":500}
+        unchanged: {"type":"integer","minimum":0,"maximum":500}
+        errors: {"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"row":{"type":"integer","minimum":1},"column":{"type":"string","minLength":1,"maxLength":64,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"},"code":{"type":"string","minLength":1,"maxLength":64,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"},"message":{"type":"string","minLength":1,"maxLength":200,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}},"required":["row","code","message"]},"minItems":0,"maxItems":100}
+        moreErrors: {"type":"boolean"}
+        warnings: {"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"row":{"type":"integer","minimum":1},"column":{"type":"string","minLength":1,"maxLength":64,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"},"code":{"type":"string","minLength":1,"maxLength":64,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"},"message":{"type":"string","minLength":1,"maxLength":200,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}},"required":["row","code","message"]},"minItems":0,"maxItems":100}
+        moreWarnings: {"type":"boolean"}
+        confirmation: {"type":"string","minLength":22,"maxLength":1024,"pattern":"^[A-Za-z0-9_-]+$"}
+        expiresAt: {"$ref":"#/components/schemas/Timestamp"}
+      required: ["totalRows","created","updated","unchanged","errors","moreErrors","warnings","moreWarnings"]
+      description: "confirmation and expiresAt appear only when there are no errors."
+    ProductImportReceipt:
+      type: "object"
+      additionalProperties: false
+      properties:
+        kind: {"type":"string","enum":["import"]}
+        importId: {"$ref":"#/components/schemas/Id"}
+        created: {"type":"integer","minimum":0,"maximum":500}
+        updated: {"type":"integer","minimum":0,"maximum":500}
+        unchanged: {"type":"integer","minimum":0,"maximum":500}
+      required: ["kind","importId","created","updated","unchanged"]
     invoices:
       type: object
       properties:
@@ -8438,47 +8508,6 @@ components:
       required:
       - version
       additionalProperties: false
-    productsInput:
-      type: object
-      properties:
-        sku: *id026
-        name: *id027
-        type: *id028
-        unit: *id029
-        category: *id030
-        barcode: *id031
-        retailPrice: *id004
-        wholesalePrice: *id004
-        indicativePurchaseCost: *id004
-        hsnSac: *id032
-        taxCategoryId: *id002
-        lowStockThreshold: *id005
-      required:
-      - sku
-      - name
-      - type
-      - unit
-      - retailPrice
-      additionalProperties: false
-    productsPatch:
-      type: object
-      properties:
-        sku: *id026
-        name: *id027
-        type: *id028
-        unit: *id029
-        category: *id030
-        barcode: *id031
-        retailPrice: *id004
-        wholesalePrice: *id004
-        indicativePurchaseCost: *id004
-        hsnSac: *id032
-        taxCategoryId: *id002
-        lowStockThreshold: *id005
-        version: *id007
-      required:
-      - version
-      additionalProperties: false
     expensesInput:
       type: object
       properties:
@@ -9021,34 +9050,6 @@ components:
       - sizeBytes
       - checksum
       additionalProperties: false
-    ImportInput:
-      type: object
-      properties:
-        csv:
-          type: string
-      required:
-      - csv
-      additionalProperties: false
-    ImportPreview:
-      type: object
-      properties:
-        validRows: *id007
-        errors:
-          type: array
-          items:
-            type: object
-            properties:
-              row: *id007
-              message:
-                type: string
-            required:
-            - row
-            - message
-            additionalProperties: false
-      required:
-      - validRows
-      - errors
-      additionalProperties: false
     Upload:
       type: object
       properties:
@@ -9184,18 +9185,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/suppliers'
-        nextCursor:
-          type: string
-      required:
-      - items
-      additionalProperties: false
-    productsPage:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/products'
         nextCursor:
           type: string
       required:
