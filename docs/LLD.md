@@ -327,11 +327,11 @@ An internal `activeProducts(actor, ids, session)` lookup returns scoped active p
 
 ## 13. Inventory
 
-**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** This section replaces the inventory rows in §3. It applies the ingress, error, cursor, receipt and recovery rules of [§11](#11-customer-management) except where stated. See the [operation trace](API-traceability.md#inventory-design-trace) and [design](development/INVENTORY-DESIGN-v0.6.0.md).
+**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** This section replaces the inventory rows in §3. Prompt 041 implemented it locally. It applies the ingress, error, cursor, receipt and recovery rules of [§11](#11-customer-management) except where stated. See the [operation trace](API-traceability.md#inventory-design-trace) and [design](development/INVENTORY-DESIGN-v0.6.0.md).
 
 ### Reads
 
-- GET /inventory pages active goods in name order, using the product search rules of §12. Join balances on tenant, outlet and product. A missing balance means not recorded, never zero.
+- GET /inventory pages active goods in name order, using the product search rules of §12. Scope balances by tenant, outlet and product. Resolve a stock filter to product IDs before paging. A missing balance means not recorded, never zero.
 - GET /inventory/alerts returns goods whose recorded quantity is at or below their level. Calculate it on read.
 - GET /inventory/movements orders by business date and ID, newest first, or by sequence when one product is chosen. Archived products stay readable. Join the note from the adjustment in the same tenant.
 - GET /inventory/products/{id} returns current stock, the registration type for the cost hint, the reference cost, and `firstEntry`, which is true while the business has no stock movement.

@@ -1,5 +1,9 @@
 # Validation
 
+## Prompt 041 Inventory backend
+
+26 December 2026 IST · Migration 009 and seven inventory operations, local only. 492 tests and one benchmark passed excluding reruns, including 34 new inventory tests. One integration test failed once with an unexplained 503 and passed on every rerun. OpenAPI validation, type check and build passed. No Atlas access and no browser tests. See the [backend record](development/INVENTORY-BACKEND-IMPLEMENTATION.md).
+
 ## Prompt 035 Product Management screens
 
 25 December 2026 IST · Angular 139/139. Full browser suite 69/69 on each of Chromium, Firefox and WebKit, local migration 008. Type checks and production build passed. No Atlas access. See the [screens record](development/PRODUCT-MANAGEMENT-FRONTEND-IMPLEMENTATION.md).

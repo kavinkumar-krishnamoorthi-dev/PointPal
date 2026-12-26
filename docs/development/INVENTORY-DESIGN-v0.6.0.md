@@ -125,4 +125,6 @@ Specialist review remains open for stock valuation, rounding and input credit on
 
 ## Revision history
 
+26 December 2026 IST · Prompt 041 · Backend implemented locally. The [backend record](INVENTORY-BACKEND-IMPLEMENTATION.md) lists two technical differences.
+
 26 December 2026 IST · Prompt 040 · First aligned design after approval of N01–N08.

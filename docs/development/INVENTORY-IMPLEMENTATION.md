@@ -1,6 +1,6 @@
 # PointPal Inventory implementation tracker
 
-26 December 2026 IST · Prompt 041 · Backend in progress
+26 December 2026 IST · Prompt 042 · Screens in progress
 
 Baseline `main` at `754d947`. Local branch `feature/inventory-management`.
 
@@ -10,7 +10,7 @@ Baseline `main` at `754d947`. Local branch `feature/inventory-management`.
 |---|---|---|
 | 039 | Owner approved N01–N08 on 26 December 2026 IST | [Analysis and plan](INVENTORY-ANALYSIS-v0.6.0.md) |
 | 040 | Owner approved 26 December 2026 IST | [Design](INVENTORY-DESIGN-v0.6.0.md), [migration 009](INVENTORY-MIGRATION-DESIGN.md), [contract trace](../API-traceability.md#inventory-design-trace) |
-| 041 | In progress | Costing, migration, concurrency, isolation and recovery tests pass on isolated local data |
+| 041 | Approved 26 December 2026 | [Backend record](INVENTORY-BACKEND-IMPLEMENTATION.md) |
 | 042 | Not started | Screens pass on three browsers |
 | 043 | Not started | Regression, security and performance evidence. Owner accepts |
 | 044 | Not started | 009 applied to Atlas and verified. Release separately authorized |
@@ -41,6 +41,7 @@ Screens for every requirement are covered by T12 in stage 042.
 - Dated GST registration change, required before real business use (N02).
 - Specialist review of stock valuation, rounding and input credit on lost, damaged or gifted goods.
 - Atlas backup before 009.
+- Atlas target, temporary access and keys for 009, in stage 044.
 - Owner hands-on results for v0.5.0 Products are still not reported.
 
 ## Prompt 040 checks · 26 December 2026 IST

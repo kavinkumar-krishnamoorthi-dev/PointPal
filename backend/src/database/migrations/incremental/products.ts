@@ -48,7 +48,7 @@ async function checkProducts(db:mongo.Db) {
     ensure(!missing,'product-history-reference');
   }
 }
-async function data(db:mongo.Db,done:boolean) {
+export async function productData(db:mongo.Db,done:boolean,validators=productValidators) {
   // No release has written products before 008. Never guess the origin of an existing row.
   if(!done) {
     const products=await db.collection('products').countDocuments();
@@ -56,7 +56,7 @@ async function data(db:mongo.Db,done:boolean) {
     ensure(!await db.collection('auditLogs').findOne({domain:'products'}) &&
       !await db.collection('idempotencyKeys').findOne({operation:/^products\./}),'premature-product-writes');
   }
-  const {counts,digest}=await customerData(db,true,true,undefined,productValidators);
+  const {counts,digest}=await customerData(db,true,true,undefined,validators);
   if(done) await checkProducts(db);
   return {counts,digest:createHash('sha256').update(digest).digest('hex')};
 }
@@ -64,5 +64,5 @@ async function data(db:mongo.Db,done:boolean) {
 export async function runProducts(client:mongo.MongoClient,argv:string[],env:NodeJS.ProcessEnv,
   evidence?:Evidence,checkpoint?:Checkpoint) {
   return runSuccessor(client,parse008(argv,env),{manifest:productManifest,indexes:100,validators:14,
-    data:(db,{done})=>data(db,done)},evidence,checkpoint);
+    data:(db,{done})=>productData(db,done)},evidence,checkpoint);
 }

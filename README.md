@@ -22,6 +22,10 @@ Customer operations require completed **007-customer-management-expand** and the
 
 Product operations require completed **008-product-management-expand** and the four independent PRODUCT_ settings in `backend/.env.example`. The 008 runner accepts isolated local test databases and, with owner approval, the pinned Atlas Sandbox, where it was [applied on 25 December 2026](docs/development/ATLAS-UPGRADE-008-RECORD.md). On 006 or 007, or without the keys, product operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/PRODUCT-MANAGEMENT-BACKEND-IMPLEMENTATION.md).
 
+### Inventory prerequisites
+
+Inventory operations require completed **009-inventory-expand** and the three independent INVENTORY_ settings in `backend/.env.example`. The 009 runner accepts isolated local test databases only until its Atlas stage. On 008, or without the keys, inventory operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/INVENTORY-BACKEND-IMPLEMENTATION.md).
+
 ## Windows setup (PowerShell)
 
 Use Node 22.12+ (22.x), npm, Docker Desktop and Git. Run from the repository root.

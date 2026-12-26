@@ -44,7 +44,7 @@ export class AvailabilityInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler) {
     // Nest runs origin, bearer and policy guards before dispatching to interceptors.
     const route = template(context.switchToHttp().getRequest<ContextRequest>());
-    if (!this.database.available && /^\/api\/v1\/(auth\/|audit\/?$|(?:customers|products|settings)(?:\/|$))/.test(route)) throw new DatabaseUnavailable();
+    if (!this.database.available && /^\/api\/v1\/(auth\/|audit\/?$|(?:customers|products|inventory|settings)(?:\/|$))/.test(route)) throw new DatabaseUnavailable();
     return next.handle();
   }
 }
@@ -68,7 +68,7 @@ export class TrustedOriginGuard implements CanActivate {
   }
 }
 
-const sensitiveKey = /indicativepurchasecost|customer-duplicate|customer-receipt|confirmation|phone|email|address|notes|^name$|^term$|cursor|payment|bank|upi|ifsc|holder|branch|accountnumber|instructions|ciphertext|nonce|keyring|^tag$|^kid$|grant|digest|idempotency|receipt|gstin|password|authorization|cookie|secret|token|credential|mongodb|smtp|sessionid|apikey|privatekey/i;
+const sensitiveKey = /indicativepurchasecost|unitcost|averagecost|referencecost|deltavalue|valueafter|^value$|^note$|customer-duplicate|customer-receipt|confirmation|phone|email|address|notes|^name$|^term$|cursor|payment|bank|upi|ifsc|holder|branch|accountnumber|instructions|ciphertext|nonce|keyring|^tag$|^kid$|grant|digest|idempotency|receipt|gstin|password|authorization|cookie|secret|token|credential|mongodb|smtp|sessionid|apikey|privatekey/i;
 export function redact(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redact);
   if (value && typeof value === 'object') return Object.fromEntries(
@@ -118,8 +118,15 @@ export class CustomerConflict extends HttpException {
 
 export class ProductConflict extends HttpException {
   constructor(readonly code:'STALE_VERSION'|'PRODUCT_STATE_CONFLICT'|'PRODUCT_SKU_EXISTS'|'PRODUCT_IN_USE'
-    |'DUPLICATE_REVIEW_REQUIRED'|'IDEMPOTENCY_CONFLICT') {
+    |'PRODUCT_HAS_STOCK'|'DUPLICATE_REVIEW_REQUIRED'|'IDEMPOTENCY_CONFLICT') {
     super('Review this product request',409);
+  }
+}
+
+export class InventoryConflict extends HttpException {
+  constructor(readonly code:'STALE_VERSION'|'STOCK_INSUFFICIENT'|'STOCK_ALREADY_OPENED'|'STOCK_NOT_RECORDED'|'STOCK_DATE_CONFLICT'
+    |'STOCK_CONFIRMATION_REQUIRED'|'PRODUCT_STATE_CONFLICT'|'IDEMPOTENCY_CONFLICT') {
+    super('Review this stock entry',409);
   }
 }
 
@@ -133,6 +140,7 @@ export function formatApiError(error: unknown, correlationId: string) {
   const status = error instanceof HttpException ? error.getStatus() : parserLimit ? 413 : 500;
   const [code, message] = error instanceof CustomerConflict ? [error.code,'Review this customer request']
     : error instanceof ProductConflict ? [error.code,'Review this product request']
+    : error instanceof InventoryConflict ? [error.code,'Review this stock entry']
     : error instanceof SettingsError ? [error.code, settingsErrors[error.code][1]]
     : error instanceof OnboardingRequiredException
     ? ['ONBOARDING_REQUIRED', 'Complete business onboarding to continue']

@@ -259,7 +259,7 @@ T08 isolation applies to every operation, T10 to readiness and T12 to screens. T
 
 ## Inventory design trace
 
-26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft · N01–N08 approved. All seven operations are planned. [FRD §12](FRD.md#12-inventory), [HLD §11](HLD.md#11-inventory), [LLD §13](LLD.md#13-inventory) and [DDD §16](DDD.md#16-inventory) govern them. R and A mean inventory:read and inventory:adjust with business policy. Test groups are in the [design](development/INVENTORY-DESIGN-v0.6.0.md#6-verification-plan).
+26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft · N01–N08 approved. Prompt 041 implemented all seven operations locally. [FRD §12](FRD.md#12-inventory), [HLD §11](HLD.md#11-inventory), [LLD §13](LLD.md#13-inventory) and [DDD §16](DDD.md#16-inventory) govern them. R and A mean inventory:read and inventory:adjust with business policy. Test groups are in the [design](development/INVENTORY-DESIGN-v0.6.0.md#6-verification-plan).
 
 | Operation | Authority | Request and success | Requirement and tests |
 |---|---|---|---|
@@ -271,4 +271,4 @@ T08 isolation applies to every operation, T10 to readiness and T12 to screens. T
 | postInventoryAdjustments | A | StockEntryInput → 201 StockReceipt | IM-02/03/04/05/07/09/11 · T02–T07, T09 |
 | getInventoryReceipt | R+A | Inventory-Receipt-Key → 200 StockReceipt | IM-07 · T09 |
 
-T08 isolation applies to every operation, T10 to readiness and T12 to screens. getProducts and getProductsId gain an optional `stock` field. postProductsIdArchive gains PRODUCT_HAS_STOCK. These three changes are planned for 041.
+T08 isolation applies to every operation, T10 to readiness and T12 to screens. getProducts and getProductsId gain an optional `stock` field. postProductsIdArchive gains PRODUCT_HAS_STOCK. These three changes were implemented in 041.

@@ -821,7 +821,7 @@ The editable fields are sku, name, type, unit, category, barcode, retailPrice, w
 
 ## 16. Inventory
 
-**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** This extends §§4.7, 4.15–4.17, 4.26, 4.27 and 7. [Migration 009](development/INVENTORY-MIGRATION-DESIGN.md) is designed and not implemented.
+**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** This extends §§4.7, 4.15–4.17, 4.26, 4.27 and 7. [Migration 009](development/INVENTORY-MIGRATION-DESIGN.md) was implemented locally in Prompt 041.
 
 Fields are required unless marked ?. Omit absent values and never store null. Decimals are canonical, as in [§15](#15-product-management). Validate with strict Mongoose and MongoDB strict/error rules.
 
@@ -837,7 +837,7 @@ Fields are required unless marked ?. Omit absent values and never store null. De
 | sequence | Positive safe integer. Number of movements, and the version used for concurrency. |
 | createdAt, updatedAt | UTC dates in order. |
 
-The unused `version` path in the runtime schema is removed in 041, because `sequence` already serves that purpose.
+The unused `version` path in the runtime schema was removed in 041, because `sequence` already serves that purpose.
 
 ### stockMovements
 

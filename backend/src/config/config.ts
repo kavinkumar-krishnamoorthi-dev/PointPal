@@ -99,6 +99,15 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     independent.push(...productReceipts.keys.values(),products.cursor,products.review);
     if(new Set(independent.map(k=>k.toString('hex'))).size!==independent.length) throw new Error('Invalid product key reuse');
   }
+  const inventoryReceipts=readKeyRing('inventory receipt',env.INVENTORY_ACTIVE_KID,env.INVENTORY_RECEIPT_KEYRING,independent);
+  const inventory=inventoryReceipts || env.INVENTORY_CURSOR_KEY ? {
+    receipts:inventoryReceipts!,cursor:secret('INVENTORY_CURSOR_KEY'),
+  } : undefined;
+  if(inventory) {
+    if(!inventoryReceipts) throw new Error('Invalid inventory receipt configuration');
+    independent.push(...inventoryReceipts.keys.values(),inventory.cursor);
+    if(new Set(independent.map(k=>k.toString('hex'))).size!==independent.length) throw new Error('Invalid inventory key reuse');
+  }
   const rate = (name: string, limit: number, windowSeconds: number) => ({
     limit: integer(`RATE_${name}_LIMIT`, limit),
     ttl: integer(`RATE_${name}_WINDOW_SECONDS`, windowSeconds, 1, 86400) * 1000,
@@ -121,7 +130,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     environment, host, port: integer('PORT', 3000, 1, 65535), mongoUri, trustedOrigin, frontendUrl, logLevel, local,
     jwt: { key: jwtKey, issuer: required('JWT_ISSUER'), audience: required('JWT_AUDIENCE'), seconds: 600 },
     outboxKey, settings,
-    customers, products, paymentKeys:paymentKeys(env,independent),
+    customers, products, inventory, paymentKeys:paymentKeys(env,independent),
     mediaRoot: environment === 'production' ? undefined : env.POINTPAL_MEDIA_ROOT,
     lifetimes: { refresh: 14 * 86400, verification: 86400, reset: 900 },
     cookie: { name: 'pointpal_refresh', path: '/api/v1/auth', httpOnly: true, sameSite: 'lax' as const, secure: !local },
@@ -132,6 +141,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     rates: {
       customerRead: {limit:600,ttl:60000},customerWrite:{limit:120,ttl:60000},
       productRead: {limit:600,ttl:60000},productWrite:{limit:120,ttl:60000},
+      inventoryRead: {limit:600,ttl:60000},inventoryWrite:{limit:120,ttl:60000},
       mediaOwner: { limit: 5, ttl: 60000 }, mediaIp: { limit: 10, ttl: 60000 },
       settingsFamily: { limit: 5, ttl: 900000 }, settingsOwner: { limit: 5, ttl: 900000 },
       settingsIp: { limit: 20, ttl: 900000 },
