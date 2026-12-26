@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { ProductsApi, ProductSummary } from '../../core/products/products-api';
 import { focusNotice } from '../records/list';
 import { searchIssue } from './profile';
-import { basisText, defaults, inr, listMessage, Pager, ProductMemory, taxText, typeNames, unitNames } from './shared';
+import { basisText, defaults, inr, listMessage, Pager, ProductMemory, stockText, taxText, typeNames, unitNames } from './shared';
 
 @Component({
   standalone:true,imports:[RouterLink,ReactiveFormsModule,MatButtonModule],
@@ -23,6 +23,9 @@ export class Directory implements OnDestroy {
   readonly types=typeNames;
   readonly basisText=basisText;
   readonly taxText=taxText;
+  readonly stockText=stockText;
+  // Hide the column when this server has no Inventory.
+  get stocked() { return this.pager.items.some(i=>i.stock); }
   issue='';
   optionsFailed=false;
   get gst() { return this.memory.options?.registrationType==='regular'; }

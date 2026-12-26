@@ -90,7 +90,7 @@
           <h2>Stock alert</h2>
           <div class="grid">
             <cm-field [group]="form" field="lowStockThreshold" label="Low-stock alert level" inputmode="decimal" [error]="errors['lowStockThreshold']"
-              hint="Saved for later. Alerts start when Inventory is available."/>
+              hint="Inventory marks this product as low at or below this level."/>
           </div>
         </section>
       } @else if (form.controls.lowStockThreshold.value) {
@@ -109,6 +109,10 @@
         @for (k of group.fields;track k) {
           <div><dt>{{labels[k]}}</dt><dd>{{describe(row)[k]||'Not set'}}
             @if (row.used && (k==='type'||k==='unit')) { <small>Locked after first use</small> }</dd></div>
+        }
+        @if (row.stock && group.title==='Stock') {
+          <div><dt>Current stock</dt><dd>{{stockText(row)}} @if(row.stock.low){<span class="badge low">Low</span>}</dd></div>
+          <div class="wide"><a mat-stroked-button [routerLink]="['/inventory/products',id]">View stock</a></div>
         }
       </dl>
     </section>

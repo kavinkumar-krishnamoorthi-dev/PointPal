@@ -1,0 +1,68 @@
+<a class="back" [routerLink]="['/inventory/products',id]">‹ Product stock</a>
+<header class="cm-title"><div><h1 tabindex="-1" data-route-heading>{{stock?title:'Stock entry'}}</h1>
+  @if (stock; as s) { <p>{{s.name}} · SKU {{s.sku}} · {{s.recorded?'Current stock '+quantityText(s.quantity!,s.unit):'Stock not recorded'}}</p> }</div></header>
+@if (busy) { <div class="notice" role="status">{{busy}}</div> }
+@if (error || count) {
+  <div class="notice error" role="alert" tabindex="-1">{{error || 'Correct the highlighted fields.'}}
+    @if (count) { <span> {{count}} {{count===1?'field needs':'fields need'}} attention.</span> }
+    @if (failedRead) { <button mat-button (click)="load()">Retry</button> }
+    @if (pending) {
+      <div class="actions"><button mat-stroked-button (click)="reconcile()" [disabled]="!!busy">Check save result</button>
+        @if (canRetry) { <button mat-stroked-button (click)="reconcile(true)" [disabled]="!!busy">Retry original request</button> }</div>
+    }
+  </div>
+}
+@if (stock; as s) {
+  @if (!s.active) { <p class="notice warning">This product is archived. Restore it before recording stock.</p> }
+  @else if (review; as r) {
+    <section class="cm-panel" [attr.aria-busy]="!!busy">
+      <h2 tabindex="-1" data-review-heading>Review entry</h2>
+      <table class="review" aria-label="Effect on stock">
+        <thead><tr><th scope="col"></th><th scope="col">Quantity</th><th scope="col">Cost for one</th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Before</th>
+            @if (r.result.before; as b) {
+              <td data-label="Quantity">{{quantityText(b.quantity,s.unit)}}</td><td data-label="Cost for one">{{inr(b.averageCost)}} average</td><td data-label="Value">{{inr(b.value)}}</td>
+            } @else { <td colspan="3">Not recorded</td> }</tr>
+          <tr><th scope="row">Change</th><td data-label="Quantity">{{quantityChange(r.result.change.quantity,s.unit)}}</td>
+            <td data-label="Cost for one">{{inr(r.result.change.unitCost)}}</td><td data-label="Value">{{moneyChange(r.result.change.value)}}</td></tr>
+          <tr><th scope="row">After</th><td data-label="Quantity">{{quantityText(r.result.after.quantity,s.unit)}}</td>
+            <td data-label="Cost for one">{{inr(r.result.after.averageCost)}} average</td><td data-label="Value">{{inr(r.result.after.value)}}</td></tr>
+        </tbody>
+      </table>
+      <dl class="grid"><div><dt>Date</dt><dd>{{dateText(r.entry.businessDate)}}</dd></div>
+        @if (r.entry.reason) { <div><dt>Reason</dt><dd>{{reasonNames[r.entry.reason]}}</dd></div> }
+        @if (r.entry.note) { <div class="wide"><dt>Note</dt><dd>{{r.entry.note}}</dd></div> }</dl>
+      <p>A saved entry is permanent. Correct a mistake with another entry.</p>
+      <div class="actions save"><button mat-flat-button data-command (click)="save()" [disabled]="!!(busy || pending)">Save entry</button>
+        <button mat-button (click)="edit()" [disabled]="!!(busy || pending)">Back to edit</button></div>
+    </section>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="preview()" autocomplete="off" novalidate [attr.aria-busy]="!!busy">
+      <fieldset [disabled]="!!busy"><section class="cm-panel"><h2>Entry</h2>
+        <p>Fields marked * are required.</p>
+        <div class="grid">
+          @if (s.recorded) { <cm-field class="wide" [group]="form" field="direction" label="Type" [choices]="directions" [required]="true" [error]="errors['direction']"/> }
+          <cm-field [group]="form" field="quantity" [label]="'Quantity ('+units[s.unit].toLowerCase()+')'" [inputmode]="whole?'numeric':'decimal'" [required]="true" [error]="errors['quantity']"
+            [hint]="s.recorded?'':'Enter 0 if you have none.'"/>
+          <cm-field [group]="form" field="businessDate" label="Date" type="date" [required]="true" [error]="errors['businessDate']"
+            [hint]="s.lastEntryDate?'Latest entry '+dateText(s.lastEntryDate)+'.':'Today or earlier.'"/>
+          @if (costed) {
+            <cm-field [group]="form" field="unitCost" label="Cost for one (₹)" inputmode="decimal" [required]="true" [error]="errors['unitCost']"
+              [hint]="gst?'Cost for one unit, without GST you can claim back.':'Cost for one unit, including GST you paid.'"/>
+            @if (s.referenceCost) {
+              <div class="reference"><button type="button" mat-stroked-button (click)="useReference()">Use reference cost {{inr(s.referenceCost)}}</button>
+                @if (!gst) { <small>The reference cost was entered without GST. Add any GST you paid.</small> }</div>
+            }
+          }
+          @if (s.recorded) { <cm-field [group]="form" field="reason" label="Reason" [choices]="reasons" [required]="true" [error]="errors['reason']"/> }
+          <cm-field class="wide" [group]="form" field="note" label="Note" [required]="s.recorded && form.controls.reason.value==='other'" [error]="errors['note']"/>
+          @if (lossWarning) { <p class="notice warning wide" role="status">This may affect GST credit you claimed. PointPal does not calculate it. Ask your tax adviser.</p> }
+          @if (s.firstEntry) { <p class="notice warning wide">Your first stock entry permanently locks your GST registration details. You’ll be asked to confirm.</p> }
+        </div></section>
+        <div class="actions save"><button type="submit" data-command mat-flat-button>Review entry</button>
+          <a mat-button [routerLink]="['/inventory/products',id]">Cancel</a></div>
+      </fieldset>
+    </form>
+  }
+}

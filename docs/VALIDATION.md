@@ -1,5 +1,9 @@
 # Validation
 
+## Prompt 042 Inventory screens
+
+26 December 2026 IST · Angular 148/148. Chromium 76/76. Firefox 76/76 across grouped runs with reruns. WebKit 73/76, with three open image and timing failures outside the changed code. Local migration 009 only. Type checks and production build passed. No Atlas access. See the [screens record](development/INVENTORY-FRONTEND-IMPLEMENTATION.md).
+
 ## Prompt 041 Inventory backend
 
 26 December 2026 IST · Migration 009 and seven inventory operations, local only. 492 tests and one benchmark passed excluding reruns, including 34 new inventory tests. One integration test failed once with an unexplained 503 and passed on every rerun. OpenAPI validation, type check and build passed. No Atlas access and no browser tests. See the [backend record](development/INVENTORY-BACKEND-IMPLEMENTATION.md).

@@ -1,6 +1,7 @@
 import { FormControl, FormGroup } from '@angular/forms';
 import { PriceMode, Product, ProductField, ProductInput, ProductOptions, ProductPatch, ProductQuery, ProductType, Unit } from '../../core/products/products-api';
 import type { Errors } from '../records/editor';
+import { clean, decimal, pricePattern as price, quantityPattern as quantity, textIssue } from '../records/input';
 import { labels } from './shared';
 
 const control=<T extends string=string>(value:T)=>new FormControl(value,{nonNullable:true});
@@ -29,15 +30,7 @@ export function populate(form:ProductForm,row?:Product,options?:ProductOptions) 
   form.markAsPristine();
 }
 
-const clean=(s:string)=>s.normalize('NFC').trim();
-const unsafe=(s:string)=>/[\p{Cc}\p{Cs}]/u.test(s);
-const price=/^(?:0|[1-9]\d{0,9})(?:\.\d{1,6})?$/, quantity=/^(?:0|[1-9]\d{0,8})(?:\.\d{1,3})?$/;
-const decimal=(s:string)=>{ const v=s.trim(); return v.includes('.')?v.replace(/\.?0+$/,''):v; };
 const skuText=(s:string)=>clean(s).replace(/ +/g,' ');
-function textIssue(s:string,max:number,required=false) {
-  return unsafe(s)?'Remove control characters.':required && !clean(s)?'This field is required.':
-    Array.from(clean(s)).length>max?'Use at most '+max+' characters.':'';
-}
 const barcodeIssue=(s:string)=>textIssue(s,64)||(/^[A-Za-z0-9][A-Za-z0-9._/+-]*$/.test(clean(s))?'':
   'Use letters, digits and . _ / + - without spaces. Start with a letter or digit.');
 export function searchIssue({mode,term,category}:Pick<ProductQuery,'mode'|'term'|'category'>) {

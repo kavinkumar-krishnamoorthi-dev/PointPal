@@ -17,8 +17,10 @@ type Required = 'sku'|'name'|'type'|'unit'|'retailPrice';
 export type ProductPatch = Versioned & { [P in ProductField]?: ProductInput[P] | (P extends Required ? never : null) };
 export type TaxCategory = { id:string; name:string; status:'active'|'scheduled'|'retired';
   treatment?:'taxable'|'exempt'|'nil'|'nonGST'; rate?:string };
+// Quantity only. Absent for services and on servers without Inventory.
+export type ProductStock = { recorded:boolean; quantity?:string; low:boolean };
 export type ProductSummary = RecordRow & Pick<ProductInput,'sku'|'name'|'type'|'unit'|'category'|'retailPrice'|'wholesalePrice'|'priceMode'>
-  & { effectiveWholesalePrice:string; taxCategory?:TaxCategory };
+  & { effectiveWholesalePrice:string; taxCategory?:TaxCategory; stock?:ProductStock };
 export type Product = ProductSummary & Pick<ProductInput,'barcode'|'hsnSac'|'lowStockThreshold'|'indicativePurchaseCost'>
   & { used:boolean; createdAt:string; updatedAt:string; archivedAt?:string };
 export type ProductOptions = {

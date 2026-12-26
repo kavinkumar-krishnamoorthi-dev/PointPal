@@ -51,6 +51,7 @@
   } @else if (pager.items.length) {
     <table aria-label="Product results">
       <thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col">Category</th><th scope="col">Unit</th>
+        @if (stocked) { <th scope="col">Stock</th> }
         <th scope="col">Retail price</th><th scope="col">Wholesale price</th>
         @if (gst) { <th scope="col">GST basis</th><th scope="col">Tax</th> }</tr></thead>
       <tbody>
@@ -60,6 +61,7 @@
           <td data-label="SKU">{{item.sku}}</td>
           <td data-label="Category">{{item.category||'Not set'}}</td>
           <td data-label="Unit">{{units[item.unit]}} @if(item.type==='service'){<small>{{types.service}}</small>}</td>
+          @if (stocked) { <td data-label="Stock">{{stockText(item)}} @if(item.stock?.low){<span class="badge low">Low</span>}</td> }
           <td data-label="Retail price">{{inr(item.retailPrice)}}</td>
           <td data-label="Wholesale price">{{inr(item.effectiveWholesalePrice)}} @if(item.wholesalePrice===undefined){<small>Same as retail</small>}</td>
           @if (gst) {
