@@ -1,6 +1,6 @@
 # PointPal Inventory implementation tracker
 
-27 December 2026 IST · Prompt 044 · Release candidate prepared, not published
+27 December 2026 IST · Prompt 044 · v0.6.0 pre-release published
 
 Baseline `main` at `754d947`. Local branch `feature/inventory-management`.
 
@@ -13,7 +13,7 @@ Baseline `main` at `754d947`. Local branch `feature/inventory-management`.
 | 041 | Approved 26 December 2026 | [Backend record](INVENTORY-BACKEND-IMPLEMENTATION.md) |
 | 042 | Approved 26 December 2026. Three WebKit cases closed in 043 | [Screens record](INVENTORY-FRONTEND-IMPLEMENTATION.md) |
 | 043 | Checks passed. Owner accepted the screens 27 December 2026 | [Validation record](INVENTORY-INTEGRATION-VALIDATION.md) |
-| 044 | In progress. 009 applied to Atlas and verified 27 December 2026. Keys set, and the owner opened all four modules on the portal. Release candidate prepared locally. Publication not authorized | [Atlas runbook](ATLAS-UPGRADE-009-RUNBOOK.md), [release readiness](INVENTORY-RELEASE-READINESS.md) |
+| 044 | 009 applied to Atlas and verified 27 December 2026. Keys set, and the owner opened all four modules on the portal. Merged to main in PR 10. [v0.6.0 pre-release](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/releases/tag/v0.6.0) published 27 December 2026 | [Atlas runbook](ATLAS-UPGRADE-009-RUNBOOK.md), [release readiness](INVENTORY-RELEASE-READINESS.md) |
 
 ## Delivery trace
 

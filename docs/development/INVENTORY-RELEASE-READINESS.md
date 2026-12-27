@@ -1,6 +1,6 @@
 # Inventory v0.6.0 · release readiness
 
-27 December 2026 IST · Prompt 044 · **Release candidate prepared locally. Not pushed, merged, tagged or published.**
+27 December 2026 IST · Prompt 044 · **[v0.6.0 development pre-release](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/releases/tag/v0.6.0) published.** See [publication](#publication).
 
 [Release notes](../releases/v0.6.0.md) · [Integration evidence](INVENTORY-INTEGRATION-VALIDATION.md) · [Atlas record](ATLAS-UPGRADE-009-RUNBOOK.md) · [Tracker](INVENTORY-IMPLEMENTATION.md)
 
@@ -13,9 +13,8 @@
 | Migration 009 on Atlas | [Applied and verified](ATLAS-UPGRADE-009-RUNBOOK.md) on 27 December 2026 IST, without a backup |
 | Portal on the upgraded Sandbox | The owner reported that Settings, Customers, Products and Inventory open fine. No stock entry has been saved there |
 | Dependency findings | Accepted by the owner on 27 December 2026 IST for the v0.6.0 development pre-release only. Unchanged since v0.5.0. See the [reassessment](DEPENDENCY-SECURITY.md#prompt-044--v060-reassessment) |
-| Local commit | Authorized by the owner on 27 December 2026 IST |
-| Branch push and pull request to `main` | Not yet authorized |
-| Merge, tag and pre-release | Not yet authorized |
+| Branch push and pull request to `main` | [PR 10](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/10) merged as `629a98f`. Hosted CI passed on the branch, the pull request and main |
+| Tag and pre-release | Published with owner authorization |
 
 ## Risks
 
@@ -51,8 +50,21 @@ Two integration tests returned 503 in the first run. Both failed on the first re
 
 The six integration files now wait for the app's own ready state through `backend/test/ready.cjs`. Application code, assertions and test time limits are unchanged. The same gap fits the single 503 left unexplained in Prompt 041, although that run was not reproduced.
 
-## Before publication
+## Publication
 
-1. The owner authorizes the push and pull request.
-2. Hosted CI passes on the branch and the pull request.
-3. The owner authorizes the merge, tag and pre-release.
+27 December 2026 IST · Prompt 044 · Owner authorized each step.
+
+| Step | Result |
+|---|---|
+| Release candidate | [PR 10](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/pull/10), `96ed649` merged as `629a98fa3e6b723d3f0ad7d0d104ae1fd5acba53` |
+| Tag | Annotated `v0.6.0` on `629a98f` |
+| Release | [Development pre-release](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/releases/tag/v0.6.0) |
+
+| Hosted CI run | Commit | Result |
+|---|---|---|
+| [PR 10 branch](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/52134287350) | `96ed649` | Passed |
+| [PR 10](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/52134297705) | `96ed649` | Passed |
+| [Main](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/52135715989) | `629a98f` | Passed |
+| [Tag](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/actions/runs/52137308022) | `629a98f` | Passed |
+
+This section was added after the tag, so documents inside `v0.6.0` show the earlier authorization state. No AWS deployment took place.
