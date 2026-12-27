@@ -23,7 +23,7 @@ export const routes: Routes = [
     loadComponent: () => import('./layouts/business-shell').then(module => module.BusinessShell), children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/page').then(x => x.Page) },
       { path: 'customers', loadChildren: () => import('./features/customers/customer.routes').then(x => x.customerRoutes) },
-      { path: 'suppliers', loadComponent: () => import('./features/suppliers/page').then(x => x.Page) },
+      { path: 'suppliers', loadChildren: () => import('./features/suppliers/supplier.routes').then(x => x.supplierRoutes) },
       { path: 'products', loadChildren: () => import('./features/products/product.routes').then(x => x.productRoutes) },
       { path: 'sales', loadComponent: () => import('./features/sales/page').then(x => x.Page) },
       { path: 'purchases', loadComponent: () => import('./features/purchases/page').then(x => x.Page) },

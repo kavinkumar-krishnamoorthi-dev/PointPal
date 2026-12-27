@@ -6,6 +6,9 @@ info:
   x-revision-history:
   - date: "2026-12-27"
     version: 1.5.0-draft
+    changes: Prompt 047. Ten supplier operations implemented locally. They require verified 010 and independent purchase keys. SupplierReview gains the required expiresAt, as in CustomerReview. Supplier transactions stay planned until bills and payments exist.
+  - date: "2026-12-27"
+    version: 1.5.0-draft
     previous: 1.4.0
     changes: Prompt 046. Owner-approved Suppliers and Purchases S01-S10. Twenty-four operations planned, replacing fourteen drafts. Purchase returns and supplier refunds stay as unrefined drafts for v0.8.0. Stock history gains two planned kinds. No runtime change.
   - date: "2026-12-27"
@@ -1411,7 +1414,7 @@ paths:
       tags: [Suppliers]
       summary: "Browse one lifecycle partition in name order, with the amount owed to each supplier. No personal search terms in URLs."
       x-frd: PU-01/11
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -1440,7 +1443,7 @@ paths:
       tags: [Suppliers]
       summary: "Create an active supplier. Duplicate matches require explicit review."
       x-frd: PU-01/12
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -1475,7 +1478,7 @@ paths:
       tags: [Suppliers]
       summary: "Private read-only name prefix, or exact phone or GSTIN search. No automatic POST replay."
       x-frd: PU-01
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -1507,7 +1510,7 @@ paths:
       tags: [Suppliers]
       summary: "Review possible duplicates for a create, update or restore. Writes nothing."
       x-frd: PU-01
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:read and suppliers:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -1542,7 +1545,7 @@ paths:
       tags: [Suppliers]
       summary: "Resolve a prior supplier command for this actor and tenant. 404 is unconfirmed and never authorizes a fresh command."
       x-frd: PU-12
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:read and suppliers:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -1569,7 +1572,7 @@ paths:
       tags: [Suppliers]
       summary: "Current supplier profile and amounts owed."
       x-frd: PU-01/11
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -1595,7 +1598,7 @@ paths:
       tags: [Suppliers]
       summary: "Edit an active supplier. Posted bills keep their own copy."
       x-frd: PU-01/12
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -1632,7 +1635,7 @@ paths:
       tags: [Suppliers]
       summary: "Archive a supplier. Bills, payments and amounts owed stay available."
       x-frd: PU-01
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -1668,7 +1671,7 @@ paths:
       tags: [Suppliers]
       summary: "Restore an archived supplier after a fresh duplicate review."
       x-frd: PU-01
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -1705,7 +1708,7 @@ paths:
       tags: [Suppliers]
       summary: "Profile changes, newest first, without field values."
       x-frd: PU-01
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -7240,7 +7243,7 @@ components:
         fields: {"type":"array","items":{"type":"string","enum":["name","phone","email","gstin"]},"minItems":1,"maxItems":4,"uniqueItems":true}
       required: ["id","name","active","fields"]
     SupplierReview:
-      oneOf: [{"type":"object","additionalProperties":false,"properties":{"level":{"type":"string","enum":["none"]},"matches":{"type":"array","items":{"$ref":"#/components/schemas/SupplierMatch"},"minItems":0,"maxItems":0},"more":{"type":"boolean","enum":[false]}},"required":["level","matches","more"]},{"type":"object","additionalProperties":false,"properties":{"level":{"type":"string","enum":["warning","strong"]},"matches":{"type":"array","items":{"$ref":"#/components/schemas/SupplierMatch"},"minItems":1,"maxItems":10},"more":{"type":"boolean"},"confirmation":{"type":"string","minLength":22,"maxLength":1024,"pattern":"^[A-Za-z0-9_-]+$"}},"required":["level","matches","more","confirmation"]}]
+      oneOf: [{"type":"object","additionalProperties":false,"properties":{"level":{"type":"string","enum":["none"]},"matches":{"type":"array","items":{"$ref":"#/components/schemas/SupplierMatch"},"minItems":0,"maxItems":0},"more":{"type":"boolean","enum":[false]}},"required":["level","matches","more"]},{"type":"object","additionalProperties":false,"properties":{"level":{"type":"string","enum":["warning","strong"]},"matches":{"type":"array","items":{"$ref":"#/components/schemas/SupplierMatch"},"minItems":1,"maxItems":10},"more":{"type":"boolean"},"confirmation":{"type":"string","minLength":22,"maxLength":1024,"pattern":"^[A-Za-z0-9_-]+$"},"expiresAt":{"$ref":"#/components/schemas/Timestamp"}},"required":["level","matches","more","confirmation","expiresAt"]}]
       description: "Strong means a GSTIN match. Confirmation is valid for five minutes and only for this actor, tenant, key, command, revision and reviewed matches."
     SupplierEvent:
       type: "object"

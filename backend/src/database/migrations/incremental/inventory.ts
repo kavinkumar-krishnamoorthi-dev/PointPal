@@ -9,7 +9,7 @@ import type { Checkpoint } from './run';
 import { runSuccessor } from './successor';
 import { Command, Evidence, Mode, parseAtlasSuccessor, successorGrants } from './target';
 
-const stock=['stockBalances','stockMovements','stockAdjustments'];
+export const stock=['stockBalances','stockMovements','stockAdjustments'];
 const atlasGrants=successorGrants(operations,['customers','products',...stock]);
 export const targets009=(argv:string[])=>argv[0]==='--local-041'||(argv[0]==='--atlas-sandbox'&&argv[3]==='--to='+migrationId);
 export function parse009(argv:string[],env:NodeJS.ProcessEnv):Command {
@@ -66,7 +66,8 @@ async function checkStock(db:mongo.Db) {
     ensure(!missing,'stock-history-reference');
   }
 }
-async function data(db:mongo.Db,done:boolean) {
+// A later migration passes its own shared-collection rules.
+export async function inventoryData(db:mongo.Db,done:boolean,validators=inventoryValidators) {
   // No release has written stock before 009. Never guess the origin of an existing row.
   if(!done) {
     let rows=0;
@@ -75,7 +76,7 @@ async function data(db:mongo.Db,done:boolean) {
     ensure(!await db.collection('auditLogs').findOne({domain:'inventory'}) &&
       !await db.collection('idempotencyKeys').findOne({operation:/^inventory\./}),'premature-stock-writes');
   }
-  const {counts,digest}=await productData(db,true,inventoryValidators);
+  const {counts,digest}=await productData(db,true,validators);
   const hash=createHash('sha256').update(digest);
   for await(const row of db.collection('products').find({},{raw:true}).sort({_id:1})) hash.update(row as unknown as Buffer);
   if(done) await checkStock(db);
@@ -85,5 +86,5 @@ async function data(db:mongo.Db,done:boolean) {
 export async function runInventory(client:mongo.MongoClient,argv:string[],env:NodeJS.ProcessEnv,
   evidence?:Evidence,checkpoint?:Checkpoint) {
   return runSuccessor(client,parse009(argv,env),{manifest:inventoryManifest,indexes:102,validators:17,
-    data:(db,{done})=>data(db,done)},evidence,checkpoint);
+    data:(db,{done})=>inventoryData(db,done)},evidence,checkpoint);
 }

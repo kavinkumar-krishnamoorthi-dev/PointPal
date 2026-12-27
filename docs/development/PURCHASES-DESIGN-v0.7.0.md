@@ -125,7 +125,7 @@ Follow the Customer and Product screens for theme, session loss, unsaved changes
 | Route | Content |
 |---|---|
 | /suppliers, /suppliers/new, /suppliers/:id, /suppliers/:id/edit, /suppliers/:id/activity | As the customer screens. The list and detail also show the amount owed and overdue |
-| /suppliers/:id/transactions | Bills, cancellations, payments and reversals with a date range, linked to each bill |
+| /suppliers/:id/transactions (operation in 048, screen in 049) | Bills, cancellations, payments and reversals with a date range, linked to each bill |
 | /purchases | Bills with supplier, number, dates, total, owed and status. Tabs for all, drafts, owed, overdue and cancelled. Filters for supplier, bill number and dates |
 | /purchases/new, /purchases/:id/edit | Supplier, bill number, dates and price basis, then lines, then discount and round-off. Shows the calculated total beside "Total on the paper bill" and offers the round-off when they differ by ₹1 or less |
 | /purchases/:id/review | Totals, GST split, stock and average cost before and after, problems linked to their field, and the required confirmations. Then Post |
@@ -178,3 +178,5 @@ Specialist review remains open for input credit, GST on discounts and freight, r
 ## Revision history
 
 27 December 2026 IST · Prompt 046 · First design after approval of S01–S10. The owner approved it, with its technical selections, on 27 December 2026.
+
+27 December 2026 IST · Prompt 047 · Supplier transactions moved from 047 to 048 and 049, because no bills or payments can exist before then.

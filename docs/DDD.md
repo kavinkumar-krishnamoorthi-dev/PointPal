@@ -881,7 +881,7 @@ Exclude inventory markers from the earlier branches so that a malformed record c
 
 ## 17. Suppliers and Purchases
 
-**Revision 27 December 2026 IST · Prompt 046 · 1.4.0 → 1.5.0-draft.** This extends §§3, 4.6, 4.9, 4.11, 4.14, 4.16, 4.26, 4.27 and 7. [Migration 010](development/PURCHASES-MIGRATION-DESIGN.md) is a design, with no changes applied.
+**Revision 27 December 2026 IST · Prompt 046 · 1.4.0 → 1.5.0-draft.** This extends §§3, 4.6, 4.9, 4.11, 4.14, 4.16, 4.26, 4.27 and 7. [Migration 010](development/PURCHASES-MIGRATION-DESIGN.md) is implemented and tested on isolated local databases in Prompt 047. It is not applied to Atlas.
 
 Fields are required unless marked ?. Omit absent values and never store null. Decimals are canonical, as in [§15](#15-product-management). Money is a non-negative Int64 unless stated. Validate with strict Mongoose and MongoDB strict/error rules.
 

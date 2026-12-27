@@ -2,7 +2,7 @@
 
 27 December 2026 IST · Prompt 046 · Identifier `010-purchases-expand` · [DDD §17](../DDD.md#17-suppliers-and-purchases)
 
-Design only. Nothing is implemented or applied.
+Implemented and tested on isolated local databases in Prompt 047. Not applied to Atlas.
 
 ## 1. Entry and compatibility
 
@@ -57,7 +57,7 @@ All indexes are non-unique, ascending and without partial, sparse or TTL options
 
 **Why products does not change.** Validator 009 already allows `stockFence` on every product, so a bill can lock service lines too.
 
-**Projected inventory, not measured**
+**Inventory.** The 010 row was measured on isolated local databases in Prompt 047 and matches the projection.
 
 | Terminal | Applications | Ledger | Automatic indexes | Secondary indexes | Total indexes | Validators | Deferred validators | Migrations |
 |---|---|---|---|---|---|---|---|---|
@@ -76,6 +76,8 @@ Test fresh and populated 009 upgrades, a row in each checked collection, interru
 
 Write malformed rows directly to the database and prove they are rejected. Include a posted bill without a supplier copy or totals, a cancelled bill without a cancellation, a supplier refund, a negative outstanding amount, `open` that disagrees with the outstanding amount, an invoice balance, a purchase entry with a reason, a cancellation at sequence 1 and a sale entry. Keep the 006–009 suites and checksums unchanged.
 
+The results are in the [supplier record](SUPPLIERS-IMPLEMENTATION.md#migration-010).
+
 ## 5. Atlas
 
 The owner asked on 25 December 2026 for every database change to be made in Atlas as well. Stage 051 adds the pinned `--atlas-sandbox` target for 010 and follows the [009 runbook](ATLAS-UPGRADE-009-RUNBOOK.md): a temporary migration identity, four new keys, a stopped portal, a dry run and the owner's typed confirmation. Take a backup first, or record the owner's waiver. Automated tests never use Atlas.
@@ -83,3 +85,5 @@ The owner asked on 25 December 2026 for every database change to be made in Atla
 ## Revision history
 
 27 December 2026 IST · Prompt 046 · Initial design. No implementation or execution.
+
+27 December 2026 IST · Prompt 047 · Implemented locally as designed. Until 048 adds the reconciliation of bills, balances and payments, verification stops if any of those rows exist.

@@ -3,11 +3,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Customer, CustomerInput, CustomerPatch, CustomersApi, Warning } from '../../core/customers/customers-api';
-import { INDIAN_STATES } from '../../core/settings/states';
 import { DirectoryMemory, describe, labels, message } from './shared';
 import { Block, blocks, changes, customerForm, fields, populate, serialize, validate } from './profile';
 import { RecordEditor } from '../records/editor';
 import { Field } from '../records/field';
+import { addressFields, addressParts, states } from '../records/party';
 
 @Component({
   standalone:true,imports:[RouterLink,ReactiveFormsModule,MatButtonModule,Field],
@@ -25,10 +25,9 @@ export class RecordPage extends RecordEditor<Customer,CustomerInput,CustomerPatc
   readonly blocks=blocks;
   readonly enabled=new Set<Block>();
   readonly describe=describe;
-  readonly states={'':'Choose state',...Object.fromEntries(Object.entries(INDIAN_STATES)
-    .sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,k+' · '+v]))};
-  readonly addressFields={line1:'Address line 1',line2:'Address line 2',city:'City',stateCode:'State',postalCode:'PIN code'};
-  readonly parts=Object.keys(this.addressFields) as (keyof typeof this.addressFields)[];
+  readonly states=states;
+  readonly addressFields=addressFields;
+  readonly parts=addressParts;
   readonly kinds={'':'Not specified',individual:'Individual',business:'Business'};
   readonly tiers={'':'Use business default',retail:'Retail',wholesale:'Wholesale'};
   readonly registrations={unregistered:'Unregistered',regular:'Regular GST'};

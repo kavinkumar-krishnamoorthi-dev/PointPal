@@ -28,6 +28,10 @@ Product operations require completed **008-product-management-expand** and the f
 
 Inventory operations require completed **009-inventory-expand** and the three independent INVENTORY_ settings in `backend/.env.example`. The 009 runner accepts isolated local test databases and, with owner approval, the pinned Atlas Sandbox, where it was [applied on 27 December 2026](docs/development/ATLAS-UPGRADE-009-RUNBOOK.md). On 008, or without the keys, inventory operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/INVENTORY-BACKEND-IMPLEMENTATION.md).
 
+### Supplier prerequisites
+
+Supplier operations require completed **010-purchases-expand** and the four independent PURCHASES_ settings in `backend/.env.example`. The 010 runner accepts isolated local test databases only and is not applied to Atlas. On 009, or without the keys, supplier operations return HTTP 503 and other modules keep working. See the [supplier guide](docs/development/SUPPLIERS-IMPLEMENTATION.md).
+
 ## Windows setup (PowerShell)
 
 Use Node 22.12+ (22.x), npm, Docker Desktop and Git. Run from the repository root.
