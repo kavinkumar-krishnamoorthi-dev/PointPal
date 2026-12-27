@@ -1,5 +1,9 @@
 # Backend dependency security
 
+## Prompt 044 · v0.6.0 reassessment
+
+27 December 2026 IST · The owner accepted the ten moderate backend development entries and the high severity tar 7.5.22 bundled with npm 10.9.9 **for the v0.6.0 development pre-release only**. Reassess on any dependency or toolchain change, before the next release and before production. Package manifests, lockfiles and the workflow are unchanged since v0.5.0. Fresh registry audits returned zero production findings in both projects and zero in the complete frontend graph. The complete backend graph returned the same ten moderate development entries from the same three glob and minimatch advisories. The reviewed npm 10.9.9 still bundles tar 7.5.22, a high severity finding. The earlier mitigations still apply.
+
 ## Prompt 038 · v0.5.0 reassessment
 
 25 December 2026 IST · The owner accepted the ten moderate backend development entries and the high severity tar 7.5.22 bundled with npm 10.9.9 **for the v0.5.0 development pre-release only**. Reassess on any dependency or toolchain change, before the next release and before production. Package manifests, lockfiles and the workflow are unchanged since v0.4.0. Fresh registry audits returned zero production findings in both projects and zero in the complete frontend graph. The complete backend graph returned the same ten moderate development entries from the same three glob and minimatch advisories. The reviewed npm 10.9.9 still bundles tar 7.5.22, a high severity finding. Preflight tests passed 7/7 and both project checks passed. The earlier mitigations still apply.

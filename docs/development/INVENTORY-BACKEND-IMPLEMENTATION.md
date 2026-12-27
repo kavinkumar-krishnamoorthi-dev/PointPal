@@ -56,6 +56,8 @@ Excluding reruns, 492 tests and one benchmark passed.
 
 **Unexplained failure.** In the first integration run, one verification-email resend returned 503 instead of 200. The code involved was not changed. The file then passed three times alone and once in the full rerun. The local database had shown stalls of up to 16 seconds earlier in the session, but none was logged at that moment, so the cause is not proven. Watch for it in hosted CI.
 
+**Update, 27 December 2026 IST.** Prompt 044 found a startup gap in the tests that fits this failure and corrected it. See the [test correction](INVENTORY-RELEASE-READINESS.md#test-correction).
+
 | Design test group | Evidence in `backend/test/041` |
 |---|---|
 | T01, T11 | `inventory`: filters, paging, cursors, alerts, near misses across batches |

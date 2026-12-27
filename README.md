@@ -1,12 +1,14 @@
-# PointPal — v0.5.0 Product Management
+# PointPal — v0.6.0 Inventory
 
-PointPal provides owner authentication, onboarding, Business Settings, Customer Management and Product Management for Indian retail and wholesale businesses. The [v0.5.0 development pre-release](docs/releases/v0.5.0.md) builds on [v0.4.0 Customer Management](docs/releases/v0.4.0.md), [v0.3.0 Business Settings](docs/releases/v0.3.0.md) and [v0.2.0 authentication and account management](docs/releases/v0.2.0.md). See [validation](docs/development/PRODUCT-MANAGEMENT-INTEGRATION-VALIDATION.md), [owner acceptance](docs/development/PRODUCT-MANAGEMENT-MANUAL-UAT.md) and [release limitations](docs/development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md). Use synthetic data only.
+PointPal provides owner authentication, onboarding, Business Settings, Customer Management, Product Management and Inventory for Indian retail and wholesale businesses. The [v0.6.0 development pre-release](docs/releases/v0.6.0.md) builds on [v0.5.0 Product Management](docs/releases/v0.5.0.md), [v0.4.0 Customer Management](docs/releases/v0.4.0.md), [v0.3.0 Business Settings](docs/releases/v0.3.0.md) and [v0.2.0 authentication and account management](docs/releases/v0.2.0.md). See [validation](docs/development/INVENTORY-INTEGRATION-VALIDATION.md), [owner acceptance](docs/development/INVENTORY-INTEGRATION-VALIDATION.md#owner-acceptance) and [release limitations](docs/development/INVENTORY-RELEASE-READINESS.md). Use synthetic data only.
 
-Open **Settings** with a verified, onboarded owner to manage the business profile, logo, outlet, registration, tax history, financial defaults, numbering, invoice preferences, signature, payment instructions and business activity. The synthetic preview supports A4 and 80 mm. Invoice posting and physical printing are deferred. The application [version](VERSION) is distinct from the [OpenAPI contract](docs/openapi.yaml) version 1.3.0.
+Open **Settings** with a verified, onboarded owner to manage the business profile, logo, outlet, registration, tax history, financial defaults, numbering, invoice preferences, signature, payment instructions and business activity. The synthetic preview supports A4 and 80 mm. Invoice posting and physical printing are deferred. The application [version](VERSION) is distinct from the [OpenAPI contract](docs/openapi.yaml) version 1.4.0.
 
 Open **Customers** to add, find, edit, archive and restore customers, review possible duplicates and see customer activity.
 
-Open **Products** to add, find, edit, archive and restore goods and services, and see product activity. Stock and CSV import are not available yet.
+Open **Products** to add, find, edit, archive and restore goods and services, and see product activity. CSV import is not available yet.
+
+Open **Inventory** to record opening stock, add or remove stock, and see stock value, history and low-stock alerts. The first stock entry permanently locks GST registration for that business. Purchases and sales do not change stock yet.
 
 ### Business Settings prerequisites
 

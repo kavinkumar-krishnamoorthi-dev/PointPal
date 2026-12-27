@@ -107,6 +107,7 @@ Use OpenAPI implementation markers and dated amendments. The local Business Sett
 | Infrastructure | GET | /health/ready |
 ## Revision history
 
+- 2026-12-27 · Application v0.6.0, design documents v1.4.0, API 1.4.0. The seven implemented inventory operations retain their wire contracts. See [release notes](releases/v0.6.0.md).
 - 2026-12-25 · Application v0.5.0, design documents v1.3.0, API 1.3.0. The ten implemented product operations retain their wire contracts. The three import operations stay planned for a later release. See [release notes](releases/v0.5.0.md).
 - 2026-12-25 · Application v0.4.0, design documents v1.2.0, API 1.2.0. Owner approved Customer Management UAT. The ten implemented directory operations retain their wire contracts. See [release notes](releases/v0.4.0.md).
 

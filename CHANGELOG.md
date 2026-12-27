@@ -1,5 +1,14 @@
 # PointPal changelog
 
+## v0.6.0 — Inventory · development pre-release
+
+- Added opening stock, stock additions and removals with reasons, exact weighted average cost, stock value, history and low-stock alerts. Stock cannot go below zero.
+- Added a server-calculated review before saving, optimistic versions, save recovery, and a confirmation before the first entry locks GST registration.
+- Added stock quantity to product screens. Products with stock cannot be archived.
+- Added seven inventory API operations in OpenAPI 1.4.0. Purchases, sales, returns and CSV import remain deferred.
+- Validated incremental migration 009 locally, then applied it to the Atlas Sandbox.
+- See [release notes](docs/releases/v0.6.0.md) and [known limitations](docs/development/INVENTORY-RELEASE-READINESS.md).
+
 ## v0.5.0 — Product Management · development pre-release
 
 - Added a tenant-scoped catalog of goods and services with unique SKUs, exact prices, wholesale inheritance, categories, barcodes, tax categories and HSN/SAC codes.
