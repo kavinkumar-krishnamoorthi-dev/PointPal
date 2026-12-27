@@ -1,5 +1,5 @@
 # PointPal | Functional Requirements Document
-Version 1.4.0 • Inventory over v1.3.0
+Version 1.5.0-draft • Suppliers and Purchases over v1.4.0
 
 ## 1. Scope and governance
 Approved: India, retail and wholesale, B2B and B2C, GST and non-GST businesses, credit notes and purchase returns, no negative stock, weighted average costing, Angular/NestJS/MongoDB Atlas/AWS/GitHub. Development environment first. Single owner and outlet initially; tenant isolation from day one. All numbered requirements below are MVP unless explicitly marked pending. Detailed rules introduced here are proposed defaults, not additional user approvals.
@@ -323,6 +323,7 @@ Basis: Thought.txt; PointPal planning v0.2 Scope.md and LLD.md; user-approved te
 
 ## Revision history
 
+- 2026-12-27 · v1.5.0-draft adds the Suppliers and Purchases design for approved decisions S01–S10. See the [design](development/PURCHASES-DESIGN-v0.7.0.md). Nothing is implemented by this revision.
 - 2026-12-27 · v1.4.0 finalizes the Inventory amendment for [PointPal v0.6.0](releases/v0.6.0.md). N01–N08 are unchanged from 1.4.0-draft. See the [release gates](development/INVENTORY-RELEASE-READINESS.md).
 - 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.
 - 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
@@ -477,3 +478,26 @@ No disposable customer is created for an eligible anonymous walk-in. Keep a diff
 | IM-12 · NFR-01 | Scope every operation to the current business, outlet and permissions. | AC-IM-12 · Another business cannot read, change or infer stock by ID, cursor or key. |
 
 **Amendments.** PM-01 excluded stock from the product list. Product screens now show quantity, without cost or value. PM-08 allowed any active product to be archived. Goods with stock must now reach zero first. The §3.8 fields direction and reason become the entry types and fixed reasons in the design. Email alerts, CSV, stock-count sheets and transfers are excluded. A dated GST registration change is required before real business use and remains to be planned.
+
+## 13. Suppliers and Purchases
+
+**Revision 27 December 2026 IST · Prompt 046 · 1.4.0 → 1.5.0-draft.** The owner approved S01–S10. This section governs suppliers and purchases over §§3.4, 3.7 and 4. See the [decision register, calculation and screens](development/PURCHASES-DESIGN-v0.7.0.md) and [tracker](development/PURCHASES-IMPLEMENTATION.md). No functionality is delivered by this revision.
+
+| ID | Behavior | Acceptance |
+|---|---|---|
+| PU-01 · FR-SUP-01/02 | Add, find, edit, archive and restore suppliers. Warn about possible duplicates. | AC-PU-01 · An archived supplier cannot be used on a new bill. Posted bills never change when a supplier does. |
+| PU-02 · FR-PUR-01 | Save, edit and discard drafts, complete or not. | AC-PU-02 · No draft action changes stock or an amount owed. |
+| PU-03 · FR-PUR-02 | Post a reviewed bill. It may be a product's first stock entry, after a warning. | AC-PU-03 · A bill for 10 units adds 10 once. Any failure changes nothing. |
+| PU-04 · FR-PUR-02 | Update the weighted average cost. Services never enter stock. | AC-PU-04 · 10 at ₹100 plus 10 at ₹140, before claimable GST, gives 20 at ₹120. |
+| PU-05 · FR-PUR-01 | Require an explicit claimable choice from a GST registered shop. Keep claimable GST out of cost and include all other GST. | AC-PU-05 · 10 at ₹100 plus 18% cost ₹100 each when claimable and ₹118 when not. |
+| PU-06 · FR-PUR-01 | Use the printed rate. Split GST by supplier and shop state. Refuse GST from composition and unregistered suppliers, reverse charge and cess. | AC-PU-06 · Same state gives CGST with SGST or UTGST. Different states give IGST. Components equal the bill's GST. |
+| PU-07 · FR-PUR-01 | Match the paper bill with line discounts, one bill discount and a round-off of up to ₹1. | AC-PU-07 · Lines plus round-off equal the total to the paisa. Stock value equals line cost even when the unit cost does not divide evenly. |
+| PU-08 · FR-PUR-01 | Accept one posted bill per supplier, bill number and financial year. | AC-PU-08 · Letter case and spaces do not matter. Of two simultaneous posts, one succeeds. A cancelled bill frees its number. |
+| PU-09 · FR-PUR-03 | Record full or part payments against one bill and correct them by reversal. | AC-PU-09 · ₹400 on ₹1,000 leaves ₹600. Simultaneous payments cannot overpay. A reversal restores the amount once. |
+| PU-10 · FR-PUR-02 | Cancel a whole posted bill with a reason. Remove stock at current average cost and record the difference. | AC-PU-10 · Stock and amount owed are removed once. Refused with an active payment or insufficient stock. |
+| PU-11 · FR-SUP-03 | Show the amount owed and overdue for each supplier, and its transactions. | AC-PU-11 · A supplier's balance equals the sum of its bills, cancellations, payments and reversals. Overdue starts the day after the due date in India. |
+| PU-12 · FR-PUR-02/03 | Make retries safe. | AC-PU-12 · A lost response followed by a retry leaves one bill, payment, reversal or cancellation. |
+| PU-13 · FR-BS-03 | Confirm the permanent GST registration lock before the first financial entry. | AC-PU-13 · A product, supplier, registration or stock change cannot race a posting. |
+| PU-14 · NFR-01 | Scope every operation to the current business, outlet and permissions. | AC-PU-14 · Another business cannot read, change or infer suppliers, bills or payments. |
+
+**Amendments.** IM-02 required opening stock before any other entry. A purchase can now be the first entry, after which opening stock is refused. IM-08 gains purchase and cancellation entries. §3.7 used one bill date, and a goods received date now sets the stock entry. §4.3 gains the cancelled state for purchases, described by PU-10. The bill attachment in FR-PUR-01 is excluded. FR-PUR-04 returns, and refunds from suppliers, follow in v0.8.0.

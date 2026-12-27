@@ -1,5 +1,5 @@
-# PointPal | Low-Level Design v1.4.0
-Inventory design over Product Management v1.3.0 and the 6 December 2026 baseline.
+# PointPal | Low-Level Design v1.5.0-draft
+Suppliers and Purchases design over Inventory v1.4.0 and the 6 December 2026 baseline.
 
 ## 1. Component structure
 Angular standalone lazy feature routes; core auth/session/interceptor/error services, shared forms/tables, feature state and API clients. NestJS modules auth, tenants, users, outlets, customers, suppliers, products, sales, purchases, inventory, expenses, reports, dashboard, settings, plus shared audit/attachments/outbox/numbering/balances/tax. Each module contains controller, DTO, application service, domain rules, repository/schema and tests. Controllers never perform financial calculations. Repositories require tenant context and session for mutations. DDD v1.0 defines all collections and indexes.
@@ -114,6 +114,7 @@ Confirm payment allocation, walk-in refunds, opening balances, backdating, quant
 
 ## Revision history
 
+- 2026-12-27 · v1.5.0-draft adds the Suppliers and Purchases design for approved decisions S01–S10. See the [design](development/PURCHASES-DESIGN-v0.7.0.md). Nothing is implemented by this revision.
 - 2026-12-27 · v1.4.0 finalizes the Inventory amendment for [PointPal v0.6.0](releases/v0.6.0.md). N01–N08 are unchanged from 1.4.0-draft. See the [release gates](development/INVENTORY-RELEASE-READINESS.md).
 - 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.
 - 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
@@ -359,3 +360,50 @@ New 409 codes are STOCK_INSUFFICIENT, STOCK_ALREADY_OPENED, STOCK_NOT_RECORDED, 
 - Archive reads the balance in its transaction and returns PRODUCT_HAS_STOCK when the quantity is above zero.
 - List and detail include `stock` for goods when the actor has inventory:read and the database is at 009.
 - The type and unit lock check looks up stock by tenant, outlet and product so that it uses the unique index as history grows.
+
+## 14. Suppliers and Purchases
+
+**Revision 27 December 2026 IST · Prompt 046 · 1.4.0 → 1.5.0-draft.** This section replaces the SUP and PUR rows in §3, except returns and refunds, which stay as unrefined drafts for v0.8.0. It applies the ingress, error, cursor, receipt and recovery rules of [§11](#11-customer-management) except where stated. See the [operation trace](API-traceability.md#suppliers-and-purchases-design-trace) and [design](development/PURCHASES-DESIGN-v0.7.0.md).
+
+### Suppliers
+
+Follow §11 for reads, duplicate review, mutations and uncertain results, with the supplier fields. Share the pure normalization, matching and state functions with Customers instead of copying them. Composition is a normal supplier type. Every supplier writer touches the same tenant fence before matching.
+
+List and detail add the outstanding and overdue amounts, summed from purchase balances for the suppliers on the page only. Transactions merge three ordered sources, namely bills, cancellations and payment events, by business date, then source, then ID, newest first. Read one row more than the page from each source and seek strictly after the last tuple.
+
+### Drafts
+
+1. Parse a closed body of at most 64 KiB. Verify 010, authorize inside the transaction and resolve a repeated key first.
+2. Require the supplier and every product in the same tenant. Refuse an archived supplier when creating a draft or changing its supplier.
+3. Call `reserveFiscalUse` with `consume:false`, so that a new draft cannot race a registration change.
+4. Store only what was entered, with line IDs from position, the normalized bill number and the financial year. Do not store calculated amounts. An edit replaces the draft on its expected version.
+5. Discard deletes the row on its expected version and status draft, and writes the audit event and receipt.
+
+### Review and posting
+
+One evaluation function serves review and posting. It loads the supplier, all products, all balances, the seller, and the outlet state in one query each. It returns problems, required acknowledgements, totals and stock effects. Review stops there and writes nothing. Posting continues in one transaction:
+
+1. Resolve a repeated key. Read the draft and compare its version.
+2. Reserve fiscal use with `consume:true`. Increase `purchaseFence` on the active supplier at the reviewed version, then `stockFence` on every distinct product in ID order with one ordered bulk write. Each is a real write, so a simultaneous edit, archive or unit change conflicts and is checked again.
+3. Evaluate from this transaction's data. Refuse any problem, a changed total or a missing acknowledgement. Never trust figures from the review.
+4. Pass the goods lines and their exact stock values to the inventory posting service. It applies them in product ID and line order, writes each balance once on its expected sequence, and inserts one movement for each line.
+5. Change the draft to posted with the supplier and shop copies, calculated lines and totals. Insert the balance, audit event and receipt.
+
+A bulk write that matches fewer rows than expected rolls back everything. Do not issue one query per line. Retry a transient conflict within the existing limit, reading all values again.
+
+A duplicate key error on the posted-bill index returns PURCHASE_DUPLICATE_BILL. Stock that changed since the review does not stop a posting, because a purchase only adds stock and the result is recalculated.
+
+### Payments and cancellation
+
+- Every payment, reversal and cancellation updates the bill's `documentBalances` row on its expected version, so simultaneous commands serialize. The loser receives STALE_VERSION.
+- A payment requires a posted bill and an amount within the outstanding amount. A reversal copies the amount and method of its payment, and the unique `reversesId` index allows one. A reversal cannot itself be reversed.
+- Cancellation requires a net paid amount of zero. It combines the bill's lines by product, removes them through the inventory posting service, and compares the recalculated difference with the reviewed one. It then sets the bill to cancelled and its outstanding amount to zero.
+- Cancellation needs no active product or supplier. It still increases `stockFence`, so an archive cannot race it.
+
+New 409 codes are SUPPLIER_STATE_CONFLICT, PURCHASE_STATE_CONFLICT, PURCHASE_DUPLICATE_BILL, PURCHASE_CONFIRMATION_REQUIRED, PURCHASE_HAS_PAYMENTS, PAYMENT_EXCEEDS_BALANCE and PAYMENT_REVERSED. The error envelope stays unchanged.
+
+### Changes to Inventory
+
+- The posting service gains a multi-line receipt with exact values, and a multi-product removal. The single-entry path and its results stay unchanged.
+- `costing.ts` gains a receipt that takes the value directly. It must not multiply by a rounded unit cost.
+- History returns the new kinds and `purchaseId`. An opening after a purchase returns STOCK_ALREADY_OPENED.
