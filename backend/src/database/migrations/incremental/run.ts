@@ -1,4 +1,5 @@
 import { runCustomers, targets007 } from './customers';
+import { runInventory, targets009 } from './inventory';
 import { runProducts, targets008 } from './products';
 import { randomUUID } from 'node:crypto';
 import { mongo } from 'mongoose';
@@ -12,6 +13,7 @@ export type Checkpoint = (phase: 'batch' | 'before' | 'installed' | 'verified' |
 
 export async function runIncremental(client: mongo.MongoClient, argv: string[], env: NodeJS.ProcessEnv,
   evidence?: Evidence, checkpoint?: Checkpoint) {
+  if(targets009(argv)) return runInventory(client,argv,env,evidence,checkpoint);
   if(targets008(argv)) return runProducts(client,argv,env,evidence,checkpoint);
   if(targets007(argv)) return runCustomers(client,argv,env,evidence,checkpoint);
   const command = parseCommand(argv, env);

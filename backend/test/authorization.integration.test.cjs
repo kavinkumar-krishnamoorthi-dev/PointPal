@@ -6,6 +6,7 @@ const { getConnectionToken, InjectConnection, getModelToken } = require('@nestjs
 const { Types, Schema } = require('mongoose');
 const request = require('supertest');
 const { testEnv } = require('./config-fixture.cjs');
+const { databaseReady } = require('./ready.cjs');
 const { signupInput, completionInput } = require('./registration-fixture.cjs');
 const database = 'pointpal_test_authorization';
 const env = testEnv();
@@ -145,7 +146,8 @@ beforeAll(async () => {
   app = module.createNestApplication({ logger: false });
   configureApp(app);
   await app.init();
-  const connection = await app.get(getConnectionToken()).asPromise();
+  await databaseReady(app);
+  const connection = app.get(getConnectionToken());
   db = connection.db;
   if (db.databaseName !== database) throw new Error('Expected guarded authorization database');
   for (const name of ['_testAuthTenant', '_testAuthOutlet']) {

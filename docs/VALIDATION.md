@@ -1,5 +1,21 @@
 # Validation
 
+## Prompt 044 Atlas upgrade and release candidate
+
+27 December 2026 IST · Migration 009 applied to the Atlas Sandbox and verified. See the [execution record](development/ATLAS-UPGRADE-009-RUNBOOK.md) and the [v0.6.0 candidate checks](development/INVENTORY-RELEASE-READINESS.md#release-candidate-verification).
+
+## Prompt 043 Inventory integration
+
+27 December 2026 IST · Backend, Angular and browser regression passed locally on synthetic data, with 76/76 on each of Chromium, Firefox and WebKit. The three WebKit cases left open by Prompt 042 are closed. The owner accepted the screens. See the [integration record](development/INVENTORY-INTEGRATION-VALIDATION.md).
+
+## Prompt 042 Inventory screens
+
+26 December 2026 IST · Angular 148/148. Chromium 76/76. Firefox 76/76 across grouped runs with reruns. WebKit 73/76, with three open image and timing failures outside the changed code. Local migration 009 only. Type checks and production build passed. No Atlas access. See the [screens record](development/INVENTORY-FRONTEND-IMPLEMENTATION.md).
+
+## Prompt 041 Inventory backend
+
+26 December 2026 IST · Migration 009 and seven inventory operations, local only. 492 tests and one benchmark passed excluding reruns, including 34 new inventory tests. One integration test failed once with an unexplained 503 and passed on every rerun. OpenAPI validation, type check and build passed. No Atlas access and no browser tests. See the [backend record](development/INVENTORY-BACKEND-IMPLEMENTATION.md).
+
 ## Prompt 035 Product Management screens
 
 25 December 2026 IST · Angular 139/139. Full browser suite 69/69 on each of Chromium, Firefox and WebKit, local migration 008. Type checks and production build passed. No Atlas access. See the [screens record](development/PRODUCT-MANAGEMENT-FRONTEND-IMPLEMENTATION.md).

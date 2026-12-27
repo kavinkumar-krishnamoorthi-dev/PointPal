@@ -1,8 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { mongo, Types } from 'mongoose';
+import { Permission } from '../../common/authorization-policy';
 import { check, closed, nameKey, pageSize, prefixEnd, text, valid } from '../../common/record-input';
 import { decodeCursor, encodeCursor } from '../../common/record-security';
 import { productEvents, toProduct } from '../../database/product-schema';
+import { isLow } from '../inventory/costing';
+import { stockQuantities } from '../inventory/stock-read';
 import { ProductTax, TaxCategory } from '../settings/product-tax.service';
 import { barcodeText, skuKey, skuText, units } from './product.dto';
 import { Actor, identity, ProductRepository, Row, Scope } from './product.repository';
@@ -67,6 +70,17 @@ function view(row:Row,taxes:Map<string,TaxCategory>) {
     ...(taxCategoryId?{taxCategory:taxes.get(taxCategoryId)}:{})};
 }
 
+// Quantity only. Cost and value stay inside Inventory.
+async function stockViews(s:Scope,rows:Row[]) {
+  if(!s.stock || !s.actor.permissions.includes(Permission.InventoryRead)) return ()=>({});
+  const known=await stockQuantities(s,rows.filter(r=>r.type==='goods').map(r=>r._id));
+  return (r:Row)=>{
+    if(r.type!=='goods') return {};
+    const quantity=known.get(String(r._id));
+    return {stock:{recorded:quantity!==undefined,quantity,low:r.active && isLow(quantity,r.lowStockThreshold?.toString())}};
+  };
+}
+
 @Injectable()
 export class ProductQueryService {
   constructor(private readonly repo:ProductRepository,private readonly tax:ProductTax) {}
@@ -77,11 +91,13 @@ export class ProductQueryService {
       const ctx=[...identity(s),'list',d];
       const {filter,sort,hint}=listPlan(s.tenantId,{...d,cursor},decodeCursor(purpose,s.keys.cursor,ctx,cursor));
       const rows=await s.db.collection<Row>('products').find(filter,{session:s.session,hint,projection:{sku:1,name:1,type:1,
-        unit:1,category:1,retailPrice:1,wholesalePrice:1,priceMode:1,taxCategoryId:1,active:1,version:1,nameKey:1,skuNormalized:1}})
+        unit:1,category:1,retailPrice:1,wholesalePrice:1,priceMode:1,taxCategoryId:1,lowStockThreshold:1,active:1,version:1,nameKey:1,skuNormalized:1}})
         .sort(sort).limit(d.limit+1).toArray();
       const page=rows.slice(0,d.limit), last=page.at(-1);
       const taxes=await this.tax.describe(s,page.flatMap(r=>r.taxCategoryId??[]));
-      return {items:page.map(r=>({id:String(r._id),...view(r,taxes),active:r.active,version:r.version})),
+      const stock=await stockViews(s,page);
+      // The threshold only feeds the low mark here. The list contract does not carry it.
+      return {items:page.map(r=>({id:String(r._id),...view({...r,lowStockThreshold:undefined},taxes),...stock(r),active:r.active,version:r.version})),
         nextCursor:rows.length>d.limit && last?encodeCursor(purpose,s.keys.cursor,ctx,
           [String(last._id),d.mode==='sku'?last.skuNormalized:last.nameKey]):undefined};
     });
@@ -91,7 +107,8 @@ export class ProductQueryService {
     return this.repo.run(actor,'read',async s=>{
       const r=await this.repo.require(s,id);
       const taxes=await this.tax.describe(s,r.taxCategoryId?[r.taxCategoryId]:[]);
-      return {id:String(r._id),...view(r,taxes),active:r.active,used:await this.repo.used(s,r._id),version:r.version,
+      const stock=await stockViews(s,[r]);
+      return {id:String(r._id),...view(r,taxes),...stock(r),active:r.active,used:await this.repo.used(s,r._id),version:r.version,
         createdAt:r.createdAt,updatedAt:r.updatedAt,archivedAt:r.archivedAt};
     });
   }

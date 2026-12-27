@@ -1,0 +1,24 @@
+@use '../records/records' as *;
+pp-inventory {
+  @include records(60rem);
+  .filters .actions {grid-column:1/-1}
+  th:first-child {width:22%}
+  .history th:first-child {width:12%}
+  td,.note {overflow-wrap:anywhere}
+  td small {display:block}
+  tbody th {background:none; color:var(--pp-primary)}
+  .unset {color:var(--pp-warning-text)}
+  .low {background:#fff5df; color:var(--pp-warning-text)}
+  .info {background:#eef3fb; color:#29446f}
+  .review {margin-block:16px 4px}
+  .review ~ p {margin-block:10px 14px}
+  .reference {align-self:center; display:grid; gap:6px; justify-items:start}
+  .sections {display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;
+    a {display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:22px; font-weight:600; text-decoration:none; border:1px solid var(--pp-border)}
+    .current {background:var(--pp-primary); color:white}
+  }
+  @container (max-width: 60rem) {
+    tbody th {display:block; padding:4px 0; border:none}
+    .history td small {display:block; margin-left:calc(42% + 10px)}
+  }
+}

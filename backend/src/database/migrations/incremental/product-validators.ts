@@ -4,20 +4,21 @@ import { createdFields, importEvents, productEvents } from '../../product-schema
 import { customerValidators } from './customer-validators';
 
 type Doc=mongo.Document;
-const id={bsonType:'objectId'},date={bsonType:'date'},bool={bsonType:'bool'},decimal={bsonType:'decimal'};
-const integer=(minimum=1,maximum=Number.MAX_SAFE_INTEGER)=>({bsonType:['int','long','double'],minimum,maximum,multipleOf:1});
+// Shared with the later 009 rules. Changing any of these would change the frozen 008 checksum.
+export const id={bsonType:'objectId'},date={bsonType:'date'},bool={bsonType:'bool'},decimal={bsonType:'decimal'};
+export const integer=(minimum=1,maximum=Number.MAX_SAFE_INTEGER)=>({bsonType:['int','long','double'],minimum,maximum,multipleOf:1});
 const end=(pattern:RegExp)=>pattern.source.replace(/\$$/,'\\z');
-const text=(maxLength:number,pattern='\\A(?!\\s)(?!.*\\s\\z)[^\\x00-\\x1F\\x7F-\\x9F]+\\z')=>({bsonType:'string',maxLength,minLength:1,pattern});
-const shape=(properties:Doc,optional:string[]=[])=>({bsonType:'object',additionalProperties:false,properties,
+export const text=(maxLength:number,pattern='\\A(?!\\s)(?!.*\\s\\z)[^\\x00-\\x1F\\x7F-\\x9F]+\\z')=>({bsonType:'string',maxLength,minLength:1,pattern});
+export const shape=(properties:Doc,optional:string[]=[])=>({bsonType:'object',additionalProperties:false,properties,
   required:Object.keys(properties).filter(k=>!optional.includes(k))});
-const absent=(key:string)=>({[key]:{$exists:false}});
-const present=(key:string)=>({[key]:{$exists:true}});
+export const absent=(key:string)=>({[key]:{$exists:false}});
+export const present=(key:string)=>({[key]:{$exists:true}});
 const pair=(a:string,b:string)=>({$or:[{...absent(a),...absent(b)},{...present(a),...present(b)}]});
-const common={_id:id,tenantId:id,createdAt:date};
+export const common={_id:id,tenantId:id,createdAt:date};
 // The canonical text check also rejects NaN, infinities, signs, exponents and excess places.
-const exact=(key:string,digits:number,places:number)=>({$expr:{$regexMatch:{input:{$toString:'$'+key},
+export const exact=(key:string,digits:number,places:number)=>({$expr:{$regexMatch:{input:{$toString:'$'+key},
   regex:`^(?:0|[1-9][0-9]{0,${digits-1}})(?:\\.[0-9]{0,${places-1}}[1-9])?\\z`}}});
-const optional=(key:string,rule:Doc)=>({$or:[absent(key),rule]});
+export const optional=(key:string,rule:Doc)=>({$or:[absent(key),rule]});
 
 const products={$and:[
   {$jsonSchema:shape({
@@ -49,7 +50,7 @@ const auditLogs={$or:[
     $expr:{$setIsSubset:[{$cond:[{$isArray:'$changedFields'},'$changedFields',[]]},allowed]},
   }))}]},
 ]};
-const request={...common,actorId:id,resultId:id,key:text(64,'^[A-Za-z0-9_-]{22,64}\\z'),
+export const request={...common,actorId:id,resultId:id,key:text(64,'^[A-Za-z0-9_-]{22,64}\\z'),
   requestHash:text(64,'^[0-9a-f]{64}\\z'),digestKeyId:text(64)};
 const receipt=shape({...request,operation:{enum:['products.v1']},responseCode:{...integer(),enum:[200,201]},
   productVersion:integer(),changed:bool});

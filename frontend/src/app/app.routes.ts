@@ -27,7 +27,7 @@ export const routes: Routes = [
       { path: 'products', loadChildren: () => import('./features/products/product.routes').then(x => x.productRoutes) },
       { path: 'sales', loadComponent: () => import('./features/sales/page').then(x => x.Page) },
       { path: 'purchases', loadComponent: () => import('./features/purchases/page').then(x => x.Page) },
-      { path: 'inventory', loadComponent: () => import('./features/inventory/page').then(x => x.Page) },
+      { path: 'inventory', loadChildren: () => import('./features/inventory/inventory.routes').then(x => x.inventoryRoutes) },
       { path: 'expenses', loadComponent: () => import('./features/expenses/page').then(x => x.Page) },
       { path: 'reports', loadComponent: () => import('./features/reports/page').then(x => x.Page) },
       { path: 'settings', loadChildren: () => import('./features/settings/settings.routes').then(x => x.settingsRoutes) },

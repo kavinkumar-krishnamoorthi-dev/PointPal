@@ -4,6 +4,7 @@ pp-products {
   .filters .actions {grid-column:1/-1}
   th:first-child {width:22%}
   td {overflow-wrap:anywhere}
+  .low {background:#fff5df; color:var(--pp-warning-text)}
   .unset {color:var(--pp-warning-text)}
   @container (max-width: 60rem) { td small {white-space:nowrap} }
 }

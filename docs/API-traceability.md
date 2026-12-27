@@ -68,10 +68,13 @@ Use OpenAPI implementation markers and dated amendments. The local Business Sett
 | FR-PUR-04 | POST | /purchases/{id}/returns |
 | FR-PUR-04 | GET | /purchase-returns/{id} |
 | FR-SAL-03 | GET | /invoices/{id}/pdf |
-| FR-INV-01 | GET | /inventory |
-| FR-INV-03 | GET | /inventory/movements |
-| FR-INV-04 | GET | /inventory/alerts |
-| FR-INV-02 | POST | /inventory/adjustments |
+| IM-01 | GET | /inventory |
+| IM-10 | GET | /inventory/alerts |
+| IM-06/08 | GET | /inventory/movements |
+| IM-01/02 | GET | /inventory/products/{id} |
+| IM-03/04/09 | POST | /inventory/adjustments/preview |
+| IM-02/03/04/05/07/09/11 | POST | /inventory/adjustments |
+| IM-07 | GET | /inventory/receipt |
 | FR-EXP-02 | GET | /expenses |
 | FR-EXP-01 | POST | /expenses |
 | FR-EXP-01 | PATCH | /expenses/{id} |
@@ -104,6 +107,7 @@ Use OpenAPI implementation markers and dated amendments. The local Business Sett
 | Infrastructure | GET | /health/ready |
 ## Revision history
 
+- 2026-12-27 · Application v0.6.0, design documents v1.4.0, API 1.4.0. The seven implemented inventory operations retain their wire contracts. See [release notes](releases/v0.6.0.md).
 - 2026-12-25 · Application v0.5.0, design documents v1.3.0, API 1.3.0. The ten implemented product operations retain their wire contracts. The three import operations stay planned for a later release. See [release notes](releases/v0.5.0.md).
 - 2026-12-25 · Application v0.4.0, design documents v1.2.0, API 1.2.0. Owner approved Customer Management UAT. The ten implemented directory operations retain their wire contracts. See [release notes](releases/v0.4.0.md).
 
@@ -253,3 +257,19 @@ All ten directory operations require authenticated current business scope and T0
 | postProductsBulkImport | W | ProductImportInput with confirmation → 201 ProductImportReceipt | PM-10 · T11 |
 
 T08 isolation applies to every operation, T10 to readiness and T12 to screens. The three import operations belong to stage 036.
+
+## Inventory design trace
+
+26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft · N01–N08 approved. Prompt 041 implemented all seven operations locally. [FRD §12](FRD.md#12-inventory), [HLD §11](HLD.md#11-inventory), [LLD §13](LLD.md#13-inventory) and [DDD §16](DDD.md#16-inventory) govern them. R and A mean inventory:read and inventory:adjust with business policy. Test groups are in the [design](development/INVENTORY-DESIGN-v0.6.0.md#6-verification-plan).
+
+| Operation | Authority | Request and success | Requirement and tests |
+|---|---|---|---|
+| getInventory | R | category, stock, mode, term, cursor, limit → 200 StockPage | IM-01/06 · T01, T13 |
+| getInventoryAlerts | R | cursor, limit → 200 StockPage | IM-10 · T11, T13 |
+| getInventoryMovements | R | productId, kind, from, to, cursor, limit → 200 StockMovementPage | IM-06/08 · T03, T05, T09, T13 |
+| getInventoryProduct | R | id → 200 StockDetail | IM-01/02/11 · T01, T05 |
+| previewInventoryAdjustment | R+A | StockEntryInput → 200 StockPreview | IM-03/04/09 · T03, T05, T06 |
+| postInventoryAdjustments | A | StockEntryInput → 201 StockReceipt | IM-02/03/04/05/07/09/11 · T02–T07, T09 |
+| getInventoryReceipt | R+A | Inventory-Receipt-Key → 200 StockReceipt | IM-07 · T09 |
+
+T08 isolation applies to every operation, T10 to readiness and T12 to screens. getProducts and getProductsId gain an optional `stock` field. postProductsIdArchive gains PRODUCT_HAS_STOCK. These three changes were implemented in 041.

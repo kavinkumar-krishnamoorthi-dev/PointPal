@@ -244,9 +244,8 @@ schemas.stockBalances = new Schema({
   quantity: {type: Schema.Types.Decimal128, required: true},
   value: {type: Schema.Types.Decimal128, required: true},
   averageCost: {type: Schema.Types.Decimal128, required: true},
-  lastMovementDate: {type: String, required: false},
-  sequence: {type: Number, required: true},
-  version: {type:Number,required:true,default:1,min:1}
+  lastMovementDate: {type: String, required: true},
+  sequence: {type: Number, required: true, min: 1}
 }, {collection:"stockBalances",strict:"throw",versionKey:false,timestamps:{createdAt:true,updatedAt:true},autoIndex:false});
 schemas.stockBalances.index({"tenantId": 1, "outletId": 1, "productId": 1}, {"unique": true});
 schemas.stockMovements = new Schema({
@@ -278,7 +277,8 @@ schemas.stockAdjustments = new Schema({
   quantity: {type: Schema.Types.Decimal128, required: true},
   unitCost: {type: Schema.Types.Decimal128, required: false},
   businessDate: {type: String, required: true},
-  reason: {type: String, required: true},
+  reason: {type: String, required: false},
+  note: {type: String, required: false, maxlength: 200},
   actorId: {type: Schema.Types.ObjectId, required: true}
 }, {collection:"stockAdjustments",strict:"throw",versionKey:false,timestamps:{createdAt:true,updatedAt:false},autoIndex:false});
 schemas.stockAdjustments.index({"tenantId": 1, "outletId": 1, "businessDate": 1}, {});

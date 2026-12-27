@@ -42,6 +42,8 @@ export function describe(row:Product) {
     lowStockThreshold:row.lowStockThreshold && row.lowStockThreshold+' '+unitNames[row.unit].toLowerCase()
   };
 }
+export const stockText = (row:ProductSummary) => !row.stock ? '–' : !row.stock.recorded ? 'Not recorded' :
+  inr(row.stock.quantity!).slice(1).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1')+' '+unitNames[row.unit].toLowerCase();
 // A missing list means that this server has no product service, not that one product is missing.
 export function listMessage(error:unknown) {
   const {status,reference}=apiProblem(error);
@@ -53,6 +55,7 @@ export function message(error:unknown) {
     status===403 ? 'You no longer have access to products.' :
     status===429 ? 'Too many requests. Wait a minute before trying again.' :
     code==='PRODUCT_SKU_EXISTS' ? 'This SKU is already used by another product, which may be archived. Use a different SKU.' :
+    code==='PRODUCT_HAS_STOCK' ? 'This product still has stock, so it can’t be archived. Remove the stock in Inventory first.' :
     code==='PRODUCT_IN_USE' ? 'This product has been used, so its type and unit can no longer change. The saved values are shown again.' :
     code==='DUPLICATE_REVIEW_REQUIRED' ? 'The barcode review changed or expired. Review the matches again before saving.' :
     code==='IDEMPOTENCY_CONFLICT' ? 'This request conflicts with an earlier submission. Check the product before continuing.' :

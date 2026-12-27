@@ -35,7 +35,7 @@ export function canonicalProduct(row:Record<string,unknown>) {
 export function extendProductSchema(s:Schema) {
   const actor={type:Schema.Types.ObjectId};
   s.add({nameKey:{type:String,required:true,maxlength:600},categoryKey:{type:String,maxlength:300},
-    priceMode:{type:String,enum:['inclusive','exclusive']},archivedAt:Date,archivedBy:actor,
+    priceMode:{type:String,enum:['inclusive','exclusive']},archivedAt:Date,archivedBy:actor,stockFence:{type:Number,min:1,validate:Number.isSafeInteger},
     createdBy:{...actor,required:true,immutable:true},updatedBy:{...actor,required:true}});
   s.path('unit').validate((v:string)=>(units as readonly string[]).includes(v));
   s.path('tenantId').immutable(true);

@@ -9,6 +9,7 @@ import { pointpalConfig } from '../../config/provider';
 import { Transactions } from '../../database/database.module';
 import { assertTerminal, readiness } from '../../database/migrations/incremental/schema-version';
 import { toProduct } from '../../database/product-schema';
+import { stockQuantities } from '../inventory/stock-read';
 import { SessionService } from '../auth/session.service';
 import { fields } from './product.dto';
 
@@ -21,7 +22,8 @@ export type Row={
   createdAt:Date; updatedAt:Date; archivedAt?:Date;
 };
 export type Scope={
-  db:mongo.Db; actor:Actor; session:mongo.ClientSession; tenantId:Types.ObjectId; actorId:Types.ObjectId;
+  db:mongo.Db; actor:Actor; session:mongo.ClientSession; tenantId:Types.ObjectId; outletId:Types.ObjectId;
+  actorId:Types.ObjectId; stock:boolean;
   keys:NonNullable<ConfigType<typeof pointpalConfig>['products']>;
 };
 export const identity=(s:Scope)=>[s.actor.tenantId,s.actor.userId];
@@ -58,7 +60,8 @@ export class ProductRepository {
       const current=authenticatedContext(principal,actor.correlationId);
       authorize(current);
       try { await assertTerminal(db,session,version); } catch { throw new DatabaseUnavailable(); }
-      return work({actor:current,db,keys,session,tenantId:new Types.ObjectId(current.tenantId),actorId:new Types.ObjectId(current.userId)});
+      return work({actor:current,db,keys,session,tenantId:new Types.ObjectId(current.tenantId),
+        outletId:new Types.ObjectId(current.outletId),stock:version>=9,actorId:new Types.ObjectId(current.userId)});
     };
     return existing?run(existing):this.transactions.run(run);
   }
@@ -70,8 +73,11 @@ export class ProductRepository {
   }
 
   // Return lines refer to an original document line, so invoices and purchases cover them.
-  async used({db,tenantId,session}:Scope,productId:Types.ObjectId) {
-    for(const [name,field] of [['stockBalances','productId'],['stockMovements','productId'],['stockAdjustments','productId'],
+  async used(s:Scope,productId:Types.ObjectId) {
+    const {db,tenantId,session}=s;
+    // From 009 every stock entry keeps a balance, and only its unique index stays fast as history grows.
+    if(s.stock && (await stockQuantities(s,[productId])).size) return true;
+    for(const [name,field] of [...(s.stock?[]:[['stockBalances','productId'],['stockMovements','productId'],['stockAdjustments','productId']]),
       ['invoices','lines.productId'],['purchases','lines.productId']]) {
       if(await db.collection(name).findOne({tenantId,[field]:productId},{session,projection:{_id:1}})) return true;
     }

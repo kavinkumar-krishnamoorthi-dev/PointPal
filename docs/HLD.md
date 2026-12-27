@@ -1,5 +1,5 @@
-# PointPal | High-Level Design v1.3.0
-Product Management design over Customer Management v1.2.0 and the 6 December 2026 baseline.
+# PointPal | High-Level Design v1.4.0
+Inventory design over Product Management v1.3.0 and the 6 December 2026 baseline.
 
 ## 1. Scope and decisions
 FRD v1.0 approved subject to pending validations. India, INR, retail/wholesale, B2B/B2C, GST/non-GST, returns, no negative stock, weighted average. Single owner/outlet initially; tenant-ready. Angular/TypeScript, NestJS/Node, Mongoose/MongoDB Atlas, AWS, GitHub. Modular monolith, REST /api/v1. No mobile, offline, subscriptions, full accounting or statutory filing in MVP. DDD v1.0 is authoritative for storage; FRD for behavior.
@@ -69,6 +69,8 @@ GST statutory review (composition, cess, reverse charge, HSN, rounding, input cr
 
 ## Revision history
 
+- 2026-12-27 · v1.4.0 finalizes the Inventory amendment for [PointPal v0.6.0](releases/v0.6.0.md). N01–N08 are unchanged from 1.4.0-draft. See the [release gates](development/INVENTORY-RELEASE-READINESS.md).
+- 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.
 - 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
 - 2026-12-25 · v1.3.0-draft adds the approved Product Management design, P01–P08. See the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md). Nothing is implemented by this revision.
 
@@ -207,3 +209,18 @@ The directory uses Bearer authority and rejects untrusted supplied Origin. Keep 
 | Future Inventory, Sales and Purchases | Select active products through ProductsModule and keep their own snapshots. Inventory alone owns quantity and value. |
 
 CSV files are untrusted input. Process them in memory within strict limits and never store or log their content. Use separate product keys for receipts, cursors and confirmations. No new service, storage bucket or external lookup is introduced.
+
+## 11. Inventory
+
+**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** [FRD §12](FRD.md#12-inventory) defines the behavior.
+
+| Boundary | Ownership and trust |
+|---|---|
+| Angular business shell | Lazy inventory feature using a typed API client and in-memory form state. The server calculates every quantity, cost and value. |
+| InventoryModule | Alone writes balances, movements and adjustments. Owns costing, dates, reasons and alerts. Uses inventory:read and inventory:adjust. |
+| ProductsModule | Supplies active goods and owns the product fence. Reads stock through one narrow read-only function that returns quantity and never cost. That function has no dependency on ProductsModule, so the modules do not form a cycle. |
+| Settings | Its fiscal guard serializes stock entries with registration changes and records first financial use. |
+| MongoDB | Adjustment, movement, balance, audit event and receipt commit together. Availability requires exact [migration 009](development/INVENTORY-MIGRATION-DESIGN.md). |
+| Future Purchases and Sales | Post stock through the same internal service inside their own transaction. They never write stock collections directly. |
+
+Alerts are calculated when read and are not stored, so they cannot drift from stock or from the product's level. Use separate inventory keys for receipts and cursors. No new service, queue or email is introduced.

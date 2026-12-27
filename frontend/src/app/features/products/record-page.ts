@@ -8,7 +8,7 @@ import { Product, ProductInput, ProductOptions, ProductPatch, ProductsApi, Produ
 import { RecordEditor } from '../records/editor';
 import { Field } from '../records/field';
 import { changes, populate, productForm, serialize, unitFits, validate, visibleFields } from './profile';
-import { describe, labels, message, ProductMemory, taxText, typeNames, unitNames } from './shared';
+import { describe, labels, message, ProductMemory, stockText, taxText, typeNames, unitNames } from './shared';
 
 @Component({
   standalone:true,imports:[RouterLink,ReactiveFormsModule,MatButtonModule,Field],
@@ -22,6 +22,7 @@ export class RecordPage extends RecordEditor<Product,ProductInput,ProductPatch,P
   readonly form=productForm();
   readonly labels=labels;
   readonly describe=describe;
+  readonly stockText=stockText;
   readonly types=typeNames;
   readonly bases={'':'Choose',inclusive:'Prices include GST',exclusive:'Prices exclude GST'};
   // Current Settings and suggestions. The form waits for these because they decide which fields apply.
@@ -44,7 +45,7 @@ export class RecordPage extends RecordEditor<Product,ProductInput,ProductPatch,P
       {title:'Item',fields:['sku','type','unit','category','barcode']},
       {title:'Prices',fields:['retailPrice','wholesalePrice',...(this.gst?['priceMode']:[]),'indicativePurchaseCost']},
       ...(this.gst?[{title:'Tax',fields:['taxCategoryId','hsnSac']}]:[]),
-      ...(goods?[{title:'Stock alert',fields:['lowStockThreshold']}]:[]),
+      ...(goods?[{title:'Stock',fields:['lowStockThreshold']}]:[]),
     ] as {title:string; fields:(keyof ProductInput)[]}[];
   }
   get units() {

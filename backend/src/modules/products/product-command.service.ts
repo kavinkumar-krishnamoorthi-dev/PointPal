@@ -5,6 +5,7 @@ import { ProductConflict } from '../../common/http';
 import { check } from '../../common/record-input';
 import { confirmation, confirmed, digest, same } from '../../common/record-security';
 import { toProduct, toStorage } from '../../database/product-schema';
+import { stockQuantities } from '../inventory/stock-read';
 import { ProductTax } from '../settings/product-tax.service';
 import { Command, derived, fields, merged, Product, sellerRules } from './product.dto';
 import { receipt, receiptOf } from './product-query.service';
@@ -55,6 +56,8 @@ export class ProductCommandService {
     }
     if(current && (edited.includes('type')||edited.includes('unit')) && await this.repo.used(s,current._id))
       throw new ProductConflict('PRODUCT_IN_USE');
+    if(operation==='archive' && s.stock && ((await stockQuantities(s,[current!._id])).get(cmd.id!)??'0')!=='0')
+      throw new ProductConflict('PRODUCT_HAS_STOCK');
     if(keys.skuNormalized!==current?.skuNormalized && await db.collection('products').findOne(
       {tenantId,skuNormalized:keys.skuNormalized,...(current?{_id:{$ne:current._id}}:{})},{session,projection:{_id:1}}))
       throw new ProductConflict('PRODUCT_SKU_EXISTS');

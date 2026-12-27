@@ -10,7 +10,7 @@ export type ProductSeller=FiscalScope['seller'] & {registrationType:'regular'|'u
 type Rate={categoryId:Types.ObjectId;categoryName:string;treatment:string;rate:Types.Decimal128;effectiveFrom:string;effectiveTo?:string};
 export type TaxCategory={id:string;name:string;status:'active'|'scheduled'|'retired';treatment?:string;rate?:string};
 
-// The only Settings surface available to Products. Never return GSTIN, addresses or payment data.
+// The only Settings surface available to Products and Inventory. Never return GSTIN, addresses or payment data.
 @Injectable()
 export class ProductTax {
   async seller({db,session,tenantId}:Context):Promise<ProductSeller> {
@@ -20,10 +20,10 @@ export class ProductTax {
     return row;
   }
 
-  // Serialize a tax link with registration and rate changes without recording financial use.
-  reserve(context:Context,seller:ProductSeller) {
+  // Serialize with registration and rate changes. A stock entry also records first financial use.
+  reserve(context:Context,seller:ProductSeller,consume=false) {
     return reserveFiscalUse({...context,seller},
-      {version:seller.version,registrationRevision:seller.registrationRevision??1,consume:false});
+      {version:seller.version,registrationRevision:seller.registrationRevision??1,consume});
   }
 
   async describe({db,session,tenantId}:Context,ids:Types.ObjectId[]) {

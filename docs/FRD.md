@@ -1,5 +1,5 @@
 # PointPal | Functional Requirements Document
-Version 1.3.0 • Product Management over v1.2.0
+Version 1.4.0 • Inventory over v1.3.0
 
 ## 1. Scope and governance
 Approved: India, retail and wholesale, B2B and B2C, GST and non-GST businesses, credit notes and purchase returns, no negative stock, weighted average costing, Angular/NestJS/MongoDB Atlas/AWS/GitHub. Development environment first. Single owner and outlet initially; tenant isolation from day one. All numbered requirements below are MVP unless explicitly marked pending. Detailed rules introduced here are proposed defaults, not additional user approvals.
@@ -323,6 +323,8 @@ Basis: Thought.txt; PointPal planning v0.2 Scope.md and LLD.md; user-approved te
 
 ## Revision history
 
+- 2026-12-27 · v1.4.0 finalizes the Inventory amendment for [PointPal v0.6.0](releases/v0.6.0.md). N01–N08 are unchanged from 1.4.0-draft. See the [release gates](development/INVENTORY-RELEASE-READINESS.md).
+- 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.
 - 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
 - 2026-12-25 · v1.3.0-draft adds the approved Product Management design, P01–P08. See the [design](development/PRODUCT-MANAGEMENT-DESIGN-v0.5.0.md). Nothing is implemented by this revision.
 
@@ -454,3 +456,24 @@ No disposable customer is created for an eligible anonymous walk-in. Keep a diff
 | PM-11 · NFR-01 | Scope every operation to the current business and its permissions. | AC-PM-11 · Another business cannot read, change, link or infer a product by ID, cursor, key or confirmation. |
 
 **Amendments to §3.5.** Current stock leaves the product list until Inventory is delivered. Activity stores changed field names in place of the before and after values described in §2. Purchase cost is indicative and never values stock. MRP, photos, exports and unit conversions are excluded. Sales keeps the draft price-override audit and will require tax details when issuing an invoice.
+
+## 12. Inventory
+
+**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** The owner approved N01–N08. This section governs stock over §§3.8 and 4.2. See the [decision register, fields and screens](development/INVENTORY-DESIGN-v0.6.0.md) and [tracker](development/INVENTORY-IMPLEMENTATION.md). No functionality is delivered by this revision.
+
+| ID | Behavior | Acceptance |
+|---|---|---|
+| IM-01 · FR-INV-01 | List active goods with quantity, unit, average cost, value and alert level. Tell zero apart from not recorded. Search, and filter by category and stock state. | AC-IM-01 · Zero-stock goods stay visible. Services never appear. Each page shows only the owner's products, once each. |
+| IM-02 · FR-INV-02 | Record opening stock once per product, before any other entry. Zero is allowed. | AC-IM-02 · Of two simultaneous openings, one is recorded. Add and remove are refused before the opening. |
+| IM-03 · FR-INV-02 | Add stock with a quantity and cost per unit. Update the weighted average. | AC-IM-03 · 10 at ₹100 plus 10 at ₹140 gives 20 at ₹120. |
+| IM-04 · FR-INV-02 | Remove stock at the current weighted average. Removing everything clears the value. | AC-IM-04 · Removing 5 of 20 at ₹120 removes ₹600 and leaves ₹1,800. Removing all leaves exactly zero. |
+| IM-05 · FR-INV-02 | Never allow negative stock. | AC-IM-05 · Two simultaneous removals of the last unit record one. The other changes nothing. |
+| IM-06 · FR-INV-01 | Keep quantity and value exact. Counted units use whole numbers. | AC-IM-06 · Balance equals the sum of the history for every product. 2.5 bottles is refused. |
+| IM-07 · FR-INV-02 | Make retries safe. | AC-IM-07 · A lost response followed by a retry leaves one entry. |
+| IM-08 · FR-INV-03 | Show date, type, reason, note, person, change, cost and running balance. Entries are permanent. | AC-IM-08 · No operation edits or deletes an entry. "Other" without a note is refused. |
+| IM-09 · FR-INV-02 | Accept today in India or an earlier date that is not before the product's latest entry. | AC-IM-09 · Future dates and dates before the latest entry are refused. |
+| IM-10 · FR-INV-04 | Alert in the app when recorded stock is at or below the product's level. | AC-IM-10 · Stock 3 with level 5 appears, and 6 clears it. Level zero alerts at zero. No level or no opening stock means no alert. |
+| IM-11 · FR-PRD-03, FR-BS-03 | Refuse services and archived products. Refuse to archive a product with stock. Confirm the permanent GST registration lock before the first stock entry. | AC-IM-11 · An archive or registration change cannot race a stock entry. The first entry fails without the confirmation. |
+| IM-12 · NFR-01 | Scope every operation to the current business, outlet and permissions. | AC-IM-12 · Another business cannot read, change or infer stock by ID, cursor or key. |
+
+**Amendments.** PM-01 excluded stock from the product list. Product screens now show quantity, without cost or value. PM-08 allowed any active product to be archived. Goods with stock must now reach zero first. The §3.8 fields direction and reason become the entry types and fixed reasons in the design. Email alerts, CSV, stock-count sheets and transfers are excluded. A dated GST registration change is required before real business use and remains to be planned.
