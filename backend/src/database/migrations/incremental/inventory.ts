@@ -2,16 +2,18 @@ import { createHash } from 'node:crypto';
 import { mongo } from 'mongoose';
 import { average, quantityPlaces, scaled, valuePlaces } from '../../../modules/inventory/costing';
 import { ensure } from '../../atlas/guards';
-import { inventoryManifest, migrationId } from './inventory-manifest';
+import { inventoryManifest, migrationId, operations } from './inventory-manifest';
 import { inventoryValidators } from './inventory-validators';
 import { productData } from './products';
 import type { Checkpoint } from './run';
 import { runSuccessor } from './successor';
-import { Command, Evidence, Mode } from './target';
+import { Command, Evidence, Mode, parseAtlasSuccessor, successorGrants } from './target';
 
 const stock=['stockBalances','stockMovements','stockAdjustments'];
-export const targets009=(argv:string[])=>argv[0]==='--local-041';
+const atlasGrants=successorGrants(operations,['customers','products',...stock]);
+export const targets009=(argv:string[])=>argv[0]==='--local-041'||(argv[0]==='--atlas-sandbox'&&argv[3]==='--to='+migrationId);
 export function parse009(argv:string[],env:NodeJS.ProcessEnv):Command {
+  if(argv[0]==='--atlas-sandbox') return parseAtlasSuccessor(argv,env,'008',migrationId,atlasGrants);
   const [scope,mode,base,target,confirm,recovery]=argv;
   ensure(env.NODE_ENV==='test' && scope==='--local-041' && base==='--from=008' && target==='--to='+migrationId
     && ['status','preflight','dry-run','verify','apply'].includes(mode),'local-009-only');

@@ -18,7 +18,7 @@ Set INVENTORY_ACTIVE_KID, INVENTORY_RECEIPT_KEYRING and INVENTORY_CURSOR_KEY tog
 
 ## Migration 009
 
-`009-inventory-expand` accepts `--local-041` with NODE_ENV=test against isolated local databases only. The Atlas target belongs to stage 044. The measured result matches the design.
+`009-inventory-expand` accepts `--local-041` with NODE_ENV=test against isolated local databases only. Stage 044 added the [Atlas target](ATLAS-UPGRADE-009-RUNBOOK.md). The measured result matches the design.
 
 | State | Application | Ledger | Automatic | Secondary | Indexes | Validators | Deferred | Applied |
 |---|---|---|---|---|---|---|---|---|

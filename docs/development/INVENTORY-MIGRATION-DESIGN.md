@@ -2,7 +2,7 @@
 
 26 December 2026 IST · Prompt 040 · Identifier `009-inventory-expand` · [DDD §16](../DDD.md#16-inventory)
 
-**Implemented locally in Prompt 041.** See the [backend record](INVENTORY-BACKEND-IMPLEMENTATION.md) for results. Not applied to Atlas.
+**Implemented in Prompt 041 and applied to the Atlas Sandbox on 27 December 2026 IST.** See the [backend record](INVENTORY-BACKEND-IMPLEMENTATION.md) for results and the [Atlas runbook](ATLAS-UPGRADE-009-RUNBOOK.md).
 
 ## 1. Entry and compatibility
 
@@ -66,6 +66,8 @@ Test fresh and populated 008 upgrades, a row in each stock collection, interrupt
 The owner asked on 25 December 2026 for every database change to be made in Atlas as well. Stage 044 adds the pinned `--atlas-sandbox` target for 009, using a temporary migration identity, three new keys, a stopped portal, a dry run and the owner's typed confirmation. Take a backup before applying it, or record the owner's waiver. Automated tests never use Atlas.
 
 ## Revision history
+
+27 December 2026 IST · Prompt 044 · Applied to the Atlas Sandbox and verified. The owner waived the backup.
 
 26 December 2026 IST · Prompt 041 · Implemented locally. The projected 009 inventory was confirmed by measurement.
 

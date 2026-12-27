@@ -24,7 +24,7 @@ Product operations require completed **008-product-management-expand** and the f
 
 ### Inventory prerequisites
 
-Inventory operations require completed **009-inventory-expand** and the three independent INVENTORY_ settings in `backend/.env.example`. The 009 runner accepts isolated local test databases only until its Atlas stage. On 008, or without the keys, inventory operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/INVENTORY-BACKEND-IMPLEMENTATION.md).
+Inventory operations require completed **009-inventory-expand** and the three independent INVENTORY_ settings in `backend/.env.example`. The 009 runner accepts isolated local test databases and, with owner approval, the pinned Atlas Sandbox, where it was [applied on 27 December 2026](docs/development/ATLAS-UPGRADE-009-RUNBOOK.md). On 008, or without the keys, inventory operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/INVENTORY-BACKEND-IMPLEMENTATION.md).
 
 ## Windows setup (PowerShell)
 

@@ -821,7 +821,7 @@ The editable fields are sku, name, type, unit, category, barcode, retailPrice, w
 
 ## 16. Inventory
 
-**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** This extends §§4.7, 4.15–4.17, 4.26, 4.27 and 7. [Migration 009](development/INVENTORY-MIGRATION-DESIGN.md) was implemented locally in Prompt 041.
+**Revision 26 December 2026 IST · Prompt 040 · 1.3.0 → 1.4.0-draft.** This extends §§4.7, 4.15–4.17, 4.26, 4.27 and 7. [Migration 009](development/INVENTORY-MIGRATION-DESIGN.md) was implemented in Prompt 041 and was [applied to the Atlas Sandbox](development/ATLAS-UPGRADE-009-RUNBOOK.md) on 27 December 2026 IST.
 
 Fields are required unless marked ?. Omit absent values and never store null. Decimals are canonical, as in [§15](#15-product-management). Validate with strict Mongoose and MongoDB strict/error rules.
 
