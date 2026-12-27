@@ -5,6 +5,7 @@ const { getConnectionToken, getModelToken } = require('@nestjs/mongoose');
 const { Types } = require('mongoose');
 const request = require('supertest');
 const { testEnv } = require('./config-fixture.cjs');
+const { databaseReady } = require('./ready.cjs');
 const { signupInput } = require('./registration-fixture.cjs');
 const dbName = 'pointpal_test_email';
 Object.assign(process.env, testEnv(), {
@@ -27,7 +28,7 @@ async function start() {
   const instance = module.createNestApplication({ logger: false });
   configureApp(instance);
   await instance.init();
-  await instance.get(getConnectionToken()).asPromise();
+  await databaseReady(instance);
   return instance;
 }
 beforeAll(async () => {

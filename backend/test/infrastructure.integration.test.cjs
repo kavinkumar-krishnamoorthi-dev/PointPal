@@ -11,6 +11,7 @@ const { configureApp } = require('../dist/main');
 const { Transactions } = require('../dist/database/database.module');
 const { approvedMigrationUri, localMigration } = require('../dist/database/migrations/migrate');
 const { MailTransport } = require('../dist/modules/auth/mail');
+const { databaseReady } = require('./ready.cjs');
 
 const uri = approvedMigrationUri(process.env.MONGODB_URI, 'pointpal_test');
 let conn, app;
@@ -20,7 +21,7 @@ beforeAll(async () => {
   app = module.createNestApplication({ logger: false });
   configureApp(app);
   await app.init();
-  await app.get(getConnectionToken()).asPromise();
+  await databaseReady(app);
 });
 afterAll(async () => {
   await app?.close();

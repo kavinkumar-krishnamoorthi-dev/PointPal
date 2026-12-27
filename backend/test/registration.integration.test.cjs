@@ -9,6 +9,7 @@ const { Types, mongo } = require('mongoose');
 const request = require('supertest');
 const { parse } = require('yaml');
 const { testEnv } = require('./config-fixture.cjs');
+const { databaseReady } = require('./ready.cjs');
 const { signupInput, completionInput } = require('./registration-fixture.cjs');
 Object.assign(process.env, testEnv());
 const { AppModule } = require('../dist/app.module');
@@ -26,7 +27,7 @@ async function start() {
   const instance = module.createNestApplication({ logger: false });
   configureApp(instance);
   await instance.init();
-  await instance.get(getConnectionToken()).asPromise();
+  await databaseReady(instance);
   return instance;
 }
 beforeAll(async () => {
