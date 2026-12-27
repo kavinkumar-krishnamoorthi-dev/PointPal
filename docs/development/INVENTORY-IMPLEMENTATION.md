@@ -1,6 +1,6 @@
 # PointPal Inventory implementation tracker
 
-26 December 2026 IST · Prompt 043 · Validation in progress
+27 December 2026 IST · Prompt 043 · Checks passed and screens accepted. Stage 044 not started
 
 Baseline `main` at `754d947`. Local branch `feature/inventory-management`.
 
@@ -11,8 +11,8 @@ Baseline `main` at `754d947`. Local branch `feature/inventory-management`.
 | 039 | Owner approved N01–N08 on 26 December 2026 IST | [Analysis and plan](INVENTORY-ANALYSIS-v0.6.0.md) |
 | 040 | Owner approved 26 December 2026 IST | [Design](INVENTORY-DESIGN-v0.6.0.md), [migration 009](INVENTORY-MIGRATION-DESIGN.md), [contract trace](../API-traceability.md#inventory-design-trace) |
 | 041 | Approved 26 December 2026 | [Backend record](INVENTORY-BACKEND-IMPLEMENTATION.md) |
-| 042 | Approved 26 December 2026. Three WebKit cases open | [Screens record](INVENTORY-FRONTEND-IMPLEMENTATION.md) |
-| 043 | In progress | Regression, security and performance evidence. Owner accepts |
+| 042 | Approved 26 December 2026. Three WebKit cases closed in 043 | [Screens record](INVENTORY-FRONTEND-IMPLEMENTATION.md) |
+| 043 | Checks passed. Owner accepted the screens 27 December 2026 | [Validation record](INVENTORY-INTEGRATION-VALIDATION.md) |
 | 044 | Not started | 009 applied to Atlas and verified. Release separately authorized |
 
 ## Delivery trace
@@ -40,7 +40,6 @@ Screens for every requirement are covered by T12 in stage 042.
 
 - Dated GST registration change, required before real business use (N02).
 - Specialist review of stock valuation, rounding and input credit on lost, damaged or gifted goods.
-- Three WebKit cases for images and preview timing, to repeat in stage 043 with enough free memory.
 - Atlas backup before 009.
 - Atlas target, temporary access and keys for 009, in stage 044.
 - Owner hands-on results for v0.5.0 Products are still not reported.
