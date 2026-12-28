@@ -7,6 +7,7 @@
   </div>
   @if (row && !editing) {
     <div class="actions">
+      <a mat-stroked-button [routerLink]="['/suppliers',id,'transactions']">Transactions</a>
       <a mat-stroked-button [routerLink]="['/suppliers',id,'activity']">Activity</a>
       @if (row.active) { <a mat-flat-button [routerLink]="['/suppliers',id,'edit']">Edit supplier</a> }
       <button mat-stroked-button data-command (click)="transition()" [disabled]="locked">{{row.active?'Archive':'Restore'}}</button>

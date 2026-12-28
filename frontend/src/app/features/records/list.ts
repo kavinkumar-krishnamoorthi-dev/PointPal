@@ -6,7 +6,7 @@ import { AuthSession } from '../../core/auth/auth-session';
 import { Page } from '../../core/records/records-api';
 
 export function focusNotice() {
-  requestAnimationFrame(()=>document.querySelector<HTMLElement>(':is(pp-customers,pp-suppliers,pp-products,pp-inventory) [role="alert"]')?.focus());
+  requestAnimationFrame(()=>document.querySelector<HTMLElement>(':is(pp-customers,pp-suppliers,pp-products,pp-inventory,pp-purchases) [role="alert"]')?.focus());
 }
 
 // Directory state for one signed-in identity. Held in memory only.

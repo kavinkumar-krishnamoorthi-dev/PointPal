@@ -35,6 +35,7 @@ test('live purchase requests and responses match the published contract',async t
   matches('patch','/purchases/{id}',await h.billSave(a,id,patch));
   matches('get','/purchases/{id}',await h.bills(a,id));
   matches('get','/purchases/receipt',await h.bills(a,'/receipt').set('Purchase-Receipt-Key',k));
+  const freight=await h.product(a,'FRT',{...gst,type:'service',unit:'service'});
   const loose=await h.draft(a,bill(mill,[line(jar,'0','1'),line(jar,'1','1',{treatment:'taxable'})]));
   matches('get','/purchases/{id}',await h.bills(a,loose));
   matches('get','/purchases/{id}/review',await h.bills(a,loose+'/review'));
@@ -58,7 +59,7 @@ test('live purchase requests and responses match the published contract',async t
   accepts('PurchaseCancelInput',cancel);
   matches('post','/purchases/{id}/cancel',await h.billSave(a,id+'/cancel',cancel));
   matches('get','/purchases/{id}',await h.bills(a,id));
-  await h.posted(a,bill(mill,[line(jar,'1','10',taxable('18',false))],{receivedDate:today}));
+  matches('get','/purchases/{id}',await h.bills(a,await h.posted(a,bill(mill,[line(jar,'1','10',taxable('18',false)),line(freight,'1','5',taxable('18',true))],{receivedDate:today}))));
   await h.draft(a,bill(mill,[]));
   for(const query of [{},{limit:1},{view:'owed'},{billNumber:'i'}]) matches('get','/purchases',await h.bills(a,'',query));
   for(const query of [{},{limit:1}]) matches('get','/suppliers/{id}/transactions',await h.transactions(a,mill,query));

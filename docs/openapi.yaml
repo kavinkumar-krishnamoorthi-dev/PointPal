@@ -6,6 +6,9 @@ info:
   x-revision-history:
   - date: "2026-12-28"
     version: 1.5.0-draft
+    changes: Prompt 049. PurchaseLine unit gains hour and service, which the running API already returns for services. Documentation correction only. No runtime change.
+  - date: "2026-12-28"
+    version: 1.5.0-draft
     changes: Prompt 048. Fourteen purchase, payment and supplier transaction operations implemented locally. They require verified 010 and the purchase keys. Stock history returns the purchase kinds and purchaseId. No wire shape change.
   - date: "2026-12-27"
     version: 1.5.0-draft
@@ -7342,7 +7345,7 @@ components:
         sku: {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9](?:[A-Za-z0-9 ._/-]*[A-Za-z0-9])?$"}
         name: {"type":"string","minLength":1,"maxLength":200,"pattern":"^[^\\u0000-\\u001F\\u007F-\\u009F]+$"}
         type: {"type":"string","enum":["goods","service"]}
-        unit: {"type":"string","enum":["piece","pair","dozen","box","pack","bag","bottle","kilogram","gram","litre","millilitre","metre","squareMetre"]}
+        unit: {"type":"string","enum":["piece","pair","dozen","box","pack","bag","bottle","kilogram","gram","litre","millilitre","metre","squareMetre","hour","service"]}
         hsnSac: {"type":"string","pattern":"^(?:[0-9]{4}|[0-9]{6}|[0-9]{8})$"}
         quantity: {"$ref":"#/components/schemas/StockQuantity"}
         unitPrice: {"$ref":"#/components/schemas/ProductPrice"}

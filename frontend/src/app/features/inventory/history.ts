@@ -19,7 +19,7 @@ import { dateText, historyDefaults, InventoryMemory, listMessage, moneyChange, P
         <tr>
           <td data-label="Date">{{dateText(m.businessDate)}}</td>
           @if (showProduct) { <td data-label="Product"><a [routerLink]="['/inventory/products',m.productId]">{{m.name}}</a> <small>{{m.sku}}</small></td> }
-          <td data-label="Entry">{{entry(m)}} @if(m.reason){<small>{{reasons[m.reason]}}</small>} @if(m.note){<small class="note">{{m.note}}</small>}</td>
+          <td data-label="Entry">@if(m.purchaseId){<a [routerLink]="['/purchases',m.purchaseId]">{{entry(m)}}</a>}@else{ {{entry(m)}} } @if(m.reason){<small>{{reasons[m.reason]}}</small>} @if(m.note){<small class="note">{{m.note}}</small>}</td>
           <td data-label="Change">{{quantityChange(m.deltaQuantity,m.unit)}} <small>{{moneyChange(m.deltaValue)}}</small></td>
           <td data-label="Cost for one">{{inr(m.unitCost)}}</td>
           <td data-label="Stock after">{{quantityText(m.quantityAfter,m.unit)}} <small>{{inr(m.valueAfter)}}</small></td>
@@ -42,7 +42,7 @@ export class HistoryTable {
   readonly parse=Date.parse;
   readonly time=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'});
   get user() { const s=this.session.state(); return s.phase==='authenticated'?s.session.userId:''; }
-  entry(m:Movement) { return m.kind==='opening'?'Opening stock':m.deltaQuantity.startsWith('-')?'Stock removed':'Stock added'; }
+  entry(m:Movement) { return m.kind==='opening'?'Opening stock':m.kind==='purchase'?'Purchase bill':m.kind==='purchaseCancellation'?'Cancelled bill':m.deltaQuantity.startsWith('-')?'Stock removed':'Stock added'; }
 }
 
 @Component({
@@ -53,7 +53,8 @@ export class HistoryTable {
     <stock-nav/>
     <form class="cm-panel filters" [formGroup]="form" (ngSubmit)="apply()" autocomplete="off">
       <label>Type<select formControlName="kind"><option value="">All entries</option><option value="opening">Opening stock</option>
-        <option value="adjustment">Added or removed</option></select></label>
+        <option value="adjustment">Added or removed</option>
+        <option value="purchase">Purchase bills</option><option value="purchaseCancellation">Cancelled bills</option></select></label>
       <label>From<input type="date" min="2000-01-01" formControlName="from" (input)="issue=''" [attr.aria-invalid]="!!issue" [attr.aria-describedby]="issue?'date-error':null"></label>
       <label>To<input type="date" min="2000-01-01" formControlName="to" (input)="issue=''" [attr.aria-invalid]="!!issue" [attr.aria-describedby]="issue?'date-error':null"></label>
       <div class="actions"><button mat-flat-button type="submit">Apply</button>

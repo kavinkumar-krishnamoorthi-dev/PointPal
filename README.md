@@ -8,7 +8,9 @@ Open **Customers** to add, find, edit, archive and restore customers, review pos
 
 Open **Products** to add, find, edit, archive and restore goods and services, and see product activity. CSV import is not available yet.
 
-Open **Inventory** to record opening stock, add or remove stock, and see stock value, history and low-stock alerts. The first stock entry permanently locks GST registration for that business. Purchase bills can add stock through the API. Their screens are not available yet. Sales do not change stock yet.
+Open **Inventory** to record opening stock, add or remove stock, and see stock value, history and low-stock alerts. The first stock entry permanently locks GST registration for that business. Sales do not change stock yet.
+
+Open **Purchases** to enter supplier bills, review and post them, record or reverse payments, and cancel a bill. Posting adds stock and the amount you owe. The first posted bill also permanently locks GST registration. A supplier's **Transactions** page lists its bills and payments. Do not use these bills for tax filing until the specialist review is complete.
 
 ### Business Settings prerequisites
 

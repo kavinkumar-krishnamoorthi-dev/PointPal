@@ -5,6 +5,7 @@ import { DirectoryMemory } from './shared';
 import { Directory } from './page';
 import { RecordPage } from './record-page';
 import { Activity } from './activity';
+import { Transactions } from './transactions';
 
 @Component({
   selector:'pp-suppliers', standalone:true, imports:[RouterOutlet], providers:[DirectoryMemory],
@@ -31,5 +32,6 @@ export const supplierRoutes:Routes=[{path:'',component:Suppliers,children:[
   {path:'new',component:RecordPage,data:{mode:'create'},canDeactivate:leave},
   {path:':id/edit',component:RecordPage,data:{mode:'edit'},canDeactivate:leave},
   {path:':id/activity',component:Activity},
+  {path:':id/transactions',component:Transactions},
   {path:':id',component:RecordPage,data:{mode:'detail'},canDeactivate:leave}
 ]}];

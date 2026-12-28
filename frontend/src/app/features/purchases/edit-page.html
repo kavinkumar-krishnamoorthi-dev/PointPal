@@ -1,0 +1,88 @@
+<a class="back" [routerLink]="id?['/purchases',id]:['/purchases']">‹ {{id?'Bill':'Purchases'}}</a>
+<header class="cm-title"><div><h1 tabindex="-1" data-route-heading>{{id?'Edit draft bill':'Add purchase bill'}}</h1>
+  <p>Copy the details from the supplier’s bill. Fields marked * are required. Nothing is posted until you review it.</p></div></header>
+<command-notice [page]="this" [count]="count"/>
+@if (latest; as other) {
+  <section class="cm-panel"><h2>Other saved version</h2>
+    <p>Bill {{other.billNumber}} from {{other.supplierName}} · {{other.lines.length}} {{other.lines.length===1?'line':'lines'}} @if(other.totals){· {{signedRupees(other.totals.totalMinor)}}}</p>
+    <div class="actions"><button mat-stroked-button type="button" (click)="resolve(true)">Keep my entries</button>
+      <button mat-button type="button" (click)="resolve(false)">Use the other version</button></div></section>
+}
+@if (ready) {
+  <form [formGroup]="form" (ngSubmit)="save(true)" autocomplete="off" novalidate [attr.aria-busy]="!!busy">
+    <fieldset [disabled]="locked || !!latest">
+      <section class="cm-panel"><h2>Bill details</h2>
+        <div class="grid">
+          <div><record-picker [control]="form.controls.supplier" field="supplier" label="Supplier" [required]="true" [search]="findSupplier"
+              [detail]="supplierDetail" [error]="errors['supplier']" placeholder="Type the start of the name"/>
+            <a class="aside" href="/suppliers/new" target="_blank" rel="noopener">Add a new supplier (opens a new tab)</a></div>
+          <cm-field [group]="form" field="billNumber" label="Bill number" [required]="true" [error]="errors['billNumber']" hint="As printed on the bill."/>
+          <cm-field [group]="form" field="billDate" label="Bill date" type="date" [required]="true" [error]="errors['billDate']"/>
+          <cm-field [group]="form" field="receivedDate" label="Goods received date" type="date" [required]="true" [error]="errors['receivedDate']" hint="Stock is added on this date."/>
+          <cm-field [group]="form" field="dueDate" label="Payment due date" type="date" [error]="errors['dueDate']" hint="Filled from the supplier’s payment days. You can change it."/>
+          <cm-field [group]="form" field="priceMode" label="Prices on this bill" [choices]="bases" [required]="true" [error]="errors['priceMode']"/>
+        </div>
+        @if (!gst) { <p class="notice">This supplier can’t charge GST, so no GST is recorded on this bill.</p> }
+        @else { <p class="notice">PointPal can’t record bills with reverse charge or cess yet.</p> }
+      </section>
+      <section class="cm-panel lines"><h2 id="lines-title">Products and services</h2>
+        <p>Enter freight and other charges as a service. Press Enter to go to the next line.</p>
+        @if (errors['lines']) { <p class="field-error" id="lines-error">{{errors['lines']}}</p> }
+        <ol aria-labelledby="lines-title">
+          @for (line of lines;track line;let i=$index) {
+            <li role="group" [attr.aria-label]="'Line '+(i+1)" (keydown.enter)="next($event,i)">
+              <div class="cm-title"><h3>Line {{i+1}}</h3>
+                <span class="amount">@if (running && running.lines[i]!==undefined) { {{signedRupees(running.lines[i].toString())}} }</span>
+                <button mat-button type="button" (click)="removeLine(i)" [attr.aria-label]="'Remove line '+(i+1)">Remove</button></div>
+              <div class="line">
+                <record-picker class="product" [control]="line.controls.product" [field]="'lines.'+i+'.product'" label="Product or service" [required]="true"
+                  [search]="findProduct" [detail]="productDetail" [error]="errors['lines.'+i+'.product']" placeholder="Name, SKU or barcode"/>
+                <cm-field [group]="form" [field]="'lines.'+i+'.quantity'" label="Quantity" inputmode="decimal" [required]="true" [error]="errors['lines.'+i+'.quantity']"/>
+                <cm-field [group]="form" [field]="'lines.'+i+'.unitPrice'" label="Price for one (₹)" inputmode="decimal" [required]="true" [error]="errors['lines.'+i+'.unitPrice']"/>
+                <cm-field [group]="form" [field]="'lines.'+i+'.discount'" label="Line discount (₹)" inputmode="decimal" [error]="errors['lines.'+i+'.discount']"/>
+                @if (gst) {
+                  <cm-field [group]="form" [field]="'lines.'+i+'.treatment'" label="GST" [choices]="treatments" [required]="true" [error]="errors['lines.'+i+'.treatment']"/>
+                  @if (line.controls.treatment.value==='taxable') {
+                    <cm-field [group]="form" [field]="'lines.'+i+'.rate'" label="GST rate (%)" inputmode="decimal" [required]="true" [error]="errors['lines.'+i+'.rate']"/>
+                    @if (asksClaim && form.controls.claim.value==='mixed') {
+                      <cm-field [group]="form" [field]="'lines.'+i+'.claimable'" label="Claim back GST" [choices]="lineClaims" [required]="true" [error]="errors['lines.'+i+'.claimable']"/>
+                    }
+                  }
+                }
+              </div>
+            </li>
+          }
+        </ol>
+        <div class="actions"><button mat-stroked-button type="button" id="add-line" (click)="addLine()" [disabled]="lines.length>=maxLines"
+            [attr.aria-describedby]="errors['lines']?'lines-error':null">Add line</button>
+          <span role="status">{{lines.length}} of {{maxLines}} lines</span>
+          <a class="aside" href="/products/new" target="_blank" rel="noopener">Add a new product (opens a new tab)</a></div>
+      </section>
+      @if (asksClaim) {
+        <section class="cm-panel"><h2>Claimable GST</h2>
+          <cm-field [group]="form" field="claim" label="Can you claim back the GST on this bill?" [choices]="claims" [required]="true" [error]="errors['claim']"
+            hint="If you’re not sure, ask your tax adviser. This changes your stock cost."/></section>
+      }
+      <section class="cm-panel"><h2>Bill total</h2>
+        <div class="grid">
+          <cm-field [group]="form" field="billDiscount" label="Discount on the whole bill (₹)" inputmode="decimal" [error]="errors['billDiscount']" hint="Shared across every line. If only some lines are discounted, use line discounts."/>
+          <cm-field [group]="form" field="roundOff" label="Round-off (₹)" [error]="errors['roundOff']" hint="From -1 to 1, as printed."/>
+          <div class="total"><span>Calculated total</span>
+            <output role="status" aria-label="Calculated total">{{running?signedRupees(running.total.toString()):'Complete the lines to see the total'}}</output></div>
+          <cm-field [group]="form" field="paperTotal" label="Total on the paper bill (₹)" inputmode="decimal" hint="Helps you check your entry. It is not saved."/>
+        </div>
+        @if (paper; as p) {
+          @if (p.matches) { <p class="notice success" role="status">The total matches the paper bill.</p> }
+          @else {
+            <div class="notice warning" role="status">The paper bill is {{signedRupees(p.difference)}} {{p.lower?'lower':'higher'}}.
+              @if (p.round!==undefined) { <button mat-stroked-button type="button" (click)="useRound(p.round)">{{p.round?'Use a round-off of '+signedRupees(p.round):'Remove the round-off'}}</button> }
+              @else { Check the lines, discounts and GST. }</div>
+          }
+        }
+      </section>
+      <div class="actions save"><button type="submit" data-command mat-flat-button>Save and review</button>
+        <button type="button" mat-stroked-button (click)="save()">Save draft</button>
+        <a mat-button [routerLink]="id?['/purchases',id]:['/purchases']">Cancel</a></div>
+    </fieldset>
+  </form>
+}
