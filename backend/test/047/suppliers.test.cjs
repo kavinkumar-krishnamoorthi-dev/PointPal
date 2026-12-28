@@ -94,7 +94,7 @@ test('a supplier can be added, read, edited, archived and restored, privately an
   clean([logs,stored,(await read(a)).body,h.logs]);
   assert(!JSON.stringify(h.logs).includes(k));
   await h.send(a,'delete',base+path).expect(404);
-  await read(a,path+'/transactions').expect(404);
+  assert.deepEqual((await read(a,path+'/transactions').expect(200)).body,{items:[]});
   // Suppliers alone never lock the GST registration.
   assert.equal((await h.db.collection('settings').findOne({tenantId:a.tenant._id})).firstFiscalUseAt,undefined);
   await h.db.collection('memberships').updateOne({tenantId:a.tenant._id},{$set:{status:'disabled'}});
@@ -223,10 +223,15 @@ test('pages are complete, ordered and bound to their owner and filters',async t=
   const history=(await h.suppliers(a,'/'+ids[1]+'/activity',{limit:1}).expect(200)).body;
   assert.equal((await h.suppliers(a,'/'+ids[1]+'/activity',{limit:1,cursor:history.nextCursor}).expect(200)).body.items.length,1);
   await h.suppliers(a,'/'+ids[0]+'/activity',{limit:1,cursor:history.nextCursor}).expect(400);
-  const original=Date.now;
-  Date.now=()=>original()+901000;
-  try { await h.app.get(require('../../dist/modules/suppliers/supplier-query.service').SupplierQueryService).list(a.actor,{limit:'2',registrationType:'unregistered',cursor}).then(()=>assert.fail('expired cursor'),e=>assert.equal(e.getStatus(),400)); }
+  // Issue an old cursor. Moving the clock forward instead makes Mongoose treat a live connection as stale.
+  const original=Date.now,filter={limit:'2',registrationType:'unregistered'};
+  let stale;
+  Date.now=()=>original()-901000;
+  try { stale=(await h.app.get(require('../../dist/modules/suppliers/supplier-query.service').SupplierQueryService).list(a.actor,filter)).nextCursor; }
   finally { Date.now=original; }
+  assert(stale);
+  await h.suppliers(a,'',{...filter,cursor}).expect(200);
+  await h.suppliers(a,'',{...filter,cursor:stale}).expect(400);
   h.config.rates.supplierRead.limit=1;
   h.config.rates.supplierWrite.limit=1;
   const c=await h.account();

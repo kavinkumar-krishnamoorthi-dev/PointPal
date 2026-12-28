@@ -8,7 +8,7 @@ Open **Customers** to add, find, edit, archive and restore customers, review pos
 
 Open **Products** to add, find, edit, archive and restore goods and services, and see product activity. CSV import is not available yet.
 
-Open **Inventory** to record opening stock, add or remove stock, and see stock value, history and low-stock alerts. The first stock entry permanently locks GST registration for that business. Purchases and sales do not change stock yet.
+Open **Inventory** to record opening stock, add or remove stock, and see stock value, history and low-stock alerts. The first stock entry permanently locks GST registration for that business. Purchase bills can add stock through the API. Their screens are not available yet. Sales do not change stock yet.
 
 ### Business Settings prerequisites
 
@@ -28,9 +28,9 @@ Product operations require completed **008-product-management-expand** and the f
 
 Inventory operations require completed **009-inventory-expand** and the three independent INVENTORY_ settings in `backend/.env.example`. The 009 runner accepts isolated local test databases and, with owner approval, the pinned Atlas Sandbox, where it was [applied on 27 December 2026](docs/development/ATLAS-UPGRADE-009-RUNBOOK.md). On 008, or without the keys, inventory operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/INVENTORY-BACKEND-IMPLEMENTATION.md).
 
-### Supplier prerequisites
+### Supplier and purchase prerequisites
 
-Supplier operations require completed **010-purchases-expand** and the four independent PURCHASES_ settings in `backend/.env.example`. The 010 runner accepts isolated local test databases only and is not applied to Atlas. On 009, or without the keys, supplier operations return HTTP 503 and other modules keep working. See the [supplier guide](docs/development/SUPPLIERS-IMPLEMENTATION.md).
+Supplier and purchase operations require completed **010-purchases-expand** and the four independent PURCHASES_ settings in `backend/.env.example`. The 010 runner accepts isolated local test databases only and is not applied to Atlas. On 009, or without the keys, supplier and purchase operations return HTTP 503 and other modules keep working. See the [supplier guide](docs/development/SUPPLIERS-IMPLEMENTATION.md) and [purchase backend guide](docs/development/PURCHASES-BACKEND-IMPLEMENTATION.md).
 
 ## Windows setup (PowerShell)
 

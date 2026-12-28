@@ -1,6 +1,6 @@
 # PointPal Suppliers and Purchases implementation tracker
 
-28 December 2026 IST · Prompt 047 · Suppliers complete locally, screens accepted by the owner
+28 December 2026 IST · Prompt 048 · Purchases backend complete locally, accepted by the owner
 
 Baseline `main` at `d8f59c7`. Local branch `feature/suppliers-purchases`.
 
@@ -11,7 +11,7 @@ Baseline `main` at `d8f59c7`. Local branch `feature/suppliers-purchases`.
 | 045 | Owner approved S01–S10 on 27 December 2026 IST | [Analysis and plan](PURCHASES-ANALYSIS-v0.7.0.md) |
 | 046 | Owner approved 27 December 2026 IST | [Design](PURCHASES-DESIGN-v0.7.0.md), [migration 010](PURCHASES-MIGRATION-DESIGN.md), [contract trace](../API-traceability.md#suppliers-and-purchases-design-trace) |
 | 047 | Complete locally. Owner accepted the screens on 28 December 2026 IST | [Supplier record](SUPPLIERS-IMPLEMENTATION.md). Migration 010, supplier backend and screens pass on isolated local data and three browsers |
-| 048 | Not started | Supplier transactions operation and 010 reconciliation added. Calculation, posting, payment, cancellation, concurrency and isolation tests pass. Posting time measured |
+| 048 | Complete locally. Owner accepted on 28 December 2026 IST | [Backend record](PURCHASES-BACKEND-IMPLEMENTATION.md). Fourteen operations and 010 reconciliation. 544 backend tests pass. A 100-line bill posts in 184 ms at the 95th percentile |
 | 049 | Not started | Purchase and supplier transaction screens pass on three browsers |
 | 050 | Not started | Regression, security and performance evidence. Owner accepts |
 | 051 | Not started | 010 applied to Atlas and verified. Release separately authorized |

@@ -10,8 +10,8 @@ export type StockCommand={
   productId:string; kind:Kind; quantity:string; unitCost?:string; reason?:string; note?:string;
   businessDate:string; version:number; acknowledge:Acknowledgement[];
 };
-const quantity=/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,3})?$/, cost=/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,6})?$/;
-const canonical=(value:string)=>value.includes('.')?value.replace(/\.?0+$/,''):value;
+export const quantityPattern=/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,3})?$/, costPattern=/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,6})?$/;
+export const canonical=(value:string)=>value.includes('.')?value.replace(/\.?0+$/,''):value;
 
 export function businessDate(value:unknown,field='businessDate') {
   check(typeof value==='string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) && value>='2000-01-01'
@@ -22,8 +22,8 @@ export function stockCommand(raw:unknown):StockCommand {
   closed(raw,['productId','kind','quantity','unitCost','reason','note','businessDate','version','acknowledge']);
   const {kind,version,acknowledge=[]}=raw;
   check(kind==='opening'||kind==='increase'||kind==='decrease','kind');
-  check(typeof raw.quantity==='string' && quantity.test(raw.quantity),'quantity');
-  check(raw.unitCost===undefined || (typeof raw.unitCost==='string' && cost.test(raw.unitCost)),'unitCost');
+  check(typeof raw.quantity==='string' && quantityPattern.test(raw.quantity),'quantity');
+  check(raw.unitCost===undefined || (typeof raw.unitCost==='string' && costPattern.test(raw.unitCost)),'unitCost');
   check(typeof version==='number' && Number.isSafeInteger(version) && (kind==='opening'?version===0:version>=1),'version');
   check(Array.isArray(acknowledge) && acknowledge.every(a=>acknowledgements.includes(a))
     && new Set(acknowledge).size===acknowledge.length,'acknowledge');

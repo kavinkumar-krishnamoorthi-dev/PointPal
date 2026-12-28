@@ -111,7 +111,7 @@ export class InventoryQueryService {
     closed(raw,['productId','kind','from','to','limit','cursor']);
     const limit=pageSize(raw.limit,true), {kind}=raw;
     const id=raw.productId===undefined?undefined:oid(raw.productId);
-    valid(kind===undefined||kind==='opening'||kind==='adjustment');
+    valid(kind===undefined||kind==='opening'||kind==='adjustment'||kind==='purchase'||kind==='purchaseCancellation');
     const from=raw.from===undefined?undefined:businessDate(raw.from,'from'), to=raw.to===undefined?undefined:businessDate(raw.to,'to');
     valid(!from || !to || from<=to);
     return this.repo.run(actor,'read',async s=>{
@@ -136,6 +136,7 @@ export class InventoryQueryService {
       const notes=new Map((await db.collection('stockAdjustments').find({tenantId,_id:{$in:page.map(r=>r.sourceId)},note:{$exists:true}},
         {session,projection:{note:1}}).toArray()).map(r=>[String(r._id),r.note]));
       return {items:page.map(r=>({id:String(r._id),productId:String(r.productId),...names.get(String(r.productId)),kind:r.kind,
+        ...(r.kind==='purchase'||r.kind==='purchaseCancellation'?{purchaseId:String(r.sourceId)}:{}),
         businessDate:r.businessDate,sequence:r.sequence,deltaQuantity:String(r.deltaQty),deltaValue:String(r.deltaValue),
         unitCost:String(r.unitCost),quantityAfter:String(r.quantityAfter),valueAfter:String(r.valueAfter),reason:r.reason,
         note:notes.get(String(r.sourceId)),actorId:String(r.actorId),createdAt:r.createdAt})),

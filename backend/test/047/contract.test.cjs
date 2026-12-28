@@ -46,7 +46,7 @@ test('live supplier requests and responses match the published contract',async t
   for(const [status,method,route,request] of [[409,'post','/suppliers',h.supplierWrite(a,'',full)],[409,'patch','/suppliers/{id}',h.supplierWrite(a,id,{version:1,name:'Late'})],
     [422,'post','/suppliers',h.supplierWrite(a,'',{...minimal('X'),registrationType:'composition'})],[400,'post','/suppliers',h.supplierWrite(a,'',{...minimal('X'),creditDays:1})],
     [404,'get','/suppliers/{id}',h.suppliers(b,id)],[401,'get','/suppliers',h.suppliers(null)]]) assert.equal(matches(method,route,await request).status,status);
-  const live=Object.entries(api.paths).filter(([p])=>p.startsWith('/suppliers')).flatMap(([,v])=>Object.values(v))
+  const live=Object.entries(api.paths).filter(([p])=>p.startsWith('/suppliers') && !p.endsWith('/transactions')).flatMap(([,v])=>Object.values(v))
     .filter(o=>o['x-implementation-status']==='implemented').map(o=>o.operationId);
   assert.deepEqual([...done].sort(),live.sort());
   assert.equal(live.length,10);

@@ -1,3 +1,5 @@
+import { halfUp as ratio } from '../../common/document-calculation';
+
 // Exact stock arithmetic. Quantities use three places and values six, held as scaled integers.
 export type Holding={quantity:bigint;value:bigint};
 export type Entry={kind:'opening'|'increase'|'decrease';quantity:bigint;unitCost?:bigint};
@@ -17,8 +19,6 @@ export function exact(value:bigint,places:number) {
 }
 export const quantityText=(n:bigint)=>exact(n,quantityPlaces);
 export const valueText=(n:bigint)=>exact(n,valuePlaces);
-// Half up. Every operand here is zero or more.
-const ratio=(top:bigint,bottom:bigint)=>(2n*top+bottom)/(2n*bottom);
 export const average=({quantity,value}:Holding)=>quantity?ratio(value*1000n,quantity):0n;
 
 export type Outcome={after:Holding;change:Holding&{unitCost:bigint}};
@@ -33,6 +33,12 @@ export function applyEntry(before:Holding,{kind,quantity,unitCost=0n}:Entry):Out
   const value=ratio(quantity*unitCost,1000n);
   const after={quantity:before.quantity+quantity,value:before.value+value};
   if(after.quantity>maxQuantity || after.value>maxValue || average(after)>maxCost) return 'limit';
+  return {after,change:{quantity,value,unitCost}};
+}
+// A bill brings its exact value. The unit cost is only a rounded description of it.
+export function applyReceipt(before:Holding,{quantity,value}:Holding):Outcome|'limit' {
+  const after={quantity:before.quantity+quantity,value:before.value+value}, unitCost=average({quantity,value});
+  if(after.quantity>maxQuantity || after.value>maxValue || average(after)>maxCost || unitCost>maxCost) return 'limit';
   return {after,change:{quantity,value,unitCost}};
 }
 export const isLow=(quantity:string|undefined,threshold:string|undefined)=>quantity!==undefined && threshold!==undefined

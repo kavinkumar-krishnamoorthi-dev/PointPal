@@ -1,0 +1,74 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {parse}=require('yaml');
+const Ajv=require('ajv-draft-04');
+const {harness,bill,line,taxable,key,indiaDay,all,syntheticGstin,opening}=require('./helpers.cjs');
+const api=parse(fs.readFileSync(path.resolve(__dirname,'../../../docs/openapi.yaml'),'utf8'),{maxAliasCount:-1});
+test('live purchase requests and responses match the published contract',async t=>{
+  const ajv=new (Ajv.default??Ajv)({strict:false,validateFormats:false,allErrors:true});
+  ajv.addSchema({id:'api',components:api.components},'api');
+  const compile=schema=>ajv.compile(JSON.parse(JSON.stringify(schema).replaceAll('"#/','"api#/')));
+  const done=new Set(),accepts=(name,body)=>assert(compile({$ref:'#/components/schemas/'+name})(body),name);
+  const matches=(method,route,res,status)=>{
+    const operation=api.paths[route][method];
+    assert.equal(operation['x-implementation-status'],'implemented',route);
+    let response=operation.responses[res.status];
+    assert(response,method+' '+route+' undocumented '+res.status+JSON.stringify(res.body));
+    if(response.$ref) response=api.components.responses[response.$ref.split('/').pop()];
+    const validate=compile(response.content['application/json'].schema);
+    assert(validate(res.body),method+' '+route+' '+res.status+' '+ajv.errorsText(validate.errors)+JSON.stringify(res.body));
+    if(status) assert.equal(res.status,status,JSON.stringify(res.body));
+    else assert(res.status<300,JSON.stringify(res.body));
+    if(res.status<300) done.add(operation.operationId);
+    return res;
+  };
+  const h=await harness(t),a=await h.account(true),gst={priceMode:'inclusive'},address={line1:'Line',line2:'Two',city:'City',stateCode:'33',postalCode:'600001',country:'IN'};
+  const mill=await h.party(a,'Mill',{phone:'98765 43210',address}),jar=await h.product(a,'JAR',{...gst,hsnSac:'1006'}),box=await h.stocked(a,'BOX','2','3',gst),k=key(),today=indiaDay();
+  const input=bill(mill,[line(jar,'2.5'.slice(0,1),'10.25',taxable('5',true),{discountMinor:'5'}),line(box,'1','0',{treatment:'nil'})],{billDiscountMinor:'7',roundOffMinor:1,dueDate:today,receivedDate:today});
+  accepts('purchasesInput',input);
+  const id='/'+matches('post','/purchases',await h.billSave(a,'',input,k)).body.purchaseId;
+  const patch={...input,version:1,billDiscountMinor:'8'};
+  accepts('purchasesPatch',patch);
+  matches('patch','/purchases/{id}',await h.billSave(a,id,patch));
+  matches('get','/purchases/{id}',await h.bills(a,id));
+  matches('get','/purchases/receipt',await h.bills(a,'/receipt').set('Purchase-Receipt-Key',k));
+  const loose=await h.draft(a,bill(mill,[line(jar,'0','1'),line(jar,'1','1',{treatment:'taxable'})]));
+  matches('get','/purchases/{id}',await h.bills(a,loose));
+  matches('get','/purchases/{id}/review',await h.bills(a,loose+'/review'));
+  matches('post','/purchases/{id}/post',await h.billSave(a,loose+'/post',{version:1,supplierVersion:1,totalMinor:'1',acknowledge:all}),422);
+  matches('post','/purchases/{id}/discard',await h.billSave(a,loose+'/discard',{version:1}));
+  matches('get','/purchases/{id}/review',await h.bills(a,id+'/review'));
+  const post=await h.confirm(a,id);
+  accepts('PurchasePostInput',post);
+  matches('post','/purchases/{id}/post',await h.billSave(a,id+'/post',post));
+  matches('get','/purchases/{id}',await h.bills(a,id));
+  const pay={version:1,amountMinor:'10',date:today,method:'bankTransfer',reference:'R'};
+  accepts('SupplierPaymentInput',pay);
+  const payment=matches('post','/purchases/{id}/payments',await h.billSave(a,id+'/payments',pay)).body.resultId;
+  matches('get','/purchases/{id}/cancellation',await h.bills(a,id+'/cancellation'));
+  const undo={version:2,date:today,reason:'Mistake'};
+  accepts('SupplierPaymentReversalInput',undo);
+  matches('post','/supplier-payments/{id}/reverse',await h.reverse(a,payment,undo));
+  matches('get','/purchases/{id}/payments',await h.bills(a,id+'/payments',{limit:1}));
+  matches('get','/purchases/{id}/payments',await h.bills(a,id+'/payments'));
+  const c=matches('get','/purchases/{id}/cancellation',await h.bills(a,id+'/cancellation')).body,cancel={version:c.version,date:today,reason:'Wrong',valuationDifference:c.valuationDifference};
+  accepts('PurchaseCancelInput',cancel);
+  matches('post','/purchases/{id}/cancel',await h.billSave(a,id+'/cancel',cancel));
+  matches('get','/purchases/{id}',await h.bills(a,id));
+  await h.posted(a,bill(mill,[line(jar,'1','10',taxable('18',false))],{receivedDate:today}));
+  await h.draft(a,bill(mill,[]));
+  for(const query of [{},{limit:1},{view:'owed'},{billNumber:'i'}]) matches('get','/purchases',await h.bills(a,'',query));
+  for(const query of [{},{limit:1}]) matches('get','/suppliers/{id}/transactions',await h.transactions(a,mill,query));
+  matches('get','/inventory/movements',await h.stockGet(a,'/movements'));
+  for(const [status,method,route,request] of [[400,'get','/purchases',h.bills(a,'',{view:'x'})],[401,'get','/purchases',h.bills(null)],[404,'get','/purchases/{id}/review',h.bills(a,id+'/review')],
+    [409,'post','/purchases/{id}/cancel',h.billSave(a,id+'/cancel',cancel)],[422,'post','/purchases',h.billSave(a,'',{...input,dueDate:'2020-01-01'})],
+    [413,'post','/purchases',h.billSave(a,'',{...input,billNumber:'x'.repeat(66000)})],[404,'post','/supplier-payments/{id}/reverse',h.reverse(a,'0'.repeat(24),undo)],
+    [404,'get','/suppliers/{id}/transactions',h.transactions(a,'0'.repeat(24))]]) matches(method,route,await request,status);
+  const live=Object.entries(api.paths).filter(([p])=>/^\/(?:purchases|supplier-payments)|\/transactions$/.test(p) && !p.startsWith('/customers')).flatMap(([,v])=>Object.values(v))
+    .filter(o=>o['x-implementation-status']==='implemented').map(o=>o.operationId);
+  assert.equal(live.length,14);
+  assert.deepEqual(live.filter(o=>!done.has(o)),[]);
+});

@@ -4,6 +4,9 @@ info:
   version: 1.5.0-draft
   x-pointpal-version: 0.6.0
   x-revision-history:
+  - date: "2026-12-28"
+    version: 1.5.0-draft
+    changes: Prompt 048. Fourteen purchase, payment and supplier transaction operations implemented locally. They require verified 010 and the purchase keys. Stock history returns the purchase kinds and purchaseId. No wire shape change.
   - date: "2026-12-27"
     version: 1.5.0-draft
     changes: Prompt 047. Ten supplier operations implemented locally. They require verified 010 and independent purchase keys. SupplierReview gains the required expiresAt, as in CustomerReview. Supplier transactions stay planned until bills and payments exist.
@@ -1737,7 +1740,7 @@ paths:
       tags: [Suppliers]
       summary: "Bills, cancellations, payments and reversals for one supplier, newest business date first. from and to are inclusive."
       x-frd: PU-11
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "suppliers:read and purchases:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -3035,7 +3038,7 @@ paths:
       tags: [Purchases]
       summary: "List bills by bill date, newest first. owed and overdue list only bills with an amount outstanding. billNumber matches the start of the normalized number and orders by that number instead."
       x-frd: PU-02/09/11
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -3066,7 +3069,7 @@ paths:
       tags: [Purchases]
       summary: "Save a new draft bill. No stock or amount owed changes."
       x-frd: PU-02/12
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -3101,7 +3104,7 @@ paths:
       tags: [Purchases]
       summary: "Resolve a prior purchase command for this actor and tenant. 404 is unconfirmed and never authorizes a fresh command."
       x-frd: PU-12
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:read and purchases:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -3128,7 +3131,7 @@ paths:
       tags: [Purchases]
       summary: "One bill with calculated lines and totals. A posted bill shows its stored snapshot and balance."
       x-frd: PU-02/06/07/09
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -3154,7 +3157,7 @@ paths:
       tags: [Purchases]
       summary: "Replace the content of a draft. Posted and cancelled bills are refused."
       x-frd: PU-02
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -3190,7 +3193,7 @@ paths:
       tags: [Purchases]
       summary: "Delete a draft permanently. Replaces the earlier DELETE draft."
       x-frd: PU-02
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:write. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -3226,7 +3229,7 @@ paths:
       tags: [Purchases]
       summary: "Calculate a draft against current supplier, product and stock facts. Lists every problem and the acknowledgements that posting requires. Writes nothing."
       x-frd: PU-03/04/05/06/07/08
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:read and purchases:post. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -3253,7 +3256,7 @@ paths:
       tags: [Purchases]
       summary: "Post a reviewed draft. Bill, stock, amount owed, activity and receipt commit together or not at all."
       x-frd: PU-03/04/05/06/07/08/12/13
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:post. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -3289,7 +3292,7 @@ paths:
       tags: [Purchases]
       summary: "Calculate the effect of cancelling a posted bill, including any stock value difference. Writes nothing."
       x-frd: PU-10
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:read and purchases:post. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -3316,7 +3319,7 @@ paths:
       tags: [Purchases]
       summary: "Cancel a whole posted bill. Refused with active payments or insufficient stock. The bill and its cancellation stay in the history."
       x-frd: PU-10/12/13
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:post. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -3352,7 +3355,7 @@ paths:
       tags: [Purchases]
       summary: "Payments and reversals of one bill, newest first."
       x-frd: PU-09
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:read. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "Read only."
@@ -3380,7 +3383,7 @@ paths:
       tags: [Purchases]
       summary: "Record a full or part payment against one posted bill. Never more than the amount outstanding."
       x-frd: PU-09/12
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:post. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -3416,7 +3419,7 @@ paths:
       tags: [Purchases]
       summary: "Reverse one payment once, in full, with a reason."
       x-frd: PU-09/12
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: [{"bearerAuth":[]}]
       x-policy: "purchases:post. Completed onboarding and current membership and outlet required. Reject foreign Origin and client scope."
       x-idempotency: "One key per command. Replay returns the original receipt and status. Resolve uncertain results by receipt key."
@@ -3821,7 +3824,7 @@ paths:
       x-idempotency: "Read only."
       parameters:
         - {"name":"productId","in":"query","required":false,"schema":{"$ref":"#/components/schemas/Id"}}
-        - {"name":"kind","in":"query","required":false,"schema":{"type":"string","enum":["opening","adjustment","purchase","purchaseCancellation"]},"description":"purchase and purchaseCancellation are planned for v0.7.0."}
+        - {"name":"kind","in":"query","required":false,"schema":{"type":"string","enum":["opening","adjustment","purchase","purchaseCancellation"]},"description":"purchase and purchaseCancellation come from supplier bills."}
         - {"name":"from","in":"query","required":false,"schema":{"$ref":"#/components/schemas/BusinessDate"}}
         - {"name":"to","in":"query","required":false,"schema":{"$ref":"#/components/schemas/BusinessDate"}}
         - {"name":"limit","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":100,"default":25}}
@@ -7158,7 +7161,7 @@ components:
         actorId: {"$ref":"#/components/schemas/Id"}
         createdAt: {"$ref":"#/components/schemas/Timestamp"}
       required: ["id","productId","sku","name","unit","kind","businessDate","sequence","deltaQuantity","deltaValue","unitCost","quantityAfter","valueAfter","actorId","createdAt"]
-      description: "SKU and name are the current product values. reason is present only for an adjustment. purchaseId and the purchase kinds are planned for v0.7.0."
+      description: "SKU and name are the current product values. reason is present only for an adjustment. purchaseId is present only for the two purchase kinds."
     StockMovementPage:
       type: "object"
       additionalProperties: false

@@ -152,6 +152,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
       productRead: {limit:600,ttl:60000},productWrite:{limit:120,ttl:60000},
       inventoryRead: {limit:600,ttl:60000},inventoryWrite:{limit:120,ttl:60000},
       supplierRead: {limit:600,ttl:60000},supplierWrite:{limit:120,ttl:60000},
+      purchaseRead: {limit:600,ttl:60000},purchaseWrite:{limit:120,ttl:60000},
       mediaOwner: { limit: 5, ttl: 60000 }, mediaIp: { limit: 10, ttl: 60000 },
       settingsFamily: { limit: 5, ttl: 900000 }, settingsOwner: { limit: 5, ttl: 900000 },
       settingsIp: { limit: 20, ttl: 900000 },
