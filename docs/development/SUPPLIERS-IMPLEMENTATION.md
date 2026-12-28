@@ -26,7 +26,7 @@ Set PURCHASES_ACTIVE_KID, PURCHASES_RECEIPT_KEYRING, PURCHASES_CURSOR_KEY and PU
 |---|---|---|---|---|---|---|---|---|
 | 010 | 28 | 1 | 29 | 86 | 115 | 21 | 7 | 10 |
 
-The 010 checksum is `9f7c6a60259f1072ba2e80da44bacbe8f8c3cfee99bfef6840a9882524738244`. It can change until 050 begins.
+The 010 checksum is `9f7c6a60259f1072ba2e80da44bacbe8f8c3cfee99bfef6840a9882524738244`. It is frozen since 050 began on 28 December 2026 IST.
 
 The tests cover fresh and populated 009 databases, a row in each checked collection, interruption at every boundary, two runners, drift, a repeated run, an invented 011 and malformed rows of every new kind. Existing stock data stayed unchanged.
 
