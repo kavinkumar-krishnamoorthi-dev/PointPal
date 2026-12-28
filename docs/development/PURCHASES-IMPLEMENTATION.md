@@ -1,6 +1,6 @@
 # PointPal Suppliers and Purchases implementation tracker
 
-29 December 2026 IST · Prompt 050 · Integration checks passed, accepted by the owner
+29 December 2026 IST · Prompt 051 · Local Atlas preparation complete, Atlas and release not started
 
 Baseline `main` at `d8f59c7`. Local branch `feature/suppliers-purchases`.
 
@@ -14,7 +14,7 @@ Baseline `main` at `d8f59c7`. Local branch `feature/suppliers-purchases`.
 | 048 | Complete locally. Owner accepted on 28 December 2026 IST | [Backend record](PURCHASES-BACKEND-IMPLEMENTATION.md). Fourteen operations and 010 reconciliation. 544 backend tests pass. A 100-line bill posts in 184 ms at the 95th percentile |
 | 049 | Complete locally. Owner accepted on 28 December 2026 IST | [Screens record](PURCHASES-FRONTEND-IMPLEMENTATION.md). Purchase and supplier transaction screens pass on three browsers |
 | 050 | Automated checks passed. Owner accepted on 29 December 2026 IST | [Validation record](PURCHASES-INTEGRATION-VALIDATION.md), [owner trial](PURCHASES-MANUAL-UAT.md) |
-| 051 | Not started | 010 applied to Atlas and verified. Release separately authorized |
+| 051 | Local preparation complete. [Runbook](ATLAS-UPGRADE-010-RUNBOOK.md) and [release checklist](PURCHASES-RELEASE-READINESS.md) ready. Atlas and release need separate approval | 010 applied to Atlas and verified. Release separately authorized |
 
 ## Delivery trace
 

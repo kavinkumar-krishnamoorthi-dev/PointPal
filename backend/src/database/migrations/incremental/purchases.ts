@@ -6,17 +6,18 @@ import { ensure } from '../../atlas/guards';
 import { canonicalSupplier } from '../../supplier-schema';
 import { holder, inventoryData, sourceKey, stock, stockQuantity, StockSources, stockValue } from './inventory';
 import { inventoryValidators } from './inventory-validators';
-import { migrationId, purchaseManifest } from './purchase-manifest';
+import { migrationId, operations, purchaseManifest } from './purchase-manifest';
 import { purchaseValidators } from './purchase-validators';
 import type { Checkpoint } from './run';
 import { runSuccessor } from './successor';
-import { Command, Evidence, Mode } from './target';
+import { Command, Evidence, Mode, parseAtlasSuccessor, successorGrants } from './target';
 
 const documents=['purchases','supplierPayments','purchaseReturns','documentBalances'];
 const rules={...inventoryValidators,...purchaseValidators};
-// The Atlas target is added only by the separately approved release stage.
+const atlasGrants=successorGrants(operations,['customers','products',...stock,'suppliers',...documents]);
 export const targets010=(argv:string[])=>argv[0]==='--local-047'||(argv[0]==='--atlas-sandbox'&&argv[3]==='--to='+migrationId);
 export function parse010(argv:string[],env:NodeJS.ProcessEnv):Command {
+  if(argv[0]==='--atlas-sandbox') return parseAtlasSuccessor(argv,env,'009',migrationId,atlasGrants);
   const [scope,mode,base,target,confirm,recovery]=argv;
   ensure(env.NODE_ENV==='test' && scope==='--local-047' && base==='--from=009' && target==='--to='+migrationId
     && ['status','preflight','dry-run','verify','apply'].includes(mode),'local-010-only');

@@ -32,7 +32,7 @@ Inventory operations require completed **009-inventory-expand** and the three in
 
 ### Supplier and purchase prerequisites
 
-Supplier and purchase operations require completed **010-purchases-expand** and the four independent PURCHASES_ settings in `backend/.env.example`. The 010 runner accepts isolated local test databases only and is not applied to Atlas. On 009, or without the keys, supplier and purchase operations return HTTP 503 and other modules keep working. See the [supplier guide](docs/development/SUPPLIERS-IMPLEMENTATION.md) and [purchase backend guide](docs/development/PURCHASES-BACKEND-IMPLEMENTATION.md).
+Supplier and purchase operations require completed **010-purchases-expand** and the four independent PURCHASES_ settings in `backend/.env.example`. The 010 runner accepts isolated local test databases and, with owner approval, the pinned Atlas Sandbox. It is [not applied there yet](docs/development/ATLAS-UPGRADE-010-RUNBOOK.md). On 009, or without the keys, supplier and purchase operations return HTTP 503 and other modules keep working. See the [supplier guide](docs/development/SUPPLIERS-IMPLEMENTATION.md) and [purchase backend guide](docs/development/PURCHASES-BACKEND-IMPLEMENTATION.md).
 
 ## Windows setup (PowerShell)
 

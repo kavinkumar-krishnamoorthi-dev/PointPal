@@ -2,7 +2,7 @@
 
 27 December 2026 IST · Prompt 046 · Identifier `010-purchases-expand` · [DDD §17](../DDD.md#17-suppliers-and-purchases)
 
-Implemented and tested on isolated local databases in Prompt 047. Not applied to Atlas.
+Implemented and tested on isolated local databases in Prompt 047. Not applied to Atlas. See the [upgrade runbook](ATLAS-UPGRADE-010-RUNBOOK.md).
 
 ## 1. Entry and compatibility
 
@@ -89,3 +89,5 @@ The owner asked on 25 December 2026 for every database change to be made in Atla
 27 December 2026 IST · Prompt 047 · Implemented locally as designed. Until 048 adds the reconciliation of bills, balances and payments, verification stops if any of those rows exist.
 
 28 December 2026 IST · Prompt 048 · Verification now reconciles bills, balances, payments, stock and history. No rule, index or checksum changed. See the [backend record](PURCHASES-BACKEND-IMPLEMENTATION.md).
+
+29 December 2026 IST · Prompt 051 · The runner accepts the pinned Atlas Sandbox for 010. Tested locally only. No rule, index or checksum changed.

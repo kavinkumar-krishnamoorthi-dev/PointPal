@@ -1,5 +1,9 @@
 # Validation
 
+## Prompt 051 local Atlas preparation
+
+29 December 2026 IST · The runner accepts the Atlas Sandbox for migration 010, tested on local synthetic data only. 210 migration, inventory and purchase tests and 131 unit tests passed, two after a setup correction. No Atlas access. See the [runbook](development/ATLAS-UPGRADE-010-RUNBOOK.md#local-evidence).
+
 ## Prompt 044 Atlas upgrade and release candidate
 
 27 December 2026 IST · Migration 009 applied to the Atlas Sandbox and verified. See the [execution record](development/ATLAS-UPGRADE-009-RUNBOOK.md) and the [v0.6.0 candidate checks](development/INVENTORY-RELEASE-READINESS.md#release-candidate-verification).
