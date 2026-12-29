@@ -1,5 +1,6 @@
 import { CustomerDefaults } from './customer-defaults.service';
 import { ProductTax } from './product-tax.service';
+import { ShopDetails } from './shop-details.service';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../database/database.module';
 import { AuthModule } from '../auth/auth.module';
@@ -27,8 +28,8 @@ import { InvoiceService } from './invoice.service';
 @Module({
   imports:[AuthModule, DatabaseModule],
   controllers:[SettingsController],
-  exports:[CustomerDefaults, ProductTax],
-  providers:[CustomerDefaults, ProductTax, SettingsRepository, SettingsQueryService, SettingsMutationService, SettingsVerificationService,
+  exports:[CustomerDefaults, ProductTax, ShopDetails],
+  providers:[CustomerDefaults, ProductTax, ShopDetails, SettingsRepository, SettingsQueryService, SettingsMutationService, SettingsVerificationService,
     SettingsAuditService, ReceiptService, ProfileService, OutletService, FinancialService, RegistrationService,
     NumberingService, TaxRateService, AssetService, AssetRepository, Decoder,
     PaymentCrypto, PaymentService, InvoiceService,

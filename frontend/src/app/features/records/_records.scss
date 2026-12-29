@@ -73,3 +73,10 @@
     .initial {display:none}
   }
 }
+@mixin sections {
+  .sections {display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;
+    a,button {display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:22px; font-weight:600; text-decoration:none; border:1px solid var(--pp-border)}
+    button {background:var(--pp-surface); color:#1b51bb; cursor:pointer}
+    .current {background:var(--pp-primary); color:white}
+  }
+}

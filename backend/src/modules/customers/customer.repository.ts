@@ -22,10 +22,6 @@ export type Scope={
 };
 export const identity=(s:Scope)=>[s.actor.tenantId,s.actor.userId];
 export const profileOf=(row:Row)=>Object.fromEntries(fields.filter(k=>row[k]!==undefined).map(k=>[k,row[k]])) as Profile;
-export function hints(row:Pick<Row,'phoneKey'|'gstin'>) {
-  return {...(row.phoneKey?{phoneHint:'••••'+row.phoneKey.slice(-4)}:{}),
-    ...(row.gstin?{gstinHint:'••••'+row.gstin.slice(-4)}:{})};
-}
 const projection=Object.fromEntries([...fields,'tenantId','version','active','createdAt','updatedAt',
   'archivedAt','nameKey','phoneKey','emailKey'].map(k=>[k,1]));
 

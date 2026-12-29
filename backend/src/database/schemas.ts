@@ -1,6 +1,8 @@
 import { Schema } from "mongoose";
 import { extendCustomerSchema } from './customer-schema';
 import { extendProductSchema } from './product-schema';
+import { extendSupplierSchema } from './supplier-schema';
+import { extendPurchaseSchemas } from './purchase-schema';
 import { extendBusinessSchemas } from './business-settings';
 // Structural models only. Service-level invariants and migration verification remain mandatory.
 const AddressSchema = new Schema({line1: {type: String, required: true},line2: {type: String, required: false},city: {type: String, required: true},stateCode: {type: String, required: true},postalCode: {type: String, required: false},country: {type: String, required: true}},{_id:false,versionKey:false,strict:"throw"});
@@ -143,7 +145,7 @@ schemas.purchases = new Schema({
   fiscalYear: {type: String, required: true},
   businessDate: {type: String, required: true},
   dueDate: {type: String, required: false},
-  status: {type:String,enum:["draft", "posted"], required: true},
+  status: {type:String,enum:["draft", "posted", "cancelled"], required: true},
   supplier: {type: PartySchema, required: false},
   buyer: {type: PartySchema, required: false},
   placeOfSupply: {type: String, required: false},
@@ -255,7 +257,7 @@ schemas.stockMovements = new Schema({
   sourceType: {type: String, required: true},
   sourceId: {type: Schema.Types.ObjectId, required: true},
   sourceLineId: {type: String, required: true},
-  kind: {type:String,enum:["opening", "purchase", "sale", "salesReturn", "purchaseReturn", "adjustment"], required: true},
+  kind: {type:String,enum:["opening", "purchase", "sale", "salesReturn", "purchaseReturn", "purchaseCancellation", "adjustment"], required: true},
   businessDate: {type: String, required: true},
   sequence: {type: Number, required: true},
   deltaQty: {type: Schema.Types.Decimal128, required: true},
@@ -443,5 +445,7 @@ schemas.outbox.index({eventType: 1, status: 1, nextAttemptAt: 1});
 schemas.outbox.index({eventType: 1, status: 1, leaseUntil: 1});
 extendBusinessSchemas(schemas);
 extendCustomerSchema(schemas.customers);
+extendSupplierSchema(schemas.suppliers);
+extendPurchaseSchemas(schemas);
 extendProductSchema(schemas.products);
 schemas.outbox.index({eventType: 1, deliverySecretExpiresAt: 1});

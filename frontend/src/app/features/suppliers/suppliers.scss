@@ -1,0 +1,2 @@
+@use '../records/records' as *;
+pp-suppliers { @include records; }

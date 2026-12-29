@@ -108,6 +108,15 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     independent.push(...inventoryReceipts.keys.values(),inventory.cursor);
     if(new Set(independent.map(k=>k.toString('hex'))).size!==independent.length) throw new Error('Invalid inventory key reuse');
   }
+  const purchaseReceipts=readKeyRing('purchase receipt',env.PURCHASES_ACTIVE_KID,env.PURCHASES_RECEIPT_KEYRING,independent);
+  const purchases=purchaseReceipts || env.PURCHASES_CURSOR_KEY || env.PURCHASES_REVIEW_KEY ? {
+    receipts:purchaseReceipts!,cursor:secret('PURCHASES_CURSOR_KEY'),review:secret('PURCHASES_REVIEW_KEY'),
+  } : undefined;
+  if(purchases) {
+    if(!purchaseReceipts) throw new Error('Invalid purchase receipt configuration');
+    independent.push(...purchaseReceipts.keys.values(),purchases.cursor,purchases.review);
+    if(new Set(independent.map(k=>k.toString('hex'))).size!==independent.length) throw new Error('Invalid purchase key reuse');
+  }
   const rate = (name: string, limit: number, windowSeconds: number) => ({
     limit: integer(`RATE_${name}_LIMIT`, limit),
     ttl: integer(`RATE_${name}_WINDOW_SECONDS`, windowSeconds, 1, 86400) * 1000,
@@ -130,7 +139,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     environment, host, port: integer('PORT', 3000, 1, 65535), mongoUri, trustedOrigin, frontendUrl, logLevel, local,
     jwt: { key: jwtKey, issuer: required('JWT_ISSUER'), audience: required('JWT_AUDIENCE'), seconds: 600 },
     outboxKey, settings,
-    customers, products, inventory, paymentKeys:paymentKeys(env,independent),
+    customers, products, inventory, purchases, paymentKeys:paymentKeys(env,independent),
     mediaRoot: environment === 'production' ? undefined : env.POINTPAL_MEDIA_ROOT,
     lifetimes: { refresh: 14 * 86400, verification: 86400, reset: 900 },
     cookie: { name: 'pointpal_refresh', path: '/api/v1/auth', httpOnly: true, sameSite: 'lax' as const, secure: !local },
@@ -142,6 +151,8 @@ export function readConfig(env: NodeJS.ProcessEnv) {
       customerRead: {limit:600,ttl:60000},customerWrite:{limit:120,ttl:60000},
       productRead: {limit:600,ttl:60000},productWrite:{limit:120,ttl:60000},
       inventoryRead: {limit:600,ttl:60000},inventoryWrite:{limit:120,ttl:60000},
+      supplierRead: {limit:600,ttl:60000},supplierWrite:{limit:120,ttl:60000},
+      purchaseRead: {limit:600,ttl:60000},purchaseWrite:{limit:120,ttl:60000},
       mediaOwner: { limit: 5, ttl: 60000 }, mediaIp: { limit: 10, ttl: 60000 },
       settingsFamily: { limit: 5, ttl: 900000 }, settingsOwner: { limit: 5, ttl: 900000 },
       settingsIp: { limit: 20, ttl: 900000 },

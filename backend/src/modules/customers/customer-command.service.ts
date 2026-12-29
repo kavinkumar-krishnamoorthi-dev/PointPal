@@ -2,32 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { isDeepStrictEqual } from 'node:util';
 import { mongo, Types } from 'mongoose';
 import { DatabaseUnavailable } from '../../common/failure-diagnostics';
+import { duplicates, order } from '../../common/party';
 import { CustomerConflict } from '../../common/http';
-import { Actor, CustomerRepository, hints, identity, profileOf, Row, Scope } from './customer.repository';
+import { Actor, CustomerRepository, identity, profileOf, Row, Scope } from './customer.repository';
 import { Command, comparisons, derived, fields, merged, Profile, writable } from './customer.dto';
 import { confirmation, confirmed, digest, same } from './customer-security';
 import { receipt, receiptOf } from './customer-query.service';
 
-const order=Object.keys(comparisons) as (keyof typeof comparisons)[];
-async function matches(s:Scope,p:Profile,current?:Row) {
-  const values={...p,...derived(p)};
-  const candidates=new Map<string,Row>();
-  for(const field of order) {
-    const indexed=comparisons[field],value=values[indexed];
-    if(!value) continue;
-    for(const active of [true,false]) {
-      const filter={tenantId:s.tenantId,active,[indexed]:value,...(current?{_id:{$ne:current._id}}:{})};
-      const rows=await s.db.collection<Row>('customers').find(filter,{session:s.session,hint:'cm007_'+(field==='name'?'browse':field),
-        projection:{nameKey:1,name:1,phoneKey:1,emailKey:1,gstin:1,active:1,version:1}})
-        .sort({_id:1}).limit(11).toArray();
-      for(const row of rows) candidates.set(String(row._id),row);
-    }
-  }
-  return [...candidates].map(([id,row])=>{
-    const hit=order.filter(k=>values[comparisons[k]] && values[comparisons[k]]===row[comparisons[k]]);
-    return {id,version:row.version,name:row.name,active:row.active,fields:hit,...hints(row)};
-  }).sort((a,b)=>order.indexOf(a.fields[0])-order.indexOf(b.fields[0])||a.id.localeCompare(b.id));
-}
+const directoryOf={collection:'customers',prefix:'cm007_'};
 
 // Keep the same canonical method and target for review, commit and receipt replay.
 function intent(cmd:Command) {
@@ -61,7 +43,7 @@ export class CustomerCommandService {
     const keys=derived(next);
     const check=cmd.operation!=='archive' && (cmd.operation!=='update'||!current||
       order.some(k=>({...next,...keys})[comparisons[k]]!==current[comparisons[k]]));
-    const all=check?await matches(s,next,current):[];
+    const all=check?await duplicates(s,directoryOf,next,current?._id):[];
     const top=all.slice(0,10);
     const level=top.length?(top[0].fields.includes('gstin')?'strong':'warning'):'none';
     const review={level,more:all.length>10,matches:top.map(({version,...candidate})=>candidate)};

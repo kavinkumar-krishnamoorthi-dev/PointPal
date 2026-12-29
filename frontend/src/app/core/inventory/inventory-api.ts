@@ -21,14 +21,15 @@ export type StockEntry = {
 };
 type Holding = { quantity:string; averageCost:string; value:string };
 export type StockReview = { version:number; before?:Holding; change:{quantity:string; value:string; unitCost:string}; after:Holding; required:Acknowledgement[] };
+export type MovementKind = 'opening'|'adjustment'|'purchase'|'purchaseCancellation';
 export type Movement = {
-  id:string; productId:string; sku:string; name:string; unit:Unit; kind:'opening'|'adjustment'; businessDate:string; sequence:number;
+  id:string; productId:string; sku:string; name:string; unit:Unit; kind:MovementKind; purchaseId?:string; businessDate:string; sequence:number;
   deltaQuantity:string; deltaValue:string; unitCost:string; quantityAfter:string; valueAfter:string; reason?:Reason; note?:string;
   actorId:string; createdAt:string;
 };
 export type StockReceipt = { kind:'stock'; resultId:string; productId:string; sequence:number };
 export type StockQuery = { mode:'name'|'sku'|'barcode'; term:string; category:string; stock:'all'|'inStock'|'zero'|'notRecorded' };
-export type HistoryQuery = { kind:''|'opening'|'adjustment'; from:string; to:string };
+export type HistoryQuery = { kind:''|MovementKind; from:string; to:string };
 
 @Injectable({ providedIn:'root' })
 export class InventoryApi {

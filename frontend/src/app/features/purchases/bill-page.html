@@ -1,0 +1,90 @@
+<a class="back" routerLink="/purchases">‹ Purchases</a>
+<header class="cm-title">
+  <div><h1 tabindex="-1" data-route-heading>{{bill?'Bill '+bill.billNumber:'Purchase bill'}}</h1>
+    @if (bill; as b) { <p><a [routerLink]="['/suppliers',b.supplierId]">{{b.supplierName}}</a>
+      <span class="badge" [class.archived]="b.status!=='posted'" [class.late]="b.balance?.overdue">{{statusText({status:b.status,state:b.balance?.state,overdue:b.balance?.overdue})}}</span></p> }</div>
+  @if (bill; as b) {
+    <div class="actions">
+      @if (b.status==='draft') {
+        <button mat-button type="button" data-command (click)="discard()" [disabled]="locked">Discard draft</button>
+        <a mat-stroked-button [routerLink]="['/purchases',id,'edit']">Edit draft</a>
+        <a mat-flat-button [routerLink]="['/purchases',id,'review']">Review and post</a>
+      } @else if (b.status==='posted') {
+        <button mat-stroked-button type="button" (click)="startCancel()" [disabled]="locked">Cancel bill</button>
+        @if (canPay) { <button mat-flat-button type="button" (click)="startPayment()" [disabled]="locked">Record payment</button> }
+      }
+    </div>
+  }
+</header>
+<command-notice [page]="this" [count]="count"/>
+@if (bill; as b) {
+  @if (panel) {
+    <form class="cm-panel" [formGroup]="form" (ngSubmit)="submit()" autocomplete="off" novalidate [attr.aria-busy]="!!busy">
+      <h2 tabindex="-1" data-panel-heading>{{panel==='pay'?'Record payment':panel==='reverse'?'Reverse payment':'Cancel bill'}}</h2>
+      @if (panel==='pay') { <p>You owe {{rupees(b.balance!.outstandingMinor)}} on this bill. A saved payment can only be corrected by reversing it.</p> }
+      @if (panel==='reverse') { <p>This reverses the whole {{methodNames[payment!.method]}} payment of {{rupees(payment!.amountMinor)}} from {{dateText(payment!.date)}}. Both entries stay in the history.</p> }
+      @if (panel==='cancel') {
+        <p>This removes the stock and the amount owed. The bill stays in your history as cancelled. This can’t be undone.</p>
+        @if (difference) { <p class="notice warning">{{difference}}</p> }
+        @if (claimed) { <p class="notice warning">Ask your tax adviser if you already claimed GST on this bill.</p> }
+      }
+      <fieldset [disabled]="locked"><div class="grid">
+        @if (panel==='pay') {
+          <div><cm-field [group]="form" field="amount" label="Amount (₹)" inputmode="decimal" [required]="true" [error]="errors['amount']"/>
+            <button mat-button type="button" (click)="payAll()">Pay the full amount</button></div>
+          <cm-field [group]="form" field="method" label="Paid by" [choices]="methods" [required]="true" [error]="errors['method']"/>
+        }
+        <cm-field [group]="form" field="date" [label]="panel==='pay'?'Payment date':panel==='reverse'?'Reversal date':'Cancellation date'" type="date" [required]="true" [error]="errors['date']"
+          [hint]="'From '+dateText(earliest)+' to today.'"/>
+        @if (panel==='pay') { <cm-field [group]="form" field="reference" label="Reference" [error]="errors['reference']" hint="Optional, such as a UPI or cheque number."/> }
+        @else { <cm-field [group]="form" field="reason" label="Reason" [required]="true" [error]="errors['reason']"/> }
+      </div>
+      <div class="actions"><button type="submit" data-command mat-flat-button>{{panel==='pay'?'Save payment':panel==='reverse'?'Reverse this payment':'Cancel this bill'}}</button>
+        <button type="button" mat-button (click)="dismiss()">{{panel==='cancel'?'Keep bill':'Close'}}</button></div></fieldset>
+    </form>
+  }
+  @if (b.status==='draft') { <p class="notice warning">This is a draft. It has not changed your stock or the amount you owe. While it exists, you can’t change your GST registration.</p> }
+  @if (b.cancellation; as c) {
+    <section class="cm-panel"><h2>Cancelled</h2>
+      <dl class="grid"><div><dt>Date</dt><dd>{{dateText(c.date)}}</dd></div><div><dt>Reason</dt><dd>{{c.reason}}</dd></div>
+        <div><dt>Stock value difference</dt><dd>{{signedValue(c.valuationDifference)}}</dd></div>
+        <div><dt>Recorded</dt><dd>{{c.actorId===user?'You':'User '+c.actorId}} · {{time.format(parse(c.createdAt))}} IST</dd></div></dl></section>
+  }
+  @if (b.balance; as o) {
+    <section class="cm-panel"><h2>Amount you owe</h2>
+      <dl class="grid"><div><dt>Still owed</dt><dd>{{rupees(o.outstandingMinor)}}</dd></div><div><dt>Paid</dt><dd>{{rupees(o.paidMinor)}}</dd></div>
+        <div><dt>Bill total</dt><dd>{{rupees(o.totalMinor)}}</dd></div>
+        <div><dt>Payment due date</dt><dd>{{b.dueDate?dateText(b.dueDate):'Not set'}}</dd></div></dl></section>
+  }
+  <section class="cm-panel"><h2>Bill details</h2>
+    <dl class="grid"><div><dt>Bill date</dt><dd>{{dateText(b.billDate)}}</dd></div><div><dt>Goods received date</dt><dd>{{dateText(b.receivedDate)}}</dd></div>
+      <div><dt>Prices on this bill</dt><dd>{{b.priceMode==='inclusive'?'With GST included':'Without GST'}}</dd></div>
+      @if (b.postedAt) { <div><dt>Posted</dt><dd>{{time.format(parse(b.postedAt))}} IST</dd></div> } @else { <div><dt>Payment due date</dt><dd>{{b.dueDate?dateText(b.dueDate):'Not set'}}</dd></div> }
+      @if (b.placeOfSupply) { <div><dt>Place of supply</dt><dd>{{states[b.placeOfSupply]}}</dd></div> }
+      @for (party of [{label:'Supplier when posted',value:b.supplier},{label:'Your business when posted',value:b.buyer}];track party.label) {
+        @if (party.value; as p) { <div class="wide"><dt>{{party.label}}</dt><dd>{{p.legalName}} · {{registrations[p.registrationType]}} @if(p.gstin){· GSTIN {{p.gstin}}}
+          @if (p.address) { <small>{{addressText(p.address)}}</small> }</dd></div> }
+      }</dl></section>
+  <section class="cm-panel"><h2>Products and services</h2><bill-lines [lines]="b.lines"/></section>
+  @if (b.totals; as t) { <section class="cm-panel"><h2>Bill total</h2><bill-totals [totals]="t"/></section> }
+  @if (b.status!=='draft') {
+    <section class="cm-panel results" [attr.aria-busy]="pager.busy"><div class="cm-title"><h2>Payments</h2><span role="status">{{pager.busy?'Loading payments…':''}}</span></div>
+      @if (pager.error) { <div class="notice error" role="alert" tabindex="-1">{{pager.error}} <button mat-button type="button" (click)="pager.expired?pager.move(0):pager.load()">{{pager.expired?'First page':'Retry'}}</button></div> }
+      @else if (pager.items.length) {
+        <table aria-label="Payments"><thead><tr><th scope="col">Entry</th><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Details</th><th scope="col">Recorded</th><th scope="col">Action</th></tr></thead>
+          <tbody>@for (p of pager.items;track p.id) {
+            <tr><td>{{p.kind==='payment'?'Payment':'Reversal'}} @if(p.reversed){<span class="badge archived">Reversed</span>}</td>
+              <td data-label="Date">{{dateText(p.date)}}</td><td data-label="Amount">{{rupees(p.kind==='payment'?p.amountMinor:'-'+p.amountMinor)}}</td>
+              <td data-label="Details">{{methodNames[p.method]}} @if(p.reference){<small>{{p.reference}}</small>} @if(p.reason){<small>{{p.reason}}</small>}</td>
+              <td data-label="Recorded">{{p.actorId===user?'You':'User '+p.actorId}} <small>{{time.format(parse(p.createdAt))}} IST</small></td>
+              <td>@if (p.kind==='payment' && !p.reversed && b.status==='posted') { <button mat-stroked-button type="button" (click)="startReversal(p)" [disabled]="locked"
+                [attr.aria-label]="'Reverse payment of '+rupees(p.amountMinor)+' from '+dateText(p.date)">Reverse</button> }</td></tr>
+          }</tbody></table>
+        @if (pager.next || pager.pages.length) {
+          <div class="actions pager"><button mat-stroked-button type="button" [disabled]="pager.busy || !pager.pages.length" (click)="pager.move(-1)">Previous</button>
+            <span role="status">Page {{pager.pages.length+1}}</span><button mat-stroked-button type="button" [disabled]="pager.busy || !pager.next" (click)="pager.move(1)">Next</button></div>
+        }
+      } @else if (!pager.busy) { <p>No payments recorded.</p> }
+    </section>
+  }
+}

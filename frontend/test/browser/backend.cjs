@@ -20,6 +20,7 @@ async function start() {
   const customers = process.env.POINTPAL_029_ISOLATED === '1';
   const products = process.env.POINTPAL_035_ISOLATED === '1';
   const inventory = process.env.POINTPAL_041_ISOLATED === '1';
+  const purchases = process.env.POINTPAL_047_ISOLATED === '1';
   const secret = () => require('node:crypto').randomBytes(32).toString('hex');
   const config = readConfig({ ...process.env, POINTPAL_MEDIA_ROOT: mediaRoot,
     ...(customers ? { CUSTOMER_ACTIVE_KID: 'browser', CUSTOMER_RECEIPT_KEYRING: 'browser=' + secret(),
@@ -28,6 +29,8 @@ async function start() {
       PRODUCT_REVIEW_KEY: secret(), PRODUCT_CURSOR_KEY: secret() } : {}),
     ...(inventory ? { INVENTORY_ACTIVE_KID: 'browser', INVENTORY_RECEIPT_KEYRING: 'browser=' + secret(),
       INVENTORY_CURSOR_KEY: secret() } : {}),
+    ...(purchases ? { PURCHASES_ACTIVE_KID: 'browser', PURCHASES_RECEIPT_KEYRING: 'browser=' + secret(),
+      PURCHASES_REVIEW_KEY: secret(), PURCHASES_CURSOR_KEY: secret() } : {}),
     PAYMENT_ACTIVE_KID: 'browser', PAYMENT_KEYRING: 'browser=' + require('node:crypto').randomBytes(32).toString('hex'),
   });
   const module = await Test.createTestingModule({ imports: [AppModule] })

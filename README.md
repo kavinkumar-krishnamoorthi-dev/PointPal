@@ -1,14 +1,16 @@
-# PointPal — v0.6.0 Inventory
+# PointPal — v0.7.0 Suppliers and Purchases
 
-PointPal provides owner authentication, onboarding, Business Settings, Customer Management, Product Management and Inventory for Indian retail and wholesale businesses. The [v0.6.0 development pre-release](docs/releases/v0.6.0.md) builds on [v0.5.0 Product Management](docs/releases/v0.5.0.md), [v0.4.0 Customer Management](docs/releases/v0.4.0.md), [v0.3.0 Business Settings](docs/releases/v0.3.0.md) and [v0.2.0 authentication and account management](docs/releases/v0.2.0.md). See [validation](docs/development/INVENTORY-INTEGRATION-VALIDATION.md), [owner acceptance](docs/development/INVENTORY-INTEGRATION-VALIDATION.md#owner-acceptance) and [release limitations](docs/development/INVENTORY-RELEASE-READINESS.md). Use synthetic data only.
+PointPal provides owner authentication, onboarding, Business Settings, Customer Management, Product Management, Inventory, Suppliers and Purchases for Indian retail and wholesale businesses. The [v0.7.0 development pre-release](docs/releases/v0.7.0.md) builds on [v0.6.0 Inventory](docs/releases/v0.6.0.md), [v0.5.0 Product Management](docs/releases/v0.5.0.md), [v0.4.0 Customer Management](docs/releases/v0.4.0.md), [v0.3.0 Business Settings](docs/releases/v0.3.0.md) and [v0.2.0 authentication and account management](docs/releases/v0.2.0.md). See [validation](docs/development/PURCHASES-INTEGRATION-VALIDATION.md), [owner acceptance](docs/development/PURCHASES-INTEGRATION-VALIDATION.md#owner-acceptance) and [release limitations](docs/development/PURCHASES-RELEASE-READINESS.md). Use synthetic data only.
 
-Open **Settings** with a verified, onboarded owner to manage the business profile, logo, outlet, registration, tax history, financial defaults, numbering, invoice preferences, signature, payment instructions and business activity. The synthetic preview supports A4 and 80 mm. Invoice posting and physical printing are deferred. The application [version](VERSION) is distinct from the [OpenAPI contract](docs/openapi.yaml) version 1.4.0.
+Open **Settings** with a verified, onboarded owner to manage the business profile, logo, outlet, registration, tax history, financial defaults, numbering, invoice preferences, signature, payment instructions and business activity. The synthetic preview supports A4 and 80 mm. Invoice posting and physical printing are deferred. The application [version](VERSION) is distinct from the [OpenAPI contract](docs/openapi.yaml) version 1.5.0.
 
 Open **Customers** to add, find, edit, archive and restore customers, review possible duplicates and see customer activity.
 
 Open **Products** to add, find, edit, archive and restore goods and services, and see product activity. CSV import is not available yet.
 
-Open **Inventory** to record opening stock, add or remove stock, and see stock value, history and low-stock alerts. The first stock entry permanently locks GST registration for that business. Purchases and sales do not change stock yet.
+Open **Inventory** to record opening stock, add or remove stock, and see stock value, history and low-stock alerts. The first stock entry permanently locks GST registration for that business. Sales do not change stock yet.
+
+Open **Purchases** to enter supplier bills, review and post them, record or reverse payments, and cancel a bill. Posting adds stock and the amount you owe. The first posted bill also permanently locks GST registration. A supplier's **Transactions** page lists its bills and payments. Do not use these bills for tax filing until the specialist review is complete.
 
 ### Business Settings prerequisites
 
@@ -27,6 +29,10 @@ Product operations require completed **008-product-management-expand** and the f
 ### Inventory prerequisites
 
 Inventory operations require completed **009-inventory-expand** and the three independent INVENTORY_ settings in `backend/.env.example`. The 009 runner accepts isolated local test databases and, with owner approval, the pinned Atlas Sandbox, where it was [applied on 27 December 2026](docs/development/ATLAS-UPGRADE-009-RUNBOOK.md). On 008, or without the keys, inventory operations return HTTP 503 and other modules keep working. See the [backend guide](docs/development/INVENTORY-BACKEND-IMPLEMENTATION.md).
+
+### Supplier and purchase prerequisites
+
+Supplier and purchase operations require completed **010-purchases-expand** and the four independent PURCHASES_ settings in `backend/.env.example`. The 010 runner accepts isolated local test databases and, with owner approval, the pinned Atlas Sandbox, where it was [applied on 29 December 2026](docs/development/ATLAS-UPGRADE-010-RUNBOOK.md). On 009, or without the keys, supplier and purchase operations return HTTP 503 and other modules keep working. See the [supplier guide](docs/development/SUPPLIERS-IMPLEMENTATION.md) and [purchase backend guide](docs/development/PURCHASES-BACKEND-IMPLEMENTATION.md).
 
 ## Windows setup (PowerShell)
 

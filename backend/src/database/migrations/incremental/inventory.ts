@@ -9,7 +9,7 @@ import type { Checkpoint } from './run';
 import { runSuccessor } from './successor';
 import { Command, Evidence, Mode, parseAtlasSuccessor, successorGrants } from './target';
 
-const stock=['stockBalances','stockMovements','stockAdjustments'];
+export const stock=['stockBalances','stockMovements','stockAdjustments'];
 const atlasGrants=successorGrants(operations,['customers','products',...stock]);
 export const targets009=(argv:string[])=>argv[0]==='--local-041'||(argv[0]==='--atlas-sandbox'&&argv[3]==='--to='+migrationId);
 export function parse009(argv:string[],env:NodeJS.ProcessEnv):Command {
@@ -23,25 +23,31 @@ export function parse009(argv:string[],env:NodeJS.ProcessEnv):Command {
   return {mode:mode as Mode,target:'local',resume:recovery?.slice(9)};
 }
 
+export type StockSource={holder:string;actorId:string;businessDate:string;kind:string;reason?:string;quantity:bigint;value?:bigint};
+export type StockSources=Map<string,StockSource>;
+export const holder=(r:mongo.Document)=>[r.tenantId,r.outletId,r.productId].join(':');
+export const sourceKey=(type:string,id:unknown,lineId:string,productId:unknown)=>[type,id,lineId,productId].join(':');
+export const stockQuantity=(v:unknown)=>scaled(String(v),quantityPlaces), stockValue=(v:unknown)=>scaled(String(v),valuePlaces);
 // Validators see one row at a time. Rebuild every balance from its complete history here.
-async function checkStock(db:mongo.Db) {
-  const links=new Set<string>(),outlets=new Set<string>(),goods=new Map<string,boolean>(),sources=new Map<string,mongo.Document>();
+// A later migration also passes the entries that its own documents must have caused.
+async function checkStock(db:mongo.Db,sources:StockSources) {
+  const links=new Set<string>(),outlets=new Set<string>(),goods=new Map<string,boolean>();
   for await(const m of db.collection('memberships').find({},{projection:{tenantId:1,userId:1}})) links.add(m.tenantId+':'+m.userId);
   for await(const o of db.collection('outlets').find({},{projection:{tenantId:1}})) outlets.add(o.tenantId+':'+o._id);
   for await(const p of db.collection('products').find({type:'goods'},{projection:{tenantId:1,active:1}})) goods.set(p.tenantId+':'+p._id,p.active);
-  const holder=(r:mongo.Document)=>[r.tenantId,r.outletId,r.productId].join(':');
   const owned=(r:mongo.Document)=>outlets.has(r.tenantId+':'+r.outletId) && goods.has(r.tenantId+':'+r.productId);
   for await(const a of db.collection('stockAdjustments').find()) {
     ensure(owned(a) && links.has(a.tenantId+':'+a.actorId),'stock-reference');
-    sources.set(String(a._id),a);
+    sources.set(sourceKey('stockAdjustment',a._id,'1',a.productId),{holder:holder(a),actorId:String(a.actorId),businessDate:a.businessDate,reason:a.reason,
+      kind:a.kind==='opening'?'opening':'adjustment',quantity:a.kind==='decrease'?-stockQuantity(a.quantity):stockQuantity(a.quantity)});
   }
-  const quantity=(v:unknown)=>scaled(String(v),quantityPlaces), value=(v:unknown)=>scaled(String(v),valuePlaces);
+  const quantity=stockQuantity, value=stockValue;
   const held=new Map<string,{quantity:bigint;value:bigint;sequence:number;date:string}>();
   for await(const m of db.collection('stockMovements').find().sort({tenantId:1,outletId:1,productId:1,sequence:1})) {
-    const key=holder(m), prior=held.get(key)??{quantity:0n,value:0n,sequence:0,date:''}, source=sources.get(String(m.sourceId));
-    ensure(source && sources.delete(String(m.sourceId)) && holder(source)===key && String(source.actorId)===String(m.actorId)
-      && source.businessDate===m.businessDate && source.reason===m.reason && (source.kind==='opening')===(m.kind==='opening')
-      && quantity(source.quantity)===(source.kind==='decrease'?-quantity(m.deltaQty):quantity(m.deltaQty)),'stock-source');
+    const key=holder(m), prior=held.get(key)??{quantity:0n,value:0n,sequence:0,date:''}, id=sourceKey(m.sourceType,m.sourceId,m.sourceLineId,m.productId), source=sources.get(id);
+    ensure(source && sources.delete(id) && source.holder===key && source.actorId===String(m.actorId)
+      && source.businessDate===m.businessDate && source.reason===m.reason && source.kind===m.kind
+      && source.quantity===quantity(m.deltaQty) && (source.value===undefined || source.value===value(m.deltaValue)),'stock-source');
     const next={quantity:prior.quantity+quantity(m.deltaQty),value:prior.value+value(m.deltaValue),sequence:m.sequence,date:m.businessDate};
     ensure(m.sequence===prior.sequence+1 && m.businessDate>=prior.date && next.quantity===quantity(m.quantityAfter)
       && next.value===value(m.valueAfter),'stock-history');
@@ -66,7 +72,8 @@ async function checkStock(db:mongo.Db) {
     ensure(!missing,'stock-history-reference');
   }
 }
-async function data(db:mongo.Db,done:boolean) {
+// A later migration passes its own shared-collection rules.
+export async function inventoryData(db:mongo.Db,done:boolean,validators=inventoryValidators,sources:StockSources=new Map()) {
   // No release has written stock before 009. Never guess the origin of an existing row.
   if(!done) {
     let rows=0;
@@ -75,15 +82,15 @@ async function data(db:mongo.Db,done:boolean) {
     ensure(!await db.collection('auditLogs').findOne({domain:'inventory'}) &&
       !await db.collection('idempotencyKeys').findOne({operation:/^inventory\./}),'premature-stock-writes');
   }
-  const {counts,digest}=await productData(db,true,inventoryValidators);
+  const {counts,digest}=await productData(db,true,validators);
   const hash=createHash('sha256').update(digest);
   for await(const row of db.collection('products').find({},{raw:true}).sort({_id:1})) hash.update(row as unknown as Buffer);
-  if(done) await checkStock(db);
+  if(done) await checkStock(db,sources);
   return {counts,digest:hash.digest('hex')};
 }
 
 export async function runInventory(client:mongo.MongoClient,argv:string[],env:NodeJS.ProcessEnv,
   evidence?:Evidence,checkpoint?:Checkpoint) {
   return runSuccessor(client,parse009(argv,env),{manifest:inventoryManifest,indexes:102,validators:17,
-    data:(db,{done})=>data(db,done)},evidence,checkpoint);
+    data:(db,{done})=>inventoryData(db,done)},evidence,checkpoint);
 }

@@ -1,0 +1,43 @@
+@use '../records/records' as *;
+pp-purchases {
+  @include records(60rem);
+  @include sections;
+  .filters .actions {grid-column:1/-1}
+  th:first-child {width:22%}
+  td {overflow-wrap:anywhere}
+  td small {display:block}
+  .late {background:#fff0f3; color:var(--pp-danger)}
+  .aside {display:inline-flex; align-items:center; min-height:44px; font-size:.92rem}
+  record-picker {position:relative; display:grid; gap:6px; min-width:0}
+  record-picker label {display:block}
+  record-picker ul {position:absolute; top:76px; left:0; right:0; z-index:5; margin:0; padding:4px; list-style:none; max-height:320px; overflow:auto;
+    background:white; border:1px solid var(--pp-border); border-radius:8px; box-shadow:0 8px 24px #18345626}
+  record-picker li {min-height:44px; padding:8px 10px; border-radius:6px; cursor:pointer}
+  record-picker li:is(.active,:hover) {background:#e5eefb}
+  .filters record-picker small:empty {position:absolute}
+  .lines ol {list-style:none; margin:14px 0; padding:0}
+  .lines li[role=group] {border-top:1px solid #e0e6ef; padding:12px 0 16px}
+  .lines .amount {margin-left:auto; font-weight:650}
+  .line {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; align-items:start}
+  .line .product {grid-column:span 2}
+  .total {display:grid; gap:6px; color:var(--pp-primary); font-size:.92rem; font-weight:600}
+  .total output {font-size:1.3rem; color:var(--pp-primary)}
+  .totals {display:grid; gap:8px; max-width:420px; margin-top:14px;
+    div {display:flex; justify-content:space-between; gap:16px}
+    dd {margin:0}
+    .final {border-top:1px solid var(--pp-border); padding-top:8px; font-size:1.1rem}
+  }
+  .problems ul {list-style:none; margin:12px 0 0; padding:0}
+  .problems li {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #e0e6ef; padding:10px 0}
+  .problems li > div {flex:1 1 240px; min-width:0}
+  .problems strong {display:block}
+  section > table,section > bill-lines table {margin-top:14px}
+  @container (max-width: 60rem) {
+    .line {grid-template-columns:repeat(2,minmax(0,1fr))}
+    td small {display:block; margin-left:0}
+  }
+  @container (max-width: 35rem) {
+    .line {grid-template-columns:minmax(0,1fr)}
+    .line .product {grid-column:auto}
+  }
+}

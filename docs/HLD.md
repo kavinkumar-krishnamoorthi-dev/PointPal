@@ -1,5 +1,5 @@
-# PointPal | High-Level Design v1.4.0
-Inventory design over Product Management v1.3.0 and the 6 December 2026 baseline.
+# PointPal | High-Level Design v1.5.0
+Suppliers and Purchases design over Inventory v1.4.0 and the 6 December 2026 baseline.
 
 ## 1. Scope and decisions
 FRD v1.0 approved subject to pending validations. India, INR, retail/wholesale, B2B/B2C, GST/non-GST, returns, no negative stock, weighted average. Single owner/outlet initially; tenant-ready. Angular/TypeScript, NestJS/Node, Mongoose/MongoDB Atlas, AWS, GitHub. Modular monolith, REST /api/v1. No mobile, offline, subscriptions, full accounting or statutory filing in MVP. DDD v1.0 is authoritative for storage; FRD for behavior.
@@ -69,6 +69,8 @@ GST statutory review (composition, cess, reverse charge, HSN, rounding, input cr
 
 ## Revision history
 
+- 2026-12-29 · v1.5.0 finalizes the Suppliers and Purchases amendment for [PointPal v0.7.0](releases/v0.7.0.md). S01–S10 are unchanged from 1.5.0-draft. See the [release gates](development/PURCHASES-RELEASE-READINESS.md).
+- 2026-12-27 · v1.5.0-draft adds the Suppliers and Purchases design for approved decisions S01–S10. See the [design](development/PURCHASES-DESIGN-v0.7.0.md). Nothing is implemented by this revision.
 - 2026-12-27 · v1.4.0 finalizes the Inventory amendment for [PointPal v0.6.0](releases/v0.6.0.md). N01–N08 are unchanged from 1.4.0-draft. See the [release gates](development/INVENTORY-RELEASE-READINESS.md).
 - 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.
 - 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
@@ -224,3 +226,19 @@ CSV files are untrusted input. Process them in memory within strict limits and n
 | Future Purchases and Sales | Post stock through the same internal service inside their own transaction. They never write stock collections directly. |
 
 Alerts are calculated when read and are not stored, so they cannot drift from stock or from the product's level. Use separate inventory keys for receipts and cursors. No new service, queue or email is introduced.
+
+## 12. Suppliers and Purchases
+
+**Revision 27 December 2026 IST · Prompt 046 · 1.4.0 → 1.5.0-draft.** [FRD §13](FRD.md#13-suppliers-and-purchases) defines the behavior.
+
+| Boundary | Ownership and trust |
+|---|---|
+| Angular business shell | Lazy supplier and purchase features using typed API clients and in-memory form state. The server calculates every amount, tax, cost and balance. |
+| SuppliersModule | Owns supplier records, duplicate review and activity. Reads amounts owed through one narrow read-only function that has no dependency on PurchasesModule, so the modules do not form a cycle. |
+| PurchasesModule | Alone writes purchases, supplier payments and purchase balances. Owns drafts, review, posting, payments and cancellation. |
+| Document calculation | Pure functions for line amounts, discount sharing, GST split and round-off. Sales will reuse them. They read no database and no settings. |
+| InventoryModule | Alone writes stock. Its posting service accepts several lines with exact values inside the purchase transaction. |
+| Settings | Its fiscal guard serializes drafts and postings with registration changes and records first financial use. |
+| MongoDB | A posting, payment, reversal or cancellation commits with its balance, stock, audit event and receipt. Availability requires exact [migration 010](development/PURCHASES-MIGRATION-DESIGN.md). |
+
+Overdue is calculated when read and is not stored. Use separate purchase keys for receipts, cursors and supplier review. No new service, queue, email, file storage or payment gateway is introduced.

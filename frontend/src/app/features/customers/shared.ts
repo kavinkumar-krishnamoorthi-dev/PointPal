@@ -1,9 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Customer, CustomerAddress, CustomerEvent, Page, Query } from '../../core/customers/customers-api';
+import { Customer, CustomerEvent, Page, Query } from '../../core/customers/customers-api';
 import { apiProblem } from '../../core/auth/auth-api';
 import { RecordMemory, RecordPager } from '../records/list';
 import { INDIAN_STATES } from '../../core/settings/states';
+import { addressText, types } from '../records/party';
+
+export { types } from '../records/party';
 
 export const labels:Record<CustomerEvent['changedFields'][number],string> = {
   name:'Name', customerKind:'Customer type', registrationType:'GST registration', gstin:'GSTIN',
@@ -11,11 +14,8 @@ export const labels:Record<CustomerEvent['changedFields'][number],string> = {
   shippingAddress:'Shipping address', preferredPriceTier:'Price tier', creditDays:'Credit days',
   notes:'Notes', active:'Status', duplicateOverride:'Duplicate override'
 };
-export const types = {regular:'Regular GST',unregistered:'Unregistered',composition:'Composition'};
 export const tier = {retail:'Retail',wholesale:'Wholesale'};
 export const defaults = ():Query => ({status:'active',registrationType:'',sort:'nameAsc',mode:'name',term:''});
-export const addressText = (a?:CustomerAddress) => a
-  ? [a.line1,a.line2,a.city,INDIAN_STATES[a.stateCode],a.postalCode,'India'].filter(Boolean).join(', ') : '';
 export function describe(row:Customer) {
   return {
     name:row.name, customerKind:row.customerKind==='business'?'Business':row.customerKind?'Individual':'',

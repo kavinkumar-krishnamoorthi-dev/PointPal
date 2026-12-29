@@ -1,5 +1,5 @@
 # PointPal | Detailed Database Design (DDD)
-Version 1.4.0 — Inventory over Product Management v1.3.0
+Version 1.5.0 — Suppliers and Purchases over Inventory v1.4.0
 
 ## 1. Scope and authority
 FRD v1.0 is approved subject to its open validations. This document supersedes the collection sketches in LLD v0.2. India, retail/wholesale, B2B/B2C, returns, no negative stock and weighted average are approved. New collections and technical defaults below are proposals, not separate business approvals. MongoDB Atlas replica set, Mongoose, development only.
@@ -665,6 +665,8 @@ Migration 004 adds optional user passwordRecoveryRequestedAt and passwordChanged
 
 ## Revision history
 
+- 2026-12-29 · v1.5.0 finalizes the Suppliers and Purchases amendment for [PointPal v0.7.0](releases/v0.7.0.md). S01–S10 are unchanged from 1.5.0-draft. See the [release gates](development/PURCHASES-RELEASE-READINESS.md).
+- 2026-12-27 · v1.5.0-draft adds the Suppliers and Purchases design for approved decisions S01–S10. See the [design](development/PURCHASES-DESIGN-v0.7.0.md). Nothing is implemented by this revision.
 - 2026-12-27 · v1.4.0 finalizes the Inventory amendment for [PointPal v0.6.0](releases/v0.6.0.md). N01–N08 are unchanged from 1.4.0-draft. See the [release gates](development/INVENTORY-RELEASE-READINESS.md).
 - 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.
 - 2026-12-25 · v1.3.0 finalizes the Product Management amendment for [PointPal v0.5.0](releases/v0.5.0.md). P01–P08 are unchanged from 1.3.0-draft. CSV import is approved but deferred to a later release. See the [release gates](development/PRODUCT-MANAGEMENT-RELEASE-READINESS.md).
@@ -877,3 +879,82 @@ This makes `reason` optional in §§4.16 and 4.17, because an opening needs none
 | idempotencyKeys · inventory.v1 | resultId is the adjustment ID, with productId, stockSequence and responseCode 201. No TTL. |
 
 Exclude inventory markers from the earlier branches so that a malformed record cannot pass as another type.
+
+## 17. Suppliers and Purchases
+
+**Revision 27 December 2026 IST · Prompt 046 · 1.4.0 → 1.5.0-draft.** This extends §§3, 4.6, 4.9, 4.11, 4.14, 4.16, 4.26, 4.27 and 7. [Migration 010](development/PURCHASES-MIGRATION-DESIGN.md) is implemented and tested on isolated local databases in Prompt 047. It is not applied to Atlas.
+
+Fields are required unless marked ?. Omit absent values and never store null. Decimals are canonical, as in [§15](#15-product-management). Money is a non-negative Int64 unless stated. Validate with strict Mongoose and MongoDB strict/error rules.
+
+### suppliers
+
+| Field | BSON structure and rules |
+|---|---|
+| _id, tenantId | ObjectId, immutable. No outlet. |
+| name, nameKey, phone?, phoneKey?, email?, emailKey?, notes? | As customers in [§14](#14-customer-management). |
+| registrationType, gstin?, stateCode? | regular and composition require GSTIN and matching state. unregistered forbids GSTIN. |
+| address? | Closed §3 Address. Its state matches stateCode when both exist. |
+| paymentDays? | Integer 0–365. |
+| purchaseFence? | Positive safe integer. Internal. Never returned, and not part of the version or activity. |
+| active, archivedAt?, archivedBy?, version, createdAt, updatedAt, createdBy, updatedBy | As customers. Actors are always present, because no older rows exist. |
+
+### purchases
+
+| Field | BSON structure and rules |
+|---|---|
+| _id, tenantId, outletId, supplierId, createdBy, createdAt, updatedAt, version | ObjectIds, UTC dates and positive safe integer. |
+| status | draft, posted or cancelled. Only draft to posted and posted to cancelled. |
+| supplierBillNumber, billNumberNormalized | s 1–50 as typed. Normalized to NFC, upper case and no spaces. |
+| fiscalYear | s such as 2026-27, April to March, from businessDate. |
+| businessDate, receivedDate, dueDate? | d. Bill date, goods received date, and due date on or after the bill date. |
+| priceMode | exclusive or inclusive. |
+| lines | 0–100 for a draft, 1–100 otherwise. lineId is "1" to "100" by position. |
+| billDiscountMinor?, roundOffMinor? | Money, and Int64 from −100 to 100. As entered. |
+| supplier?, buyer?, placeOfSupply?, totals?, postedAt?, postedBy? | Absent on a draft. All required once posted. |
+| cancellation? | {date:d, reason:s 1–200, valuationDifference:signed Decimal128 with six decimals, actorId:id, createdAt:t}. Required exactly when cancelled. |
+
+A draft line holds lineId, productId, quantity, unitPrice, discountMinor? and gst? with treatment, rate? and claimable?. A posted line keeps these and adds sku, name, type, unit, hsnSac?, grossMinor, allocatedDiscountMinor, taxableMinor, tax, totalMinor and, for goods only, inventoryValue. In tax, cessMinor is zero, recoverableMinor is the claimable GST, and categoryId and rateVersionId are absent, because the rate comes from the paper bill. totals.roundingMinor holds the round-off. Posting never changes afterwards, except for status, cancellation, version and updatedAt. attachmentId stays absent.
+
+### supplierPayments
+
+| Field | BSON structure and rules |
+|---|---|
+| _id, tenantId, outletId, purchaseId, supplierId, actorId, createdAt | ObjectIds and UTC date. Append only. |
+| kind | payment or reversal in 010. refund waits for v0.8.0. |
+| amountMinor, method, businessDate | Money above zero, Method, d. |
+| reference? | s 1–100, on payments only. |
+| reversesId?, reason? | Required together on a reversal and absent on a payment. |
+
+### documentBalances
+
+| Field | BSON structure and rules |
+|---|---|
+| _id, tenantId, outletId, sourceId, partyId, createdAt, updatedAt | ObjectIds and UTC dates. partyId is the supplier. |
+| sourceType | purchase in 010. |
+| originalMinor, adjustedMinor, settledMinor, outstandingMinor | Bill total, cancelled amount (zero or the whole total), payments net of reversals, and original − adjusted − settled. |
+| refundedMinor, creditMinor, returnedLines | Zero, zero and an empty array until v0.8.0. |
+| open | b. True exactly when outstandingMinor is above zero. |
+| documentDate, dueDate? | d. Copied from the posted bill and never changed. |
+| lastEventDate, version | d of the latest bill, payment, reversal or cancellation, and positive safe integer. |
+
+### stockMovements
+
+| Kind | Rules |
+|---|---|
+| purchase | sourceType purchase, sourceId the purchase, sourceLineId the line. deltaQty above zero and deltaValue zero or more, equal to the line's inventoryValue. unitCost is value ÷ quantity, rounded. sequence is 1 or more. No reason. |
+| purchaseCancellation | sourceType purchaseCancellation, sourceId the purchase, sourceLineId "1", one row per product. deltaQty below zero and deltaValue zero or less. unitCost is the average before removal. sequence is 2 or more. No reason. |
+
+businessDate is the received date or the cancellation date. The unique sequence index still allows one first entry per product, whether an opening or a purchase.
+
+### Shared collections
+
+| Collection | Change |
+|---|---|
+| auditLogs · suppliers | domain suppliers, targetType supplier, actions supplier.create, supplier.update, supplier.archive, supplier.restore and supplier.duplicateOverride, supplierVersion and changedFields, as customers. |
+| auditLogs · purchases | domain purchases, targetType purchase, actions purchase.create, purchase.update, purchase.discard, purchase.post, purchase.cancel, purchase.payment and purchase.reversal, purchaseVersion, paymentId for the last two, and changedFields exactly ["purchase"]. No bill number, amount, reference or reason. |
+| idempotencyKeys · suppliers.v1 | As customers.v1, with supplierVersion. |
+| idempotencyKeys · purchases.v1 | kind, resultId, purchaseId, purchaseVersion, changed and responseCode 200 or 201. No TTL. |
+
+purchaseVersion is the draft version for draft actions and the balance version otherwise, as in the API receipt.
+
+Exclude the new markers from the earlier branches so that a malformed record cannot pass as another type. The database cannot check that rows agree with each other. The service guarantees it in the transaction, and reconciliation tests compare every bill with its balance, payments and movements.

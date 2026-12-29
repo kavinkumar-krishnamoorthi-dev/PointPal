@@ -3,6 +3,7 @@ import { ledger } from '../../atlas/plan';
 import { customerManifest } from './customer-manifest';
 import { book, Entry, inspect } from './manifest';
 import { inventoryManifest } from './inventory-manifest';
+import { purchaseManifest } from './purchase-manifest';
 import { productManifest } from './product-manifest';
 import { terminal } from './successor';
 
@@ -12,6 +13,7 @@ const versions=new Map<number,{sequence:readonly string[];inspect:(db:mongo.Db)=
   [7,customerManifest],
   [8,productManifest],
   [9,inventoryManifest],
+  [10,purchaseManifest],
 ]);
 
 // Only concurrent readers share a running verification. Never cache a completed inventory.

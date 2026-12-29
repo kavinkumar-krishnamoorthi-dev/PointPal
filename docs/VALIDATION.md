@@ -1,5 +1,17 @@
 # Validation
 
+## Prompt 051 release candidate
+
+29 December 2026 IST · v0.7.0 candidate checks passed locally: preflight, audits, builds, 131 backend unit, 96 integration, 174 Angular and 26 browser cases on each of three browsers. Not published. See the [candidate checks](development/PURCHASES-RELEASE-READINESS.md#release-candidate-verification).
+
+## Prompt 051 Atlas upgrade
+
+29 December 2026 IST · Migration 010 applied to the Atlas Sandbox and verified: 10 migrations, 115 indexes, 21 validators and unchanged record counts. No backup, by owner decision. See the [execution record](development/ATLAS-UPGRADE-010-RUNBOOK.md#7-verify).
+
+## Prompt 051 local Atlas preparation
+
+29 December 2026 IST · The runner accepts the Atlas Sandbox for migration 010, tested on local synthetic data only. 210 migration, inventory and purchase tests and 131 unit tests passed, two after a setup correction. No Atlas access. See the [runbook](development/ATLAS-UPGRADE-010-RUNBOOK.md#local-evidence).
+
 ## Prompt 044 Atlas upgrade and release candidate
 
 27 December 2026 IST · Migration 009 applied to the Atlas Sandbox and verified. See the [execution record](development/ATLAS-UPGRADE-009-RUNBOOK.md) and the [v0.6.0 candidate checks](development/INVENTORY-RELEASE-READINESS.md#release-candidate-verification).

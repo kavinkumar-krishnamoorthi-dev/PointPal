@@ -26,12 +26,17 @@ Use OpenAPI implementation markers and dated amendments. The local Business Sett
 | CM-09/10 | POST | /customers/{id}/restore |
 | CM-11 | GET | /customers/{id}/activity |
 | FR-CUS-03 | GET | /customers/{id}/transactions |
-| FR-SUP-02 | GET | /suppliers |
-| FR-SUP-01 | POST | /suppliers |
-| FR-SUP-01 | GET | /suppliers/{id} |
-| FR-SUP-01 | PATCH | /suppliers/{id} |
-| FR-SUP-02 | POST | /suppliers/{id}/archive |
-| FR-SUP-03 | GET | /suppliers/{id}/transactions |
+| PU-01/11 | GET | /suppliers |
+| PU-01/12 | POST | /suppliers |
+| PU-01 | POST | /suppliers/search |
+| PU-01 | POST | /suppliers/duplicate-check |
+| PU-12 | GET | /suppliers/receipt |
+| PU-01/11 | GET | /suppliers/{id} |
+| PU-01/12 | PATCH | /suppliers/{id} |
+| PU-01 | POST | /suppliers/{id}/archive |
+| PU-01 | POST | /suppliers/{id}/restore |
+| PU-01 | GET | /suppliers/{id}/activity |
+| PU-11 | GET | /suppliers/{id}/transactions |
 | FR-PRD-03 | GET | /products |
 | FR-PRD-01 | POST | /products |
 | FR-PRD-01/03 | GET | /products/options |
@@ -56,14 +61,19 @@ Use OpenAPI implementation markers and dated amendments. The local Business Sett
 | FR-SAL-04 | POST | /invoices/{id}/refunds |
 | FR-SAL-05 | POST | /invoices/{id}/credit-notes |
 | FR-SAL-05 | GET | /credit-notes/{id} |
-| FR-PUR-03 | GET | /purchases |
-| FR-PUR-03 | GET | /purchases/{id} |
-| FR-PUR-01 | POST | /purchases |
-| FR-PUR-01 | PATCH | /purchases/{id} |
-| FR-PUR-01 | DELETE | /purchases/{id} |
-| FR-PUR-02 | POST | /purchases/{id}/post |
-| FR-PUR-03 | POST | /purchases/{id}/payments |
-| FR-PUR-03 | POST | /supplier-payments/{id}/reverse |
+| PU-02/09/11 | GET | /purchases |
+| PU-02/12 | POST | /purchases |
+| PU-12 | GET | /purchases/receipt |
+| PU-02/06/07/09 | GET | /purchases/{id} |
+| PU-02 | PATCH | /purchases/{id} |
+| PU-02 | POST | /purchases/{id}/discard |
+| PU-03/04/05/06/07/08 | GET | /purchases/{id}/review |
+| PU-03/04/05/06/07/08/12/13 | POST | /purchases/{id}/post |
+| PU-10 | GET | /purchases/{id}/cancellation |
+| PU-10/12/13 | POST | /purchases/{id}/cancel |
+| PU-09 | GET | /purchases/{id}/payments |
+| PU-09/12 | POST | /purchases/{id}/payments |
+| PU-09/12 | POST | /supplier-payments/{id}/reverse |
 | FR-PUR-03 | POST | /purchases/{id}/refunds |
 | FR-PUR-04 | POST | /purchases/{id}/returns |
 | FR-PUR-04 | GET | /purchase-returns/{id} |
@@ -107,6 +117,7 @@ Use OpenAPI implementation markers and dated amendments. The local Business Sett
 | Infrastructure | GET | /health/ready |
 ## Revision history
 
+- 2026-12-29 · Application v0.7.0, design documents v1.5.0, API 1.5.0. The 24 implemented supplier and purchase operations retain their wire contracts. See [release notes](releases/v0.7.0.md).
 - 2026-12-27 · Application v0.6.0, design documents v1.4.0, API 1.4.0. The seven implemented inventory operations retain their wire contracts. See [release notes](releases/v0.6.0.md).
 - 2026-12-25 · Application v0.5.0, design documents v1.3.0, API 1.3.0. The ten implemented product operations retain their wire contracts. The three import operations stay planned for a later release. See [release notes](releases/v0.5.0.md).
 - 2026-12-25 · Application v0.4.0, design documents v1.2.0, API 1.2.0. Owner approved Customer Management UAT. The ten implemented directory operations retain their wire contracts. See [release notes](releases/v0.4.0.md).
@@ -273,3 +284,36 @@ T08 isolation applies to every operation, T10 to readiness and T12 to screens. T
 | getInventoryReceipt | R+A | Inventory-Receipt-Key → 200 StockReceipt | IM-07 · T09 |
 
 T08 isolation applies to every operation, T10 to readiness and T12 to screens. getProducts and getProductsId gain an optional `stock` field. postProductsIdArchive gains PRODUCT_HAS_STOCK. These three changes were implemented in 041.
+
+## Suppliers and Purchases design trace
+
+27 December 2026 IST · Prompt 046 · 1.4.0 → 1.5.0-draft · S01–S10 approved. Prompt 047 implemented the first ten supplier operations locally, with evidence in the [supplier record](development/SUPPLIERS-IMPLEMENTATION.md). Prompt 048 implemented the other 14 locally, including getSuppliersIdTransactions, with evidence in the [purchase backend record](development/PURCHASES-BACKEND-IMPLEMENTATION.md). Prompt 049 added their screens (T16), with evidence in the [screens record](development/PURCHASES-FRONTEND-IMPLEMENTATION.md). [FRD §13](FRD.md#13-suppliers-and-purchases), [HLD §12](HLD.md#12-suppliers-and-purchases), [LLD §14](LLD.md#14-suppliers-and-purchases) and [DDD §17](DDD.md#17-suppliers-and-purchases) govern them. S and SW mean suppliers:read and suppliers:write. P, PW and PP mean purchases:read, purchases:write and purchases:post. Test groups are in the [design](development/PURCHASES-DESIGN-v0.7.0.md#6-verification-plan).
+
+| Operation | Authority | Request and success | Requirement and tests |
+|---|---|---|---|
+| getSuppliers | S | status, registrationType, sort, cursor, limit → 200 suppliersPage | PU-01/11 · T01, T11, T17 |
+| postSuppliers | SW | suppliersInput, proof → 201 SupplierReceipt | PU-01/12 · T01, T02, T12 |
+| searchSuppliers | S | SupplierSearch → 200 suppliersPage | PU-01 · T01, T17 |
+| checkSupplierDuplicates | S+SW | SupplierReviewInput → 200 SupplierReview | PU-01 · T01 |
+| getSupplierReceipt | S+SW | Supplier-Receipt-Key → 200 SupplierReceipt | PU-12 · T12 |
+| getSuppliersId | S | id → 200 suppliers | PU-01/11 · T01, T11 |
+| patchSuppliersId | SW | suppliersPatch, proof → 200 SupplierReceipt | PU-01/12 · T01, T02, T12, T13 |
+| postSuppliersIdArchive | SW | SupplierVersion → 200 SupplierReceipt | PU-01 · T01, T13 |
+| postSuppliersIdRestore | SW | SupplierVersion, proof → 200 SupplierReceipt | PU-01 · T01 |
+| getSupplierActivity | S | id, cursor, limit → 200 SupplierActivityPage | PU-01 · T01 |
+| getSuppliersIdTransactions | S+P | id, from, to, cursor, limit → 200 SupplierTransactionPage | PU-11 · T11, T17 |
+| getPurchases | P | view, supplierId, billNumber, from, to, cursor, limit → 200 purchasesPage | PU-02/09/11 · T03, T11, T17 |
+| postPurchases | PW | purchasesInput → 201 PurchaseReceipt | PU-02/12 · T03, T05, T12, T13 |
+| getPurchaseReceipt | P+PW | Purchase-Receipt-Key → 200 PurchaseReceipt | PU-12 · T12 |
+| getPurchasesId | P | id → 200 purchases | PU-02/06/07/09 · T03, T04 |
+| patchPurchasesId | PW | purchasesPatch → 200 PurchaseReceipt | PU-02 · T03, T05, T12 |
+| discardPurchase | PW | PurchaseVersion → 200 PurchaseReceipt | PU-02 · T03, T12 |
+| getPurchaseReview | P+PP | id → 200 PurchaseReview | PU-03–08 · T04–T08 |
+| postPurchasesIdPost | PP | PurchasePostInput → 200 PurchaseReceipt | PU-03–08/12/13 · T04–T08, T12, T13, T17 |
+| getPurchaseCancellation | P+PP | id → 200 PurchaseCancellationReview | PU-10 · T10 |
+| postPurchasesIdCancel | PP | PurchaseCancelInput → 200 PurchaseReceipt | PU-10/12/13 · T10, T12, T13 |
+| getPurchasePayments | P | id, cursor, limit → 200 SupplierPaymentPage | PU-09 · T09 |
+| postPurchasesIdPayments | PP | SupplierPaymentInput → 201 PurchaseReceipt | PU-09/12 · T09, T12 |
+| postSupplierPaymentsIdReverse | PP | SupplierPaymentReversalInput → 201 PurchaseReceipt | PU-09/12 · T09, T12 |
+
+T14 isolation applies to every operation, T15 to readiness and T16 to screens. DELETE /purchases/{id} became POST /purchases/{id}/discard, so that a lost response can be resolved by receipt like every other command. getInventoryMovements gains two kinds and `purchaseId`. The drafted refund and return operations stay unrefined until v0.8.0.
