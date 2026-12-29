@@ -1,6 +1,6 @@
 # Atlas Sandbox upgrade runbook · migration 010
 
-29 December 2026 IST · Prompt 051 · **Prepared locally. Not run on Atlas.** Every step that connects to Atlas needs its own owner approval.
+29 December 2026 IST · Prompt 051 · **Applied and verified on the Atlas Sandbox.** Temporary access is removed. The portal is not yet restarted.
 
 [Migration design](PURCHASES-MIGRATION-DESIGN.md) · [009 record](ATLAS-UPGRADE-009-RUNBOOK.md) · [006 and 007 runbook](ATLAS-UPGRADE-006-007-RUNBOOK.md) · [Release readiness](PURCHASES-RELEASE-READINESS.md)
 
@@ -23,9 +23,9 @@ Stop at the first failure and keep writers stopped until the owner decides.
 
 ## 1. Backup decision
 
-**Open.** The last recorded state is that the Sandbox has no backup, because the owner waived it for 009. That waiver does not cover 010.
+**Decided 29 December 2026 IST.** After a recommendation to take one, the owner wrote: "no backup needed, yes". Step 4 is skipped, so no recovery point exists for the state before 010. Take a backup before entering real bills and payments, because they cannot be rebuilt from other records.
 
-A backup is recommended this time. Once real bills and payments are entered, they cannot be rebuilt from other records. Use the [backup and restore commands](ATLAS-UPGRADE-006-007-RUNBOOK.md#backup) with these differences:
+If the decision changes, use the [backup and restore commands](ATLAS-UPGRADE-006-007-RUNBOOK.md#backup) with these differences:
 
 - The archive contains password hashes and personal data and is not encrypted by that command. Choose the encryption and storage first.
 - Rehearse with 010 on the restored copy, with NODE_ENV=test. Apply asks the same questions as step 6.
@@ -51,6 +51,16 @@ Require `pending`, all 21 steps listed, 102 indexes, 17 validators, 9 applied an
 
 Record the counts to compare after the upgrade. A `purchases-not-empty` result means a row of unknown origin exists. Stop and do not delete it.
 
+**Result, 29 December 2026 IST.** Passed on the first run with the owner's approval. No local PointPal process or database connection was found beforehand. All values above matched, and the reported permissions are the 67 in step 5.
+
+| Collection | Count | Collection | Count |
+|---|---:|---|---:|
+| users, tenants, memberships, outlets, settings | 2 each | outbox | 8 |
+| refreshSessions | 16 | customers | 1 |
+| auditLogs | 24 | idempotencyKeys | 1 |
+
+authTokens, suppliers, products, purchases, supplierPayments, documentBalances, the three stock collections, taxRates and attachments are empty. The check also requires purchaseReturns to be empty.
+
 ## 5. Temporary access
 
 In Atlas, create the custom role `sandbox_migration_role` with exactly these permissions on database `pointpal_sandbox`. The runner refuses missing or extra permissions, so built-in roles do not work. The 009 role was deleted and would not be enough.
@@ -68,6 +78,8 @@ This is 67 permissions in total. Create the user `pointpal-migration-user` with 
 
 The everyday user needs no change. Its access already covers every collection in the Sandbox database.
 
+**Done, 29 December 2026 IST.** With the owner's approval, the agent created the role with the Atlas CLI and read back exactly 67 permissions. The user did not exist after the owner's attempts, so with approval the agent created it, limited to the Sandbox cluster, and added the connection line without displaying it.
+
 ## 6. Apply
 
 Run in an interactive terminal from `backend/`. It asks for the checksum above, `YES` that writers are stopped, and `YES` for a verified restore or `NO BACKUP`.
@@ -78,6 +90,8 @@ npm.cmd run atlas:incremental -- --atlas-sandbox apply --from=009 --to=010-purch
 
 If it is interrupted, do not run it again. Run the step 3 command with `status` in place of `dry-run`, confirm the earlier process has stopped, and decide on `--resume=<run ID>`. If it reports `operation-failed`, run status before trying again.
 
+**Result, 29 December 2026 IST.** The owner answered the three questions, with `NO BACKUP`, in a window the agent opened with approval. It reported success. Three earlier runs were reported as completed, but verify returned `incomplete` each time and status showed nothing started. The user did not exist for the first two. The reason for the third is not known, because its output was not kept.
+
 ## 7. Verify
 
 ```powershell
@@ -85,6 +99,8 @@ npm.cmd run atlas:incremental -- --atlas-sandbox verify --from=009 --to=010-purc
 ```
 
 Require `completed` and the counts from step 3.
+
+**Result, 29 December 2026 IST.** Verify and status, both read-only, returned `completed` with the checksum above. Every value matches the After column, and every count matches step 3.
 
 | Check | Before | After |
 |---|---:|---:|
@@ -96,13 +112,13 @@ Require `completed` and the counts from step 3.
 
 ## 8. Afterwards
 
-1. Delete the temporary user, the role and `ATLAS_MIGRATION_URI`.
-2. Set `PURCHASES_ACTIVE_KID`, `PURCHASES_RECEIPT_KEYRING`, `PURCHASES_CURSOR_KEY` and `PURCHASES_REVIEW_KEY` as described in `backend/.env.example`. Generate a new random 32-byte key for each of the last three and keep a protected copy. Never reuse local test keys.
+1. Delete the temporary user, the role and `ATLAS_MIGRATION_URI`. **Done 29 December 2026 IST** by the agent with the owner's approval. Atlas now lists only the owner's admin user, the runtime user and the runtime role. The Atlas CLI is signed out.
+2. Set `PURCHASES_ACTIVE_KID`, `PURCHASES_RECEIPT_KEYRING`, `PURCHASES_CURSOR_KEY` and `PURCHASES_REVIEW_KEY` as described in `backend/.env.example`. Generate a new random 32-byte key for each of the last three and keep a protected copy. Never reuse local test keys. **Set 29 December 2026 IST** by the agent with the owner's approval, without displaying the values. The configuration check accepted them. The owner keeps the copy.
 3. Restart the portal with v0.7.0 code. Check sign-in, Settings, Customers, Products, Inventory, Suppliers and Purchases. Posting the first bill permanently locks GST registration for that business if no stock entry has already done so.
 
 ## Local evidence
 
-29 December 2026 IST · Synthetic data only. No Atlas connection was made.
+29 December 2026 IST · Synthetic data only. These tests made no Atlas connection.
 
 - 010 now accepts `--atlas-sandbox` with the host, TLS, identity, permission and confirmation checks used for 009. The migration and its checksum are unchanged. `--local-047` is unchanged.
 - Four [new tests](../../backend/test/047/atlas-target.test.cjs) cover arguments, connection refusal, the exact role, and the 67 permissions compared with the commands the runner sends.

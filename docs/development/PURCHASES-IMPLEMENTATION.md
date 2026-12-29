@@ -1,6 +1,6 @@
 # PointPal Suppliers and Purchases implementation tracker
 
-29 December 2026 IST · Prompt 051 · Local Atlas preparation complete, Atlas and release not started
+29 December 2026 IST · Prompt 051 · 010 applied to Atlas and verified, release not started
 
 Baseline `main` at `d8f59c7`. Local branch `feature/suppliers-purchases`.
 
@@ -14,7 +14,7 @@ Baseline `main` at `d8f59c7`. Local branch `feature/suppliers-purchases`.
 | 048 | Complete locally. Owner accepted on 28 December 2026 IST | [Backend record](PURCHASES-BACKEND-IMPLEMENTATION.md). Fourteen operations and 010 reconciliation. 544 backend tests pass. A 100-line bill posts in 184 ms at the 95th percentile |
 | 049 | Complete locally. Owner accepted on 28 December 2026 IST | [Screens record](PURCHASES-FRONTEND-IMPLEMENTATION.md). Purchase and supplier transaction screens pass on three browsers |
 | 050 | Automated checks passed. Owner accepted on 29 December 2026 IST | [Validation record](PURCHASES-INTEGRATION-VALIDATION.md), [owner trial](PURCHASES-MANUAL-UAT.md) |
-| 051 | Local preparation complete. [Runbook](ATLAS-UPGRADE-010-RUNBOOK.md) and [release checklist](PURCHASES-RELEASE-READINESS.md) ready. Atlas and release need separate approval | 010 applied to Atlas and verified. Release separately authorized |
+| 051 | 010 applied to Atlas and verified on 29 December 2026 IST. [Runbook](ATLAS-UPGRADE-010-RUNBOOK.md) and [release checklist](PURCHASES-RELEASE-READINESS.md) record the rest. Temporary access is removed. Portal restart and release remain | 010 applied to Atlas and verified. Release separately authorized |
 
 ## Delivery trace
 
@@ -43,7 +43,6 @@ Screens for every requirement are covered by T16 in stages 047 and 049.
 
 - Specialist review of input credit, GST on discounts and freight, rounding, and cancelling after a tax period. Required before tax filing.
 - Dated GST registration change, required before real business use.
-- Atlas backup decision before 010.
 - Owner hands-on results for v0.5.0 Products are still not reported.
 
 ## Prompt 046 checks · 27 December 2026 IST
