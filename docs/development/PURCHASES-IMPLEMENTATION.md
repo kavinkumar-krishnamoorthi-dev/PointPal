@@ -1,6 +1,6 @@
 # PointPal Suppliers and Purchases implementation tracker
 
-29 December 2026 IST · Prompt 051 · Release candidate prepared, not published
+29 December 2026 IST · Prompt 051 · v0.7.0 pre-release published
 
 Baseline `main` at `d8f59c7`. Local branch `feature/suppliers-purchases`.
 
@@ -14,7 +14,7 @@ Baseline `main` at `d8f59c7`. Local branch `feature/suppliers-purchases`.
 | 048 | Complete locally. Owner accepted on 28 December 2026 IST | [Backend record](PURCHASES-BACKEND-IMPLEMENTATION.md). Fourteen operations and 010 reconciliation. 544 backend tests pass. A 100-line bill posts in 184 ms at the 95th percentile |
 | 049 | Complete locally. Owner accepted on 28 December 2026 IST | [Screens record](PURCHASES-FRONTEND-IMPLEMENTATION.md). Purchase and supplier transaction screens pass on three browsers |
 | 050 | Automated checks passed. Owner accepted on 29 December 2026 IST | [Validation record](PURCHASES-INTEGRATION-VALIDATION.md), [owner trial](PURCHASES-MANUAL-UAT.md) |
-| 051 | 010 applied to Atlas and verified on 29 December 2026 IST. [Runbook](ATLAS-UPGRADE-010-RUNBOOK.md) and [release checklist](PURCHASES-RELEASE-READINESS.md) record the rest. The owner opened all six modules on the restarted portal. Release candidate prepared locally. Publication not authorized | 010 applied to Atlas and verified. Release separately authorized |
+| 051 | 010 applied to Atlas and verified on 29 December 2026 IST. [Runbook](ATLAS-UPGRADE-010-RUNBOOK.md) and [release checklist](PURCHASES-RELEASE-READINESS.md) record the rest. The owner opened all six modules on the restarted portal. Merged to main in PR 12. [v0.7.0 pre-release](https://github.com/kavinkumar-krishnamoorthi-dev/PointPal/releases/tag/v0.7.0) published 29 December 2026 | 010 applied to Atlas and verified. Release separately authorized |
 
 ## Delivery trace
 
