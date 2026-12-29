@@ -2,7 +2,7 @@
 
 ## Prompt 051 release candidate
 
-29 December 2026 IST · v0.7.0 candidate checks passed locally: preflight, audits, builds, 131 backend unit, 96 integration, 174 Angular and 26 browser cases on each of three browsers. Not published. See the [candidate checks](development/PURCHASES-RELEASE-READINESS.md#release-candidate-verification).
+29 December 2026 IST · v0.7.0 candidate checks passed locally: preflight, audits, builds, 131 backend unit, 96 integration, 174 Angular and 26 browser cases on each of three browsers. Later published. See the [candidate checks](development/PURCHASES-RELEASE-READINESS.md#release-candidate-verification).
 
 ## Prompt 051 Atlas upgrade
 
