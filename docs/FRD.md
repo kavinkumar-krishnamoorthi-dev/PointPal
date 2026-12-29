@@ -1,5 +1,5 @@
 # PointPal | Functional Requirements Document
-Version 1.5.0-draft • Suppliers and Purchases over v1.4.0
+Version 1.5.0 • Suppliers and Purchases over v1.4.0
 
 ## 1. Scope and governance
 Approved: India, retail and wholesale, B2B and B2C, GST and non-GST businesses, credit notes and purchase returns, no negative stock, weighted average costing, Angular/NestJS/MongoDB Atlas/AWS/GitHub. Development environment first. Single owner and outlet initially; tenant isolation from day one. All numbered requirements below are MVP unless explicitly marked pending. Detailed rules introduced here are proposed defaults, not additional user approvals.
@@ -323,6 +323,7 @@ Basis: Thought.txt; PointPal planning v0.2 Scope.md and LLD.md; user-approved te
 
 ## Revision history
 
+- 2026-12-29 · v1.5.0 finalizes the Suppliers and Purchases amendment for [PointPal v0.7.0](releases/v0.7.0.md). S01–S10 are unchanged from 1.5.0-draft. See the [release gates](development/PURCHASES-RELEASE-READINESS.md).
 - 2026-12-27 · v1.5.0-draft adds the Suppliers and Purchases design for approved decisions S01–S10. See the [design](development/PURCHASES-DESIGN-v0.7.0.md). Nothing is implemented by this revision.
 - 2026-12-27 · v1.4.0 finalizes the Inventory amendment for [PointPal v0.6.0](releases/v0.6.0.md). N01–N08 are unchanged from 1.4.0-draft. See the [release gates](development/INVENTORY-RELEASE-READINESS.md).
 - 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.

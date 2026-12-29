@@ -1,5 +1,9 @@
 # Validation
 
+## Prompt 051 release candidate
+
+29 December 2026 IST · v0.7.0 candidate checks passed locally: preflight, audits, builds, 131 backend unit, 96 integration, 174 Angular and 26 browser cases on each of three browsers. Not published. See the [candidate checks](development/PURCHASES-RELEASE-READINESS.md#release-candidate-verification).
+
 ## Prompt 051 Atlas upgrade
 
 29 December 2026 IST · Migration 010 applied to the Atlas Sandbox and verified: 10 migrations, 115 indexes, 21 validators and unchanged record counts. No backup, by owner decision. See the [execution record](development/ATLAS-UPGRADE-010-RUNBOOK.md#7-verify).

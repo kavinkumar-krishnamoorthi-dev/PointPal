@@ -1,4 +1,4 @@
-# PointPal | Low-Level Design v1.5.0-draft
+# PointPal | Low-Level Design v1.5.0
 Suppliers and Purchases design over Inventory v1.4.0 and the 6 December 2026 baseline.
 
 ## 1. Component structure
@@ -114,6 +114,7 @@ Confirm payment allocation, walk-in refunds, opening balances, backdating, quant
 
 ## Revision history
 
+- 2026-12-29 · v1.5.0 finalizes the Suppliers and Purchases amendment for [PointPal v0.7.0](releases/v0.7.0.md). S01–S10 are unchanged from 1.5.0-draft. See the [release gates](development/PURCHASES-RELEASE-READINESS.md).
 - 2026-12-27 · v1.5.0-draft adds the Suppliers and Purchases design for approved decisions S01–S10. See the [design](development/PURCHASES-DESIGN-v0.7.0.md). Nothing is implemented by this revision.
 - 2026-12-27 · v1.4.0 finalizes the Inventory amendment for [PointPal v0.6.0](releases/v0.6.0.md). N01–N08 are unchanged from 1.4.0-draft. See the [release gates](development/INVENTORY-RELEASE-READINESS.md).
 - 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.

@@ -1,5 +1,5 @@
 # PointPal | Detailed Database Design (DDD)
-Version 1.5.0-draft — Suppliers and Purchases over Inventory v1.4.0
+Version 1.5.0 — Suppliers and Purchases over Inventory v1.4.0
 
 ## 1. Scope and authority
 FRD v1.0 is approved subject to its open validations. This document supersedes the collection sketches in LLD v0.2. India, retail/wholesale, B2B/B2C, returns, no negative stock and weighted average are approved. New collections and technical defaults below are proposals, not separate business approvals. MongoDB Atlas replica set, Mongoose, development only.
@@ -665,6 +665,7 @@ Migration 004 adds optional user passwordRecoveryRequestedAt and passwordChanged
 
 ## Revision history
 
+- 2026-12-29 · v1.5.0 finalizes the Suppliers and Purchases amendment for [PointPal v0.7.0](releases/v0.7.0.md). S01–S10 are unchanged from 1.5.0-draft. See the [release gates](development/PURCHASES-RELEASE-READINESS.md).
 - 2026-12-27 · v1.5.0-draft adds the Suppliers and Purchases design for approved decisions S01–S10. See the [design](development/PURCHASES-DESIGN-v0.7.0.md). Nothing is implemented by this revision.
 - 2026-12-27 · v1.4.0 finalizes the Inventory amendment for [PointPal v0.6.0](releases/v0.6.0.md). N01–N08 are unchanged from 1.4.0-draft. See the [release gates](development/INVENTORY-RELEASE-READINESS.md).
 - 2026-12-26 · v1.4.0-draft adds the approved Inventory design, N01–N08. See the [design](development/INVENTORY-DESIGN-v0.6.0.md). Nothing is implemented by this revision.

@@ -1,5 +1,15 @@
 # PointPal changelog
 
+## v0.7.0 — Suppliers and Purchases · development pre-release
+
+- Added suppliers with GST registration details, duplicate review, archive and restore.
+- Added purchase bills with drafts, printed GST rates, discounts, freight and round-off. A server-calculated review comes before posting.
+- Posting a bill adds stock at exact weighted average cost and the amount owed. A wrong bill is cancelled as a whole, with a reason.
+- Added full and part payments, payment reversals, owed and overdue lists, and supplier transactions.
+- Added 24 supplier and purchase API operations in OpenAPI 1.5.0. Purchase returns, supplier refunds and sales remain deferred.
+- Validated incremental migration 010 locally, then applied it to the Atlas Sandbox.
+- See [release notes](docs/releases/v0.7.0.md) and [known limitations](docs/development/PURCHASES-RELEASE-READINESS.md).
+
 ## v0.6.0 — Inventory · development pre-release
 
 - Added opening stock, stock additions and removals with reasons, exact weighted average cost, stock value, history and low-stock alerts. Stock cannot go below zero.

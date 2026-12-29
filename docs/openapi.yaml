@@ -1,9 +1,13 @@
 openapi: 3.0.3
 info:
   title: PointPal API
-  version: 1.5.0-draft
-  x-pointpal-version: 0.6.0
+  version: 1.5.0
+  x-pointpal-version: 0.7.0
   x-revision-history:
+  - date: "2026-12-29"
+    version: 1.5.0
+    previous: 1.5.0-draft
+    changes: PointPal v0.7.0 Suppliers and Purchases pre-release. Milestone metadata only. No changes to the wire contract.
   - date: "2026-12-28"
     version: 1.5.0-draft
     changes: Prompt 049. PurchaseLine unit gains hour and service, which the running API already returns for services. Documentation correction only. No runtime change.

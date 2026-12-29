@@ -88,7 +88,7 @@ No finding. The supplier command service, Settings and Products code were not re
 - The owner accepted the stage without itemized trial results.
 - Screen readers, physical devices and native browser zoom are unverified. No accessibility conformance is claimed.
 - Specialist review of input credit, GST on discounts and freight, rounding, and cancelling after a tax period remains open. Do not use these bills for tax filing before it.
-- Atlas is on 009. Migration 010 is applied there in stage 051.
+- This stage did not use Atlas. Migration 010 was [applied there](ATLAS-UPGRADE-010-RUNBOOK.md) in stage 051.
 
 ## Reproduction
 

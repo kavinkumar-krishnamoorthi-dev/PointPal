@@ -1,6 +1,6 @@
 # Atlas Sandbox upgrade runbook · migration 010
 
-29 December 2026 IST · Prompt 051 · **Applied and verified on the Atlas Sandbox.** Temporary access is removed. The portal is not yet restarted.
+29 December 2026 IST · Prompt 051 · **Applied and verified on the Atlas Sandbox.** Temporary access is removed, and the owner opened all six modules on the restarted portal.
 
 [Migration design](PURCHASES-MIGRATION-DESIGN.md) · [009 record](ATLAS-UPGRADE-009-RUNBOOK.md) · [006 and 007 runbook](ATLAS-UPGRADE-006-007-RUNBOOK.md) · [Release readiness](PURCHASES-RELEASE-READINESS.md)
 
@@ -114,7 +114,7 @@ Require `completed` and the counts from step 3.
 
 1. Delete the temporary user, the role and `ATLAS_MIGRATION_URI`. **Done 29 December 2026 IST** by the agent with the owner's approval. Atlas now lists only the owner's admin user, the runtime user and the runtime role. The Atlas CLI is signed out.
 2. Set `PURCHASES_ACTIVE_KID`, `PURCHASES_RECEIPT_KEYRING`, `PURCHASES_CURSOR_KEY` and `PURCHASES_REVIEW_KEY` as described in `backend/.env.example`. Generate a new random 32-byte key for each of the last three and keep a protected copy. Never reuse local test keys. **Set 29 December 2026 IST** by the agent with the owner's approval, without displaying the values. The configuration check accepted them. The owner keeps the copy.
-3. Restart the portal with v0.7.0 code. Check sign-in, Settings, Customers, Products, Inventory, Suppliers and Purchases. Posting the first bill permanently locks GST registration for that business if no stock entry has already done so.
+3. Restart the portal with v0.7.0 code. Check sign-in, Settings, Customers, Products, Inventory, Suppliers and Purchases. Posting the first bill permanently locks GST registration for that business if no stock entry has already done so. **Restarted 29 December 2026 IST** from the release branch. The database readiness check passed and signed-out requests to all six modules were refused with 401. The owner then reported: "all six pages opened fine".
 
 ## Local evidence
 
@@ -124,4 +124,4 @@ Require `completed` and the counts from step 3.
 - Four [new tests](../../backend/test/047/atlas-target.test.cjs) cover arguments, connection refusal, the exact role, and the 67 permissions compared with the commands the runner sends.
 - The migration 006 to 010, purchase and inventory suites passed, 210 of 210: 016 31, 028 42, 034 49, 041 38, 047 24 and 048 26. Two 016 cases failed first because of test setup and passed when rerun correctly. The sign-in case ran before the file that prepares its database, and the restore case had no project or folder setting. Backend unit 131 of 131, the type check and OpenAPI validation passed.
 
-Not tested: `mongodump` against Atlas, and 010 on a restored copy of the Sandbox.
+Not tested: `mongodump` against Atlas, 010 on a restored copy of the Sandbox, and saving a supplier or bill on the upgraded Sandbox.
